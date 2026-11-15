@@ -623,6 +623,17 @@ export function WaarLandLobby(props: GameLobbyProps<WaarLandSnapshot>) {
   useEffect(() => {
     setLanguageSlot(document.getElementById("plenet-language-slot"));
   }, []);
+  useEffect(() => {
+    if (
+      snapshot.phase === "playing"
+      && snapshot.step === "trivia"
+      && snapshot.trivia
+      && !snapshot.trivia.trueFalse
+      && snapshot.activePlayerId === userId
+    ) {
+      send({ type: "revealAnswer" });
+    }
+  }, [send, snapshot.activePlayerId, snapshot.phase, snapshot.step, snapshot.trivia, userId]);
   const changeLanguage = (next: Language) => {
     localStorage.setItem("wld-language", next);
     setLanguage(next);
