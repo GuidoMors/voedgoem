@@ -1229,9 +1229,9 @@ export const CARDS: readonly CardDef[] = [
     "start": false
   },
   {
-    "id": "tradespeopple",
+    "id": "tradespeople",
     "kind": "faction",
-    "name": "Tradespeopple",
+    "name": "Tradespeople",
     "text": "Gain 1 [[gold]] when you receive a [[Trade Treaty]] from another player.",
     "kin": "syndicate",
     "form": "passive",
@@ -1283,7 +1283,7 @@ export const CARDS: readonly CardDef[] = [
     "id": "river-roamers",
     "kind": "faction",
     "name": "River Roamers",
-    "text": "You can [[Build]] a [[village]] on an tile connected by [[river]] to another village you own, without needing an army there or an adjacent building.",
+    "text": "You can [[Build]] a [[village]] on a tile connected by [[river]] to another village you own, without needing an army there or an adjacent building.",
     "kin": "syndicate",
     "form": "passive",
     "core": false,
@@ -2569,8 +2569,8 @@ export const START_SETUPS: Record<string, StartingSetup> = {
         "placement": "choose"
       },
       {
-        "step": "university",
-        "building": "university",
+        "step": "barracks",
+        "building": "barracks",
         "location": "village",
         "terrain": [],
         "adjacentTerrain": [],
