@@ -12,4 +12,5 @@
 - For every new game, complete the README's [Adding a game](./README.md#adding-a-game) checklist, including favicon discovery, hub bar styling, and statistics integration. Backend registration alone is not completion.
 - Coordinate protocol, results, and statistics changes with the sibling [server project](../voedgoem-server/PROJECT_CONTEXT.md). Keep authoritative rules and permissions on the server.
 - Validate relevant behavior with the existing tests/build and browser checks; visual changes need more than a successful compilation.
+- AI assistants should feel free to start local frontend and backend services for testing changes.
 - Preserve unrelated work. Local migrations do not authorize remote migrations, deployment, or commits.

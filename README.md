@@ -37,6 +37,8 @@ Game-specific implementation and interaction notes belong under
 
 ## Development
 
+AI assistants should feel free to start local frontend and backend services for testing changes.
+
 From the frontend repository, start the sibling server in one terminal:
 
 ```powershell
@@ -58,6 +60,12 @@ on port 8787. Local development uses a separate database and lobbies from
 production. If a saved lobby URL is not found locally, return to the hub and
 join an existing local lobby. Transient connection failures are shown while the
 client retries.
+
+While a lobby is open, the frontend requests the browser Screen Wake Lock when
+the Wake Lock API is supported. This keeps supported mobile devices from letting
+the screen idle while the lobby is visible, and the lock is released when leaving
+the lobby or hiding the page. Browser support and system power settings may
+still prevent wake lock; unsupported devices use their normal idle behavior.
 
 Run `npm test` for the frontend rulebook and stylesheet organization tests. The test script currently uses
 `tsx` from the sibling server's `node_modules`, so install server dependencies
