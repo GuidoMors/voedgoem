@@ -35,7 +35,14 @@ export const Avatar = memo(function Avatar({ avatar, view = "front", size = 36, 
 });
 
 // A name with the person's avatar beside it; avatars come from the lobby, falling back to a stable default.
-export function Person({ id, name, size = 28, avatar }: { id: string; name: string; size?: number; avatar?: AvatarData | null }) {
+export function Person({ id, name, size = 28, avatar, isYou = false, disconnected = false }: {
+  id: string;
+  name: string;
+  size?: number;
+  avatar?: AvatarData | null;
+  isYou?: boolean;
+  disconnected?: boolean;
+}) {
   const avatars = useContext(AvatarsContext);
-  return <span className="person"><Avatar avatar={avatar ?? avatars[id] ?? defaultAvatar(id)} size={Math.round(size * 1.3)} /><span className="person-name">{name}</span></span>;
+  return <span className={`person${isYou ? " lobby-person-you" : ""}${disconnected ? " lobby-person-disconnected" : ""}`}><Avatar avatar={avatar ?? avatars[id] ?? defaultAvatar(id)} size={Math.round(size * 1.3)} /><span className="person-name">{name}</span></span>;
 }

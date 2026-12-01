@@ -10,16 +10,16 @@ import type { Role, ThirtyOneHistoryEntry, ThirtyOneSeat, ThirtyOneSnapshot, Tea
 const TEAMS: Team[] = ["red", "blue"];
 const label = (team: Team) => (team === "red" ? "Red" : "Blue");
 
-type Props = { snapshot: ThirtyOneSnapshot; seat?: ThirtyOneSeat; isHost: boolean; isAdmin: boolean; send: Send };
+type Props = { snapshot: ThirtyOneSnapshot; seat?: ThirtyOneSeat; userId: string; isHost: boolean; isAdmin: boolean; send: Send };
 
 export function ThirtyOneLobby({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<ThirtyOneSnapshot>) {
   const seat = snapshot.seats.find(item => item.id === userId);
-  if (snapshot.phase === "lobby") return <Waiting {...{ snapshot, seat, isHost, isAdmin, send }} />;
-  if (snapshot.phase === "draft") return <Draft {...{ snapshot, seat, isHost, isAdmin, send }} />;
+  if (snapshot.phase === "lobby") return <Waiting {...{ snapshot, seat, userId, isHost, isAdmin, send }} />;
+  if (snapshot.phase === "draft") return <Draft {...{ snapshot, seat, userId, isHost, isAdmin, send }} />;
   return <Table {...{ snapshot, seat, isHost, isAdmin, send }} userId={userId} />;
 }
 
-function TeamBoxes({ snapshot, isHost, send }: { snapshot: ThirtyOneSnapshot; isHost: boolean; send: Send }) {
+function TeamBoxes({ snapshot, userId, isHost, send }: { snapshot: ThirtyOneSnapshot; userId: string; isHost: boolean; send: Send }) {
   return (
     <div className="teams">
       {TEAMS.map(team => {
@@ -32,7 +32,7 @@ function TeamBoxes({ snapshot, isHost, send }: { snapshot: ThirtyOneSnapshot; is
             <p className="small muted">Captain</p>
             <p className="row">{captain ? <><Person id={captain.id} name={captain.username} />{snapshot.phase === "lobby" && <KickButton id={captain.id} name={captain.username} isHost={isHost} send={send} />}</> : <span className="muted">Empty</span>}</p>
             <p className="small muted">Players</p>
-            {players.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{players.map(item => <li key={item.id} className={`row between ${item.connected ? "" : "offline"}`}><Person id={item.id} name={item.username} /><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></li>)}</ul>}
+            {players.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{players.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></li>)}</ul>}
           </div>
         );
       })}
@@ -40,7 +40,7 @@ function TeamBoxes({ snapshot, isHost, send }: { snapshot: ThirtyOneSnapshot; is
   );
 }
 
-function Waiting({ snapshot, seat, isHost, send }: Props) {
+function Waiting({ snapshot, seat, userId, isHost, send }: Props) {
   const [pointsToWin, setPointsToWin] = useState(snapshot.pointsToWin);
   const [graceSeconds, setGraceSeconds] = useState(snapshot.graceSeconds);
   const full = snapshot.seats.length >= snapshot.maxPlayers;
@@ -64,17 +64,16 @@ function Waiting({ snapshot, seat, isHost, send }: Props) {
                 <p className="row">{captain ? <><Person id={captain.id} name={captain.username} />{snapshot.phase === "lobby" && <KickButton id={captain.id} name={captain.username} isHost={isHost} send={send} />}</> : <span className="muted">Empty</span>}</p>
                 <button disabled={is("captain") || (!!captain && captain.id !== seat?.id)} onClick={() => sit("captain")}>Be captain</button>
                 <p className="small muted">Players</p>
-                {players.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{players.map(item => <li key={item.id} className={`row between ${item.connected ? "" : "offline"}`}><Person id={item.id} name={item.username} /><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></li>)}</ul>}
+                {players.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{players.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></li>)}</ul>}
                 <button disabled={is("player") || (full && !seat)} onClick={() => sit("player")}>Be player</button>
               </div>
             );
           })}
         </div>
-        {seat && <button onClick={() => send({ type: "unseat" })}>Back to spectating</button>}
       </section>
       <section className="card">
         <h2>Spectators <span className="pill">{snapshot.spectators.length}</span></h2>
-        {snapshot.spectators.length === 0 ? <p className="muted">No spectators.</p> : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} /></li>)}</ul>}
+        {snapshot.spectators.length === 0 ? <p className="muted">No spectators.</p> : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>}
         {!isHost && <p className="muted small">Waiting for {snapshot.host.name} to start the draft.</p>}
       </section>
     </div>
@@ -100,7 +99,7 @@ function Waiting({ snapshot, seat, isHost, send }: Props) {
   );
 }
 
-function Draft({ snapshot, seat, isHost, send }: Props) {
+function Draft({ snapshot, seat, userId, isHost, send }: Props) {
   const canPick = seat?.role === "captain" && seat.team === snapshot.draftTurn;
   return (
     <>
@@ -108,7 +107,7 @@ function Draft({ snapshot, seat, isHost, send }: Props) {
       <section className="card">
         <h2>Draft</h2>
         <p className={`cn-status team-${snapshot.draftTurn}`}><strong>{label(snapshot.draftTurn)} captain picks next</strong></p>
-        <TeamBoxes snapshot={snapshot} isHost={isHost} send={send} />
+        <TeamBoxes snapshot={snapshot} userId={userId} isHost={isHost} send={send} />
       </section>
       <section className="card">
         <h2>Available players <span className="pill">{snapshot.spectators.length}</span></h2>
@@ -116,7 +115,7 @@ function Draft({ snapshot, seat, isHost, send }: Props) {
           <ul className="names">
             {snapshot.spectators.map(person => (
               <li key={person.id} className="row between">
-                <Person id={person.id} name={person.username} />
+                <Person id={person.id} name={person.username} isYou={person.id === userId} />
                 {canPick && <button className="primary" onClick={() => send({ type: "draft", userId: person.id })}>Draft</button>}
               </li>
             ))}
@@ -269,7 +268,7 @@ function Table({ snapshot, seat, isHost, isAdmin, send, userId }: Props & { user
           <ul className="names">
             {snapshot.spectators.map(person => (
               <li key={person.id} className="row between">
-                <Person id={person.id} name={person.username} size={20} />
+                <Person id={person.id} name={person.username} size={20} isYou={person.id === userId} />
                 {(isHost || isAdmin) && <span className="row">
                     {TEAMS.map(team => <button key={team} className={`text-${team}`} onClick={() => send({ type: "assign", userId: person.id, team })}>Add to {label(team)}</button>)}
                   </span>}
@@ -336,7 +335,6 @@ function PassCardModal({ snapshot, selectedPlayer, onSelect, onClose, onConfirm 
               <label>
                 <input type="radio" name="pass-card-player" value={player.id} checked={selectedPlayer === player.id} onChange={() => onSelect(player.id)} />
                 <Person id={player.id} name={player.username} size={20} />
-                {!player.connected && <span className="muted small">Offline</span>}
               </label>
             </li>
           ))}

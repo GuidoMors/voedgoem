@@ -618,8 +618,42 @@ th {
   align-items: center;
   gap: 8px;
 }
+.person.lobby-person-you {
+  box-sizing: border-box;
+  border: 2px solid var(--neon);
+  border-radius: 8px;
+  padding: 4px 8px 4px 4px;
+  background: rgba(var(--neon-rgb), .08);
+  box-shadow: 0 0 8px rgba(var(--neon-rgb), .25);
+}
+.person.lobby-person-disconnected .person-name {
+  color: var(--muted);
+  opacity: .55;
+}
 .names li .person {
   vertical-align: middle;
+}
+.bot-panel-header {
+  width: 100%;
+  justify-content: flex-start;
+}
+.bot-panel-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-weight: 700;
+  text-align: left;
+}
+.bot-panel-content {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.bot-panel-actions {
+  flex-wrap: wrap;
 }
 .profile-link {
   display: inline-flex;
@@ -863,9 +897,20 @@ th {
     width: auto;
   }
 }
-.stats-tabs {
+.stats-game-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 12px;
-  flex-wrap: wrap;
+  color: var(--stats-text, var(--muted));
+  font-family: var(--font-small);
+}
+.stats-game-picker select {
+  min-width: 220px;
+  max-width: 100%;
+  background: var(--stats-panel, var(--card));
+  border: 2px solid var(--stats-edge, var(--border));
+  color: var(--stats-text, inherit);
 }
 .stats-table th {
   white-space: normal;
@@ -933,6 +978,9 @@ h3 {
 }
 .brand {
   font-size: 16px;
+}
+.topbar .brand {
+  font-family: 'Press Start 2P', 'Courier New', monospace !important;
 }
 .muted {
   color: var(--muted);
@@ -1386,19 +1434,14 @@ html body .button[disabled] {
 .modal.stats-modal[data-game] .stats-page .muted {
   color: var(--stats-muted) !important;
 }
-.modal.stats-modal[data-game] .stats-page .stats-tab {
-  background: var(--stats-surface) !important;
-  border: 2px solid var(--stats-edge) !important;
-  border-radius: 10px !important;
+.modal.stats-modal[data-game] .stats-page .stats-game-picker {
+  color: var(--stats-text) !important;
+}
+.modal.stats-modal[data-game] .stats-page .stats-game-picker select {
+  background: var(--stats-panel) !important;
+  border-color: var(--stats-edge) !important;
   color: var(--stats-text) !important;
   box-shadow: 0 0 5px var(--stats-glow) !important;
-}
-.modal.stats-modal[data-game] .stats-page .stats-tab[aria-selected="true"] {
-  background: var(--stats-accent) !important;
-  color: var(--stats-surface) !important;
-  border-color: var(--stats-accent) !important;
-  box-shadow: 0 0 14px var(--stats-glow), inset 0 0 0 2px var(--stats-surface) !important;
-  font-weight: 800;
 }
 .modal.stats-modal[data-game] .stats-page .pill {
   margin-left: 6px;

@@ -215,10 +215,9 @@ function PlayerList({ snapshot, userId, isHost, isAdmin, send }: {
           const partner = seat.pairedWith ? snapshot.seats.find(item => item.id === seat.pairedWith) : null;
           return <li key={seat.id} className={`${seat.connected ? "" : "is-offline"}${seat.id === snapshot.currentPlayerId ? " is-current" : ""}`}>
             <span className="pt-seat-order">{index + 1}</span>
-            <strong><Person id={seat.id} name={`${seat.username}${seat.id === userId ? " (you)" : ""}`} size={18} /></strong>
+            <strong><Person id={seat.id} name={seat.username} size={18} isYou={seat.id === userId} disconnected={!seat.connected} /></strong>
             {partner && <small>Paired with {partner.username}</small>}
             {seat.id === snapshot.currentPlayerId && <small>Playing now</small>}
-            {!seat.connected && <small>Offline</small>}
             {isHost && snapshot.phase === "lobby" && seat.id !== userId && <button className="pt-remove-player" aria-label={`Remove ${seat.username}`} title={`Remove ${seat.username}`} onClick={() => send({ type: "kick", userId: seat.id })}>×</button>}
             {isAdmin && snapshot.phase === "lobby" && <span className="pt-order-buttons">
               <button aria-label={`Move ${seat.username} up`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
@@ -420,7 +419,6 @@ function Lobby({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Props) {
           <h3>Gather around</h3>
           <PlayerList snapshot={snapshot} userId={userId} isHost={isHost} isAdmin={isAdmin} send={send} />
           {snapshot.options.join && !isDisplay && <button className="primary" onClick={() => send({ type: "join" })}>Join the table</button>}
-          {snapshot.options.leave && <button onClick={() => send({ type: "leave" })}>Leave the table</button>}
           {!snapshot.isPlayer && <p className="muted small">Join as a player, or stay to watch the clock.</p>}
         </section>
         <section className="pt-panel">
@@ -521,7 +519,7 @@ function Play({ snapshot, userId, isHost, isDisplay, send }: Props) {
               setHint(false);
             }}
           />
-          <div className="pt-turn-order">{seats.map(seat => <span key={seat.id} className={`${seat.id === snapshot.currentPlayerId ? "is-current" : ""}${!seat.connected ? " is-offline" : ""}`}><Person id={seat.id} name={seat.username} size={16} />{seat.pairedWith && <small>with {seats.find(item => item.id === seat.pairedWith)?.username ?? "partner"}</small>}</span>)}</div>
+          <div className="pt-turn-order">{seats.map(seat => <span key={seat.id} className={seat.id === snapshot.currentPlayerId ? "is-current" : ""}><Person id={seat.id} name={seat.username} size={16} isYou={seat.id === userId} disconnected={!seat.connected} />{seat.pairedWith && <small>with {seats.find(item => item.id === seat.pairedWith)?.username ?? "partner"}</small>}</span>)}</div>
         </section>
         <aside className="pt-panel pt-hand">
           <h3>{snapshot.gameStep === "hand-move" ? "Final hand move" : "Your hand"}</h3>

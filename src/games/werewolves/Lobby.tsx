@@ -117,15 +117,13 @@ function Lobby({ snapshot, userId, isAdmin, isDisplay, send }: GameLobbyProps<We
         <section className="card">
           <div className="row between"><h2>Village seats</h2><span className="pill">{snapshot.villageCount}/{snapshot.villageCapacity} roles · {snapshot.maxPlayers} participants max</span></div>
           <p className="muted small">The GM has a separate role-free seat. Extra lobby participants can spectate once all role slots are filled.</p>
-          {snapshot.gm && <div className="werewolves-gm-seat"><strong>Game Master</strong><Person id={snapshot.gm.id} name={snapshot.gm.username} size={22} />{snapshot.gm.id === userId && <span className="pill">You</span>}</div>}
+          {snapshot.gm && <div className="werewolves-gm-seat"><strong>Game Master</strong><Person id={snapshot.gm.id} name={snapshot.gm.username} size={22} isYou={snapshot.gm.id === userId} /></div>}
           {snapshot.seats.length > 0 ? <ol className="werewolves-lobby-seats">
             {snapshot.seats.map((player, index) => <li key={player.id}>
               <span className="werewolves-seat-number">{index + 1}</span>
               <span className="werewolves-lobby-person">
-                <Person id={player.id} name={player.username} size={22} />
-                <span className={`pill ${player.connected ? "" : "muted"}`}>{player.connected ? "Connected" : "Offline"}</span>
+                <Person id={player.id} name={player.username} size={22} isYou={player.id === userId} disconnected={!player.connected} />
               </span>
-              {player.id === userId && <span className="pill">You</span>}
               {snapshot.gm?.id === userId && !isDisplay && <span className="row">
                 <button type="button" disabled={index === 0} aria-label={`Move ${player.username} up`} onClick={() => moveSeat(index, -1)}>↑</button>
                 <button type="button" disabled={index === snapshot.seats.length - 1} aria-label={`Move ${player.username} down`} onClick={() => moveSeat(index, 1)}>↓</button>
@@ -134,14 +132,13 @@ function Lobby({ snapshot, userId, isAdmin, isDisplay, send }: GameLobbyProps<We
             </li>)}
           </ol> : <p className="muted">No village players have joined yet.</p>}
           {snapshot.options.join && !isDisplay && <button className="primary" onClick={() => send({ type: "join" })}>Join the village</button>}
-          {snapshot.options.leave && !isDisplay && <button onClick={() => send({ type: "leave" })}>Leave village (spectate)</button>}
           {!inVillage && !snapshot.options.join && <p className="muted small">You are spectating. The village role pool is full or the game has started.</p>}
         </section>
 
         <section className="card">
           <h2>Lobby participants</h2>
           {snapshot.spectators.length
-            ? <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} size={22} /></li>)}</ul>
+            ? <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} size={22} isYou={person.id === userId} /></li>)}</ul>
             : <p className="muted">No spectators.</p>}
           {snapshot.phase === "lobby" && isAdmin && !isDisplay && <div className="werewolves-admin-gm">
             <label>Assign Game Master

@@ -60,17 +60,15 @@ function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<DworfSnapsho
     <div className="grid-2">
       <section className="card">
         <h2>Dwarves <span className="pill">{snapshot.seats.length}/{snapshot.maxPlayers}</span></h2>
-        {snapshot.seats.length === 0 ? <p className="muted">Nobody has joined yet.</p> : (
-          <ul className="names">{snapshot.seats.map(item => <li key={item.id} className={`row between ${item.connected ? "" : "offline"}`}><Person id={item.id} name={item.username} /><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></li>)}</ul>
-        )}
-        {seated
-          ? <button onClick={() => send({ type: "unseat" })}>Leave the expedition</button>
-          : <button className="primary" disabled={full} onClick={() => send({ type: "seat" })}>Join the expedition</button>}
+        {snapshot.seats.length === 0
+          ? <p className="muted">Nobody has joined yet.</p>
+          : <ul className="names">{snapshot.seats.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></li>)}</ul>}
+        {!seated && <button className="primary" disabled={full} onClick={() => send({ type: "seat" })}>Join the expedition</button>}
         <p className="muted small">{snapshot.minPlayers}–{snapshot.maxPlayers} players. Cultists are secretly chosen when the game starts.</p>
       </section>
       <section className="card">
         <h2>Spectators <span className="pill">{snapshot.spectators.length}</span></h2>
-        {snapshot.spectators.length === 0 ? <p className="muted">No spectators.</p> : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} /></li>)}</ul>}
+        {snapshot.spectators.length === 0 ? <p className="muted">No spectators.</p> : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>}
         {!isHost && <p className="muted small">Waiting for {snapshot.host.name} to start the game.</p>}
       </section>
     </div>

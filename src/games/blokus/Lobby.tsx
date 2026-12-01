@@ -67,10 +67,10 @@ function PiecePreview({ cells, className = "" }: { cells: Cell[]; className?: st
   );
 }
 
-function SpectatorList({ snapshot }: { snapshot: BlokusSnapshot }) {
+function SpectatorList({ snapshot, userId }: { snapshot: BlokusSnapshot; userId: string }) {
   return snapshot.spectators.length === 0
     ? <p className="muted">No spectators.</p>
-    : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} /></li>)}</ul>;
+    : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>;
 }
 
 function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<BlokusSnapshot>) {
@@ -90,9 +90,8 @@ function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<BlokusSnapsh
                   <strong>{COLOR_NAMES[color]}</strong>
                   {occupant ? (
                     <div className="row between">
-                      <Person id={occupant.id} name={occupant.username} />
+                      <Person id={occupant.id} name={occupant.username} isYou={occupant.id === userId} disconnected={occupant.connected === false} />
                       <span className="row">
-                        {occupant.id === userId && <span className="pill">You</span>}
                         <KickButton id={occupant.id} name={occupant.username} isHost={isHost} send={send} />
                       </span>
                     </div>
@@ -102,7 +101,6 @@ function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<BlokusSnapsh
                       {me ? `Switch to ${COLOR_NAMES[color]}` : `Join as ${COLOR_NAMES[color]}`}
                     </button>
                   )}
-                  {me?.color === color && <button onClick={() => send({ type: "leave" })}>Back to spectating</button>}
                 </div>
               );
             })}
@@ -125,7 +123,7 @@ function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<BlokusSnapsh
               </ul>
               {!isHost && <p className="muted small">Waiting for {snapshot.host.name} to start the game.</p>}
             </>
-          ) : <><h2>Spectators</h2><SpectatorList snapshot={snapshot} /></>}
+          ) : <><h2>Spectators</h2><SpectatorList snapshot={snapshot} userId={userId} /></>}
         </section>
       </div>
       {isHost && <HostControlsTab>
@@ -312,7 +310,7 @@ function Playing({ snapshot, userId, isHost, send }: GameLobbyProps<BlokusSnapsh
                   ))}
                 </ol>
               </>
-            ) : <><h2>Spectators</h2><SpectatorList snapshot={snapshot} /></>}
+            ) : <><h2>Spectators</h2><SpectatorList snapshot={snapshot} userId={userId} /></>}
           </section>
         </aside>
       </div>

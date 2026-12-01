@@ -15,7 +15,7 @@ export function TetrisLobby({ snapshot, userId, isHost, send }: GameLobbyProps<T
   const me = snapshot.players.find(player => player.id === userId);
   return (
     <>
-      {snapshot.phase === "lobby" && <Waiting snapshot={snapshot} joined={!!me} isHost={isHost} send={send} />}
+      {snapshot.phase === "lobby" && <Waiting snapshot={snapshot} joined={!!me} userId={userId} isHost={isHost} send={send} />}
       {snapshot.phase === "playing" && (snapshot.teamCount > 0
         ? <TeamsPlaying snapshot={snapshot} userId={userId} send={send} />
         : <Playing snapshot={snapshot} userId={userId} send={send} />)}
@@ -26,7 +26,7 @@ export function TetrisLobby({ snapshot, userId, isHost, send }: GameLobbyProps<T
   );
 }
 
-function Waiting({ snapshot, joined, isHost, send }: { snapshot: LobbySnapshot; joined: boolean; isHost: boolean; send: Send }) {
+function Waiting({ snapshot, joined, userId, isHost, send }: { snapshot: LobbySnapshot; joined: boolean; userId: string; isHost: boolean; send: Send }) {
   const full = snapshot.players.length >= snapshot.maxPlayers;
   const teamMode = snapshot.teamCount > 0;
   return (
@@ -42,7 +42,7 @@ function Waiting({ snapshot, joined, isHost, send }: { snapshot: LobbySnapshot; 
                 <div key={index} className="team-box" style={{ borderColor: TEAM_COLORS[index % TEAM_COLORS.length] }}>
                   <strong style={{ color: TEAM_COLORS[index % TEAM_COLORS.length] }}>Team {index + 1}</strong>
                   <span className="muted small"> · board {members.length * 10 || 10} wide</span>
-                  {members.length === 0 ? <p className="muted small">Empty.</p> : <ul className="names">{members.map(player => <li key={player.id} className={`row between ${player.connected ? "" : "offline"}`}><Person id={player.id} name={player.username} /><KickButton id={player.id} name={player.username} isHost={isHost} send={send} /></li>)}</ul>}
+                  {members.length === 0 ? <p className="muted small">Empty.</p> : <ul className="names">{members.map(player => <li key={player.id} className="row between"><Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} /><KickButton id={player.id} name={player.username} isHost={isHost} send={send} /></li>)}</ul>}
                   <button disabled={!joined && full} onClick={() => send(joined ? { type: "team", team: index } : { type: "join", team: index })}>
                     {joined ? "Switch to this team" : "Join this team"}
                   </button>
@@ -51,15 +51,13 @@ function Waiting({ snapshot, joined, isHost, send }: { snapshot: LobbySnapshot; 
             })}
           </div>
         ) : snapshot.players.length === 0 ? <p className="muted">Nobody has joined the game yet.</p> : (
-          <ul className="names">{snapshot.players.map(player => <li key={player.id} className={`row between ${player.connected ? "" : "offline"}`}><Person id={player.id} name={player.username} /><KickButton id={player.id} name={player.username} isHost={isHost} send={send} /></li>)}</ul>
+          <ul className="names">{snapshot.players.map(player => <li key={player.id} className="row between"><Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} /><KickButton id={player.id} name={player.username} isHost={isHost} send={send} /></li>)}</ul>
         )}
-        {joined
-          ? <button onClick={() => send({ type: "leave" })}>Back to spectating</button>
-          : !teamMode && <button className="primary" disabled={full} onClick={() => send({ type: "join" })}>{full ? "Game is full" : "Join the game"}</button>}
+        {!joined && !teamMode && <button className="primary" disabled={full} onClick={() => send({ type: "join" })}>{full ? "Game is full" : "Join the game"}</button>}
       </section>
       <section className="card">
         <h2>Spectators <span className="pill">{snapshot.spectators.length}</span></h2>
-        {snapshot.spectators.length === 0 ? <p className="muted">No spectators.</p> : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} /></li>)}</ul>}
+        {snapshot.spectators.length === 0 ? <p className="muted">No spectators.</p> : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>}
         {!isHost && <p className="muted small">{teamMode ? `Teams game (${snapshot.teamCount} teams). ` : ""}Waiting for {snapshot.host.name} to start the game.</p>}
       </section>
     </div>

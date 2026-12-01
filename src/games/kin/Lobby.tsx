@@ -40,10 +40,9 @@ function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnapshot>
                   <span className="kin-seat-number">{index + 1}</span>
                   {seat ? (
                     <span className="row between">
-                      <Person id={seat.id} name={seat.username} />
+                      <Person id={seat.id} name={seat.username} isYou={seat.id === userId} disconnected={seat.connected === false} />
                       <span className="row">
                         {seat.id === snapshot.host.id && <span className="pill">Host</span>}
-                        {seat.id === userId && <span className="pill">You</span>}
                         <KickButton id={seat.id} name={seat.username} isHost={isHost} send={send} />
                       </span>
                     </span>
@@ -52,9 +51,7 @@ function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnapshot>
               );
             })}
           </ol>
-          {me
-            ? <button onClick={() => send({ type: "leave" })}>Back to spectating</button>
-            : <button className="primary" disabled={full} onClick={() => send({ type: "join" })}>{full ? "All slots are taken" : "Take a player slot"}</button>}
+          {!me && <button className="primary" disabled={full} onClick={() => send({ type: "join" })}>{full ? "All slots are taken" : "Take a player slot"}</button>}
         </section>
         <section className="card">
           <div className="kin-tabs" role="tablist" aria-label="Lobby information">
@@ -74,7 +71,7 @@ function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnapshot>
               <h2>Spectators</h2>
               {snapshot.spectators.length === 0
                 ? <p className="muted">No spectators.</p>
-                : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} /></li>)}</ul>}
+                : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>}
             </>
           )}
         </section>
@@ -269,9 +266,8 @@ function SetupScreen({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnaps
                 <li key={id} className={`taken ${world?.turn === id ? "on-turn" : ""}`} style={{ background: kin ? kinColor(kin) : undefined, color: dark ? "#fffaf0" : "#2a1f14" }}>
                   <span className="kin-seat-number">{index + 1}</span>
                   <div className="kin-setup-player-info">
-                  <Person id={seat.id} name={seat.username} />
+                  <Person id={seat.id} name={seat.username} isYou={seat.id === userId} disconnected={seat.connected === false} />
                   {kin && <span className="kin-setup-player-kin">{kin.name}</span>}
-                  {!seat.connected && <span className="kin-setup-player-status">Offline</span>}
                   </div>
                 </li>
               );

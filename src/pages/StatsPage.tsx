@@ -103,11 +103,12 @@ export function StatsPage({ userId, defaultGame, onGameChange }: { userId: strin
   return (
     <div className="page stats-page" data-game={game || undefined}>
       <h1>Statistics</h1>
-      <div className="row stats-tabs" role="tablist">
-        {games.map(item => (
-          <button key={item.id} data-tab-game={item.id} role="tab" aria-selected={item.id === game} className={`stats-tab ${item.id === game ? "active" : ""}`} onClick={() => setGame(item.id)}>{item.name}</button>
-        ))}
-      </div>
+      <label className="stats-game-picker">
+        <span>Game</span>
+        <select value={game} onChange={event => setGame(event.target.value)}>
+          {games.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </label>
       {error && <p className="error">{error}</p>}
       {!data ? <p className="muted">Loading…</p> : (
         <>

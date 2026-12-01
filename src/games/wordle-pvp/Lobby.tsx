@@ -55,7 +55,7 @@ function PuzzleProgress({ puzzle, team }: { puzzle: WordlePuzzleSnapshot; team: 
     </div>
     <div className={`wp-puzzle-spot-player ${puzzle.player?.connected === false ? "wp-offline" : ""}`}>
       {puzzle.player
-        ? <Person id={puzzle.player.id} name={puzzle.player.username} size={18} />
+        ? <Person id={puzzle.player.id} name={puzzle.player.username} size={18} disconnected={puzzle.player.connected === false} />
         : puzzle.solved && <span className="wp-puzzle-spot-status">Solved</span>}
       {puzzle.waitingPlayers.length > 0 && <span className="wp-puzzle-waiting">
         <span>Waiting:</span>
@@ -96,14 +96,11 @@ function TeamPanel({ snapshot, team, now, send }: {
       ? <ol className="wp-puzzle-spots">{info.puzzles.map(puzzle => <PuzzleProgress key={puzzle.id} puzzle={puzzle} team={team} />)}</ol>
       : <ul className="wp-player-list">
           {info.players.map(player => <li className={!player.connected ? "wp-offline" : ""} key={player.id}>
-            <Person id={player.id} name={player.username} size={22} />
-            {player.isYou && <span className="wp-you">You</span>}
-            <span className="wp-player-status">Waiting</span>
+            <Person id={player.id} name={player.username} size={22} disconnected={!player.connected} />
           </li>)}
           {info.players.length === 0 && <li className="wp-muted">No players yet.</li>}
         </ul>}
     {snapshot.options.join && (!snapshot.viewer || snapshot.viewer.team !== team) && <button className="wp-join" onClick={() => send({ type: "join", team })}>Join {TEAM_NAMES[team]}</button>}
-    {viewerOnTeam && snapshot.options.leave && <button className="wp-leave" onClick={() => send({ type: "leave" })}>Leave team</button>}
   </section>;
 }
 
@@ -204,7 +201,7 @@ function Results({ snapshot }: {
   </section>;
 }
 
-export function WordlePvpLobby({ snapshot, isHost, send }: GameLobbyProps<WordlePvpSnapshot>) {
+export function WordlePvpLobby({ snapshot, userId, isHost, send }: GameLobbyProps<WordlePvpSnapshot>) {
   const [theme, toggleTheme] = useTheme();
   const [themeSlot, setThemeSlot] = useState<HTMLElement | null>(null);
   const [hostControlsOpen, setHostControlsOpen] = useState(true);
@@ -248,7 +245,7 @@ export function WordlePvpLobby({ snapshot, isHost, send }: GameLobbyProps<Wordle
           <h2>Spectators <span>{snapshot.spectators.length}</span></h2>
           {snapshot.spectators.length === 0
             ? <p className="wp-muted">No spectators.</p>
-            : <ul>{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} size={22} /></li>)}</ul>}
+            : <ul>{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} size={22} isYou={person.id === userId} /></li>)}</ul>}
         </aside>
       </div>
     </> : <>

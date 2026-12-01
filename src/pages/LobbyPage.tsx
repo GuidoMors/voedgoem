@@ -54,6 +54,7 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }
   const { snapshot, status, send, notice, avatars, chatMessages, passwordRequired, submitPassword } = useLobbyConnection(lobbyId);
   const [controlling, setControlling] = useState<string | null>(null);
   const [password, setPassword] = useState("");
+  const [botPanelOpen, setBotPanelOpen] = useState(false);
 
   const joinWithPassword = (event: FormEvent) => {
     event.preventDefault();
@@ -109,37 +110,42 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }
 
   const botControls = user.isAdmin && (snapshot.phase === "lobby" || snapshot.bots.length > 0) && (
         <section className="card bot-panel">
-          <div className="row between">
-            <h2>Test bots</h2>
-            <span className="row">
+          <div className="row between bot-panel-header">
+            <button type="button" className="bot-panel-toggle" aria-expanded={botPanelOpen} aria-controls="test-bots-content" onClick={() => setBotPanelOpen(open => !open)}>
+              <span>Test bots</span>
+              <span aria-hidden="true">{botPanelOpen ? "▲" : "▼"}</span>
+            </button>
+          </div>
+          {botPanelOpen && <div id="test-bots-content" className="bot-panel-content">
+            <div className="row bot-panel-actions">
               <button disabled={!turnBotId || controlling === turnBotId} onClick={() => turnBotId && setControlling(turnBotId)}>Control bot whose turn it is</button>
               <button className={snapshot.autoBots ? "primary" : ""} disabled={snapshot.bots.length === 0 || !supportsAutopilot} title={!supportsAutopilot ? "Autopilot is not supported for this game." : undefined} onClick={() => send({ type: "bot:auto", enabled: !snapshot.autoBots })}>{supportsAutopilot ? snapshot.autoBots ? "Autopilot on" : "Autopilot off" : "Autopilot unavailable"}</button>
               <button disabled={snapshot.bots.length === 0 || snapshot.phase !== "lobby"} onClick={() => send({ type: "bot:join" })}>Bots join game</button>
               <button onClick={() => send({ type: "bot:add" })}>Add bot</button>
-            </span>
-          </div>
-          {snapshot.bots.length === 0 ? <p className="muted small">Add bots to test this game alone. You can play as any bot.</p> : (
-            <ul className="names">
-              <li className="row between">
-                <Person id={user.id} name={`You (${user.username})`} />
-                <button className={!acting ? "primary" : ""} disabled={!acting} onClick={() => setControlling(null)}>{acting ? "Play as me" : "Playing"}</button>
-              </li>
-              {snapshot.bots.map(item => (
-                <li key={item.id} className="row between">
-                  <Person id={item.id} name={item.username} />
-                  <span className="row">
-                    {snapshot.game === "kin" && <>
-                      <span className="small">{item.forcePass !== false ? "Force pass enabled" : "Normal play"}</span>
-                      <button aria-pressed={item.forcePass !== false} title="Enabling passes this bot's current turn; Autopilot handles its later turns." onClick={() => send({ type: "bot:forcePass", botId: item.id, enabled: item.forcePass === false })}>{item.forcePass !== false ? "Disable force pass" : "Enable force pass"}</button>
-                    </>}
-                    <button className={controlling === item.id ? "primary" : ""} disabled={controlling === item.id} onClick={() => setControlling(item.id)}>{controlling === item.id ? "Playing" : "Control"}</button>
-                    <button className="danger" onClick={() => { if (controlling === item.id) setControlling(null); send({ type: "bot:remove", botId: item.id }); }}>Remove</button>
-                  </span>
+            </div>
+            {snapshot.bots.length === 0 ? <p className="muted small">Add bots to test this game alone. You can play as any bot.</p> : (
+              <ul className="names">
+                <li className="row between">
+                  <Person id={user.id} name={`You (${user.username})`} />
+                  <button className={!acting ? "primary" : ""} disabled={!acting} onClick={() => setControlling(null)}>{acting ? "Play as me" : "Playing"}</button>
                 </li>
-              ))}
-            </ul>
-          )}
-          {!supportsAutopilot && snapshot.bots.length > 0 && <p className="muted small">Autopilot is unavailable because answers to the trivia questions are self-graded.</p>}
+                {snapshot.bots.map(item => (
+                  <li key={item.id} className="row between">
+                    <Person id={item.id} name={item.username} />
+                    <span className="row">
+                      {snapshot.game === "kin" && <>
+                        <span className="small">{item.forcePass !== false ? "Force pass enabled" : "Normal play"}</span>
+                        <button aria-pressed={item.forcePass !== false} title="Enabling passes this bot's current turn; Autopilot handles its later turns." onClick={() => send({ type: "bot:forcePass", botId: item.id, enabled: item.forcePass === false })}>{item.forcePass !== false ? "Disable force pass" : "Enable force pass"}</button>
+                      </>}
+                      <button className={controlling === item.id ? "primary" : ""} disabled={controlling === item.id} onClick={() => setControlling(item.id)}>{controlling === item.id ? "Playing" : "Control"}</button>
+                      <button className="danger" onClick={() => { if (controlling === item.id) setControlling(null); send({ type: "bot:remove", botId: item.id }); }}>Remove</button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!supportsAutopilot && snapshot.bots.length > 0 && <p className="muted small">Autopilot is unavailable because answers to the trivia questions are self-graded.</p>}
+          </div>}
         </section>
       );
 

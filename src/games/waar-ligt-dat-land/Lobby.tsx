@@ -559,21 +559,18 @@ function WaitingRoom({ snapshot, userId, isHost, isDisplay, language, send }: Ga
           <ul className="wld-roster">
             {snapshot.players.map(player => (
               <li key={player.id} className="row between">
-                <Person id={player.id} name={player.username} />
+                <Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={player.connected === false} />
                 <span className="row">
-                  {player.id === userId && <span className="pill">{text.you}</span>}
                   <KickButton id={player.id} name={player.username} isHost={isHost} send={send} />
                 </span>
               </li>
             ))}
           </ul>
-          {me
-            ? <button type="button" onClick={() => send({ type: "leave" })}>{text.backToSpectating}</button>
-            : !isDisplay && <button type="button" disabled={snapshot.players.length >= snapshot.maxPlayers} onClick={() => send({ type: "join" })}>{text.joinGame}</button>}
+          {!me && !isDisplay && <button type="button" disabled={snapshot.players.length >= snapshot.maxPlayers} onClick={() => send({ type: "join" })}>{text.joinGame}</button>}
           {snapshot.spectators.length > 0 && (
             <>
               <h3>{text.spectators}</h3>
-              <ul className="names spectator-names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} /></li>)}</ul>
+              <ul className="names spectator-names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>
             </>
           )}
         </section>

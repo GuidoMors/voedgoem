@@ -11,6 +11,18 @@ test("game styles are loaded globally and keep each game's themes together", asy
   const shared = await readFile(new URL("./styles.css", import.meta.url), "utf8");
   const sharedImport = main.indexOf('import "./styles.css";');
   assert.notEqual(sharedImport, -1, "shared stylesheet must be imported");
+  const statsPage = await readFile(new URL("./pages/StatsPage.tsx", import.meta.url), "utf8");
+  assert.ok(statsPage.includes('className="stats-game-picker"'), "statistics game chooser must be a dropdown");
+  assert.ok(statsPage.includes("<select"), "statistics game chooser must use a select element");
+  assert.ok(!statsPage.includes('className={`stats-tab'), "statistics must not render per-game tab buttons");
+  const avatar = await readFile(new URL("./avatar/Avatar.tsx", import.meta.url), "utf8");
+  assert.ok(avatar.includes("isYou"), "Person must support the lobby You border");
+  assert.ok(avatar.includes("disconnected"), "Person must support disconnected name styling");
+  assert.ok(shared.includes("lobby-person-you"), "shared CSS must style the lobby You border");
+  assert.ok(shared.includes("lobby-person-disconnected"), "shared CSS must style disconnected names");
+  const lobbyPage = await readFile(new URL("./pages/LobbyPage.tsx", import.meta.url), "utf8");
+  assert.ok(lobbyPage.includes('useState(false)'), "test bot panel must start collapsed");
+  assert.ok(lobbyPage.includes('aria-expanded={botPanelOpen}'), "test bot panel toggle must expose its state");
 
   for (const game of games) {
     const css = await readFile(new URL(`./games/${game}/styles.css`, import.meta.url), "utf8");
@@ -19,6 +31,12 @@ test("game styles are loaded globally and keep each game's themes together", asy
     assert.equal(main.split(cssImport).length - 1, 1, `${game} styles must be imported once`);
     assert.ok(css.includes(`.hub-lobby[data-game="${game}"]`), `${game} hub theme is missing`);
     assert.ok(css.includes(`[data-tab-game="${game}"]`), `${game} statistics tab theme is missing`);
+    assert.ok(css.includes(`topbar nav a[href="#/chat"]`), `${game} top Chat tab theme is missing`);
+    assert.ok(css.includes(`.modal.chat-modal[data-game="${game}"]`), `${game} chat modal theme is missing`);
+    const brandFontOverride = [...css.matchAll(/(?:\.topbar\s+)?\.brand\s*\{[^}]*font-family:/g)];
+    assert.equal(brandFontOverride.length, 0, `${game} must not override the voedgoem brand font`);
+    const wrapperCount = css.match(new RegExp(`body\\[data-game=["']${game}["']\\]`, "g"))?.length ?? 0;
+    assert.equal(wrapperCount, 1, `${game} stylesheet must have exactly one body[data-game] wrapper`);
     for (const match of css.matchAll(/\[data-(?:tab-)?game=["']([^"']+)["']\]/g)) {
       assert.equal(match[1], game, `${game} stylesheet contains another game's theme`);
     }
