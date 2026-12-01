@@ -218,7 +218,7 @@ body[data-game="codenames"] {
   /* Codenames table: board in the middle, players in a narrow column on the side */
   .cn-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 180px;
+    grid-template-columns: minmax(0, 1fr) 200px;
     gap: 16px;
     align-items: start;
   }
@@ -229,9 +229,28 @@ body[data-game="codenames"] {
 
   .cn-board {
     gap: 10px;
-    max-width: 900px;
+    max-width: 1120px;
     margin-left: auto;
     margin-right: auto;
+  }
+
+  .cn-card {
+    min-height: 82px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+  }
+
+  .cn-card.cn-word-lg {
+    font-size: 0.82rem;
+  }
+
+  .cn-card.cn-word-xl {
+    font-size: 0.68rem;
+  }
+
+  .cn-card.cn-word-xxl {
+    font-size: 0.58rem;
   }
 
   .cn-side {

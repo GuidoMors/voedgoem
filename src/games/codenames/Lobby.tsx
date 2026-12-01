@@ -8,6 +8,13 @@ import type { CodenamesSnapshot, CodenamesSeat, Role, Team } from "./types";
 
 const TEAMS: Team[] = ["red", "blue"];
 const label = (team: Team) => (team === "red" ? "Red" : "Blue");
+function wordSizeClass(word: string) {
+  const length = word.replace(/\s/g, "").length;
+  if (length > 14) return "cn-word-xxl";
+  if (length > 11) return "cn-word-xl";
+  if (length > 8) return "cn-word-lg";
+  return "";
+}
 
 export function CodenamesLobby({ snapshot, userId, isHost, send }: GameLobbyProps<CodenamesSnapshot>) {
   const seat = snapshot.seats.find(item => item.id === userId);
@@ -225,7 +232,7 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
           return (
             <button
               key={index}
-              className={`cn-card ${card.color ? `c-${card.color}` : ""} ${card.revealed ? "revealed" : card.color ? "hinted" : ""} ${card.hint ? `hint-${card.hint} hint-${card.hintTeam}` : ""} ${hintable ? "hintable" : ""}`}
+              className={`cn-card ${wordSizeClass(card.word)} ${card.color ? `c-${card.color}` : ""} ${card.revealed ? "revealed" : card.color ? "hinted" : ""} ${card.hint ? `hint-${card.hint} hint-${card.hintTeam}` : ""} ${hintable ? "hintable" : ""}`}
               disabled={card.revealed || !(canGuess || hintable || canTag)}
               onClick={() => {
                 if (longPressed.current) { longPressed.current = false; return; }
