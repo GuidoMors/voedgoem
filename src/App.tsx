@@ -17,6 +17,7 @@ import { StatsPage } from "./pages/StatsPage";
 import { gameFaviconUrl } from "./gameFavicon";
 import { RulebookView } from "./games/kin/Rulebook";
 import { RULEBOOK_EVENT, type RulebookJump } from "./games/kin/Cards";
+import { useWakeLock } from "./useWakeLock";
 import type { User } from "./types";
 
 const readHash = () => window.location.hash.replace(/^#/, "") || "/";
@@ -34,6 +35,8 @@ export default function App() {
   const [statsGame, setStatsGame] = useState<string | null>(null);
   const closeModal = useCallback(() => setModal(null), []);
   const [rulebookJump, setRulebookJump] = useState<RulebookJump | undefined>();
+  const lobbyMatch = route.match(/^\/lobby\/([A-Za-z0-9_-]+)$/);
+  useWakeLock(!!lobbyMatch);
   useEffect(() => {
     const onJump = (event: Event) => {
       setRulebookJump({ ...(event as CustomEvent<RulebookJump>).detail, n: Date.now() });
@@ -82,7 +85,6 @@ export default function App() {
   if (loading) return <div className="auth-screen"><p className="muted">Loading…</p></div>;
   if (!user) return <AuthPage onAuthenticated={setUser} />;
 
-  const lobbyMatch = route.match(/^\/lobby\/([A-Za-z0-9_-]+)$/);
   const inGame = !!lobbyMatch;
   const onProfile = route === "/profile";
   const openModal = (event: React.MouseEvent, name: "stats" | "history" | "chat" | "admin" | "profile" | "wordFeedback" | "rulebook") => {
