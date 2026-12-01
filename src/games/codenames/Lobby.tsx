@@ -27,9 +27,9 @@ function TeamBoxes({ snapshot, userId, isHost, send }: { snapshot: CodenamesSnap
           <div key={team} className={`team-box team-${team}`}>
             <h3>{label(team)} team</h3>
             <p className="small muted">Spymaster</p>
-            <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} send={send} />}</> : <span className="muted">Empty</span>}</p>
+            <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} send={send} />}{spymaster.id === userId && <button onClick={() => send({ type: "unseat" })}>Leave seat</button>}</> : <span className="muted">Empty</span>}</p>
             <p className="small muted">Operatives</p>
-            {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></li>)}</ul>}
+            {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row">{item.id === userId && <button onClick={() => send({ type: "unseat" })}>Leave seat</button>}<KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></span></li>)}</ul>}
           </div>
         );
       })}
@@ -77,6 +77,8 @@ function Waiting({ snapshot, seat, userId, isHost, send }: { snapshot: Codenames
   const [wordCount, setWordCount] = useState(snapshot.wordCount);
   const [hintLimit, setHintLimit] = useState(snapshot.hintLimit);
   const full = snapshot.seats.length >= snapshot.maxPlayers;
+  const validWordCount = Number.isInteger(wordCount) && wordCount >= 9 && wordCount <= Math.min(60, snapshot.wordPoolSize);
+  const validHintLimit = Number.isInteger(hintLimit) && hintLimit >= 0 && hintLimit <= 10;
 
   return (
     <>
@@ -94,10 +96,10 @@ function Waiting({ snapshot, seat, userId, isHost, send }: { snapshot: Codenames
               <div key={team} className={`team-box team-${team}`}>
                 <h3>{label(team)} team</h3>
                 <p className="small muted">Spymaster</p>
-                <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} send={send} />}</> : <span className="muted">Empty</span>}</p>
+                <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} send={send} />}{spymaster.id === userId && <button onClick={() => send({ type: "unseat" })}>Leave seat</button>}</> : <span className="muted">Empty</span>}</p>
                 <button disabled={is("spymaster") || (!!spymaster && spymaster.id !== seat?.id)} onClick={() => sit("spymaster")}>Be spymaster</button>
                 <p className="small muted">Operatives</p>
-                {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></li>)}</ul>}
+                {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row">{item.id === userId && <button onClick={() => send({ type: "unseat" })}>Leave seat</button>}<KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></span></li>)}</ul>}
                 <button disabled={is("operative") || (full && !seat)} onClick={() => sit("operative")}>Be operative</button>
               </div>
             );
@@ -124,7 +126,8 @@ function Waiting({ snapshot, seat, userId, isHost, send }: { snapshot: Codenames
           <button onClick={() => send({ type: "scramble_teams" })}>Scramble teams</button>
           <button onClick={() => send({ type: "scramble" })}>Scramble spymasters</button>
         </div>
-        <button className="primary" onClick={() => send({ type: "start", wordCount, hintLimit })}>Start draft</button>
+        <button className="primary" disabled={!validWordCount || !validHintLimit} onClick={() => send({ type: "start", wordCount, hintLimit })}>Start draft</button>
+        {(!validWordCount || !validHintLimit) && <p className="muted small">Choose between 9 and {Math.min(60, snapshot.wordPoolSize)} words and 0 to 10 hints per spymaster.</p>}
         <p className="muted small">Scramble teams assigns everyone connected to balanced teams with one spymaster per team. Scramble spymasters only reassigns the two spymaster roles.</p>
       </div>
     </HostControlsTab>}
@@ -145,6 +148,7 @@ function useViewportWidth() {
 function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSnapshot; seat?: CodenamesSeat; userId: string; isHost: boolean; send: Send }) {
   const [clueWord, setClueWord] = useState("");
   const [clueNumber, setClueNumber] = useState("1");
+  const [sentClue, setSentClue] = useState<string | null>(null);
   const playing = snapshot.phase === "playing";
   const viewport = useViewportWidth();
   const longest = snapshot.board.reduce((max, card) => Math.max(max, card.word.length), 0);
@@ -162,9 +166,18 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
   const [hintMode, setHintMode] = useState(false);
   const clue = snapshot.clue;
 
+  useEffect(() => {
+    if (sentClue && snapshot.clue?.word.toLowerCase() === sentClue.toLowerCase()) {
+      setClueWord("");
+      setSentClue(null);
+    }
+  }, [sentClue, snapshot.clue]);
+
   const submitClue = () => {
-    send({ type: "clue", word: clueWord.trim(), number: clueNumber === "unlimited" ? null : Number(clueNumber) });
-    setClueWord("");
+    const word = clueWord.trim();
+    if (!word) return;
+    setSentClue(word);
+    send({ type: "clue", word, number: clueNumber === "unlimited" ? null : Number(clueNumber) });
   };
 
   let status: string;
@@ -258,7 +271,7 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
           <div className="row">
             <input placeholder="One word" value={clueWord} maxLength={30} onChange={event => setClueWord(event.target.value)} onKeyDown={event => event.key === "Enter" && submitClue()} />
             <select value={clueNumber} onChange={event => setClueNumber(event.target.value)}>
-              {Array.from({ length: 10 }, (_, n) => <option key={n} value={n}>{n}</option>)}
+              {Array.from({ length: 9 }, (_, n) => <option key={n + 1} value={n + 1}>{n + 1}</option>)}
               <option value="unlimited">Unlimited</option>
             </select>
             <button className="primary" disabled={!clueWord.trim()} onClick={submitClue}>Send clue</button>
