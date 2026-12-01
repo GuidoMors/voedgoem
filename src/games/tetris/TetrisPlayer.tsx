@@ -89,19 +89,10 @@ export function TetrisPlayer({ seed, onState, onGameOver }: Props) {
 
   return (
     <div className="tetris-player">
-      <div className="touch-controls">
-        <button onClick={() => act(g => g.moveLeft())} aria-label="Move left"><ControlIcon name="left" /></button>
-        <button onClick={() => act(g => g.moveRight())} aria-label="Move right"><ControlIcon name="right" /></button>
-        <button onClick={() => act(g => g.rotate(-1))} aria-label="Rotate left"><ControlIcon name="rotateLeft" /></button>
-        <button onClick={() => act(g => g.rotate(1))} aria-label="Rotate right"><ControlIcon name="rotateRight" /></button>
-        <button onClick={() => act(g => g.softDrop())} aria-label="Soft drop"><ControlIcon name="down" /></button>
-        <button onClick={() => act(g => g.hardDrop())} aria-label="Hard drop"><ControlIcon name="drop" /></button>
-      </div>
       <div className="tetris-main">
         <BoardView cells={current.viewCells()} cellSize={26} />
         <div className="tetris-side">
           <div className="stat"><span>Score</span><strong>{current.score}</strong></div>
-          <div className="stat"><span>Lines</span><strong>{current.lines}</strong></div>
           <div className="stat"><span>Level</span><strong>{current.level}</strong></div>
           <div className="stat">
             <span>Next</span>
@@ -112,6 +103,14 @@ export function TetrisPlayer({ seed, onState, onGameOver }: Props) {
             </div>
           </div>
         </div>
+      </div>
+      <div className="touch-controls">
+        <button className="control-right" onClick={() => act(g => g.moveRight())} aria-label="Move right"><ControlIcon name="right" /></button>
+        <button className="control-down" onClick={() => act(g => g.softDrop())} aria-label="Soft drop"><ControlIcon name="down" /></button>
+        <button className="control-left" onClick={() => act(g => g.moveLeft())} aria-label="Move left"><ControlIcon name="left" /></button>
+        <button className="control-rotate-left" onClick={() => act(g => g.rotate(-1))} aria-label="Rotate left"><ControlIcon name="rotateLeft" /></button>
+        <button className="control-drop" onClick={() => act(g => g.hardDrop())} aria-label="Hard drop"><ControlIcon name="drop" /></button>
+        <button className="control-rotate-right" onClick={() => act(g => g.rotate(1))} aria-label="Rotate right"><ControlIcon name="rotateRight" /></button>
       </div>
       <p className="muted small">← → / A D move · ↑ / W / X rotate · Z rotate back · ↓ / S soft drop · Space hard drop</p>
     </div>

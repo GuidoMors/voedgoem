@@ -15,6 +15,24 @@ and `BoardView.tsx` render solo play, while `TeamPlayer.tsx` and
 `TeamBoardView.tsx` render team play. Coordinate protocol or rules changes with
 the sibling server's Tetris implementation and preserve spectator views.
 
-On narrow screens the touch controls appear above the board. Verify both solo
-and team views, controls, score presentation and results in a browser when
-changing the layout.
+On narrow screens Tetris uses an edge-to-edge fullscreen playing layout. The
+top bar and Tetris page heading are hidden during play, and score, level and
+next-piece are shown as small adjacent blocks. Lines are not shown while a
+match is running on desktop or mobile; they remain in the results table.
+
+Mobile controls are below the board in a 3-column, 2-row grid:
+
+- Row 1: left, down one tile, right
+- Row 2: rotate left, hard drop, rotate right
+
+Controls use 46px-high touch targets and remain available for both solo and
+team play. The team viewport follows the player's piece while the dedicated
+test suite covers the engine rules.
+
+Team lobbies can enable battle mode from the host controls before starting.
+In battle mode, teams attack the next alive team in team order and garbage
+is sent for double, triple and Tetris clears.
+
+Run the dedicated frontend engine suite with:
+
+`npm test -- --test-name-pattern="solo Tetris"`

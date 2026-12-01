@@ -37,22 +37,11 @@ export function TeamPlayer({ team, userId, send }: { team: TeamSnapshot; userId:
 
   return (
     <div className="tetris-player">
-      {active && (
-        <div className="touch-controls">
-          <button onClick={() => press("left")} aria-label="Move left"><ControlIcon name="left" /></button>
-          <button onClick={() => press("right")} aria-label="Move right"><ControlIcon name="right" /></button>
-          <button onClick={() => press("rotateBack")} aria-label="Rotate left"><ControlIcon name="rotateLeft" /></button>
-          <button onClick={() => press("rotate")} aria-label="Rotate right"><ControlIcon name="rotateRight" /></button>
-          <button onClick={() => press("down")} aria-label="Soft drop"><ControlIcon name="down" /></button>
-          <button onClick={() => press("hard")} aria-label="Hard drop"><ControlIcon name="drop" /></button>
-        </div>
-      )}
       <div className="tetris-main">
         <TeamBoardView team={team} cellSize={Math.max(10, Math.min(26, Math.floor(780 / team.width)))} myId={userId} dim={!team.alive} />
         <div className="tetris-side">
           <div className="stat"><span>Team score</span><strong>{team.score}</strong></div>
-          <div className="stat phone-hide"><span>Lines</span><strong>{team.lines}</strong></div>
-          <div className="stat phone-hide"><span>Level</span><strong>{team.level}</strong></div>
+          <div className="stat"><span>Level</span><strong>{team.level}</strong></div>
           <div className="stat phone-hide"><span>Your lane</span><strong>{lane || "–"}</strong></div>
           <div className="stat">
             <span>Next</span>
@@ -63,6 +52,16 @@ export function TeamPlayer({ team, userId, send }: { team: TeamSnapshot; userId:
             </div>
           </div>
         </div>
+        {active && (
+          <div className="touch-controls">
+            <button className="control-right" onClick={() => press("right")} aria-label="Move right"><ControlIcon name="right" /></button>
+            <button className="control-down" onClick={() => press("down")} aria-label="Soft drop"><ControlIcon name="down" /></button>
+            <button className="control-left" onClick={() => press("left")} aria-label="Move left"><ControlIcon name="left" /></button>
+            <button className="control-rotate-left" onClick={() => press("rotateBack")} aria-label="Rotate left"><ControlIcon name="rotateLeft" /></button>
+            <button className="control-drop" onClick={() => press("hard")} aria-label="Hard drop"><ControlIcon name="drop" /></button>
+            <button className="control-rotate-right" onClick={() => press("rotate")} aria-label="Rotate right"><ControlIcon name="rotateRight" /></button>
+          </div>
+        )}
       </div>
       {active && (
         <>

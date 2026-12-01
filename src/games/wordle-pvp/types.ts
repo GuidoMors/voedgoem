@@ -6,12 +6,17 @@ export type WordleFeedback = "correct" | "present" | "absent";
 export interface WordleGuess {
   guess: string;
   result: WordleFeedback[];
+  playerId?: string;
+  username?: string;
+  connected?: boolean;
 }
 
 export interface WordlePuzzleSnapshot {
   id: number;
   solved: boolean;
   history: WordleGuess[];
+  answer: string | null;
+  solver: { id: string; username: string; connected: boolean } | null;
   player: { id: string; username: string; connected: boolean } | null;
   waitingPlayers: { id: string; username: string; connected: boolean }[];
 }
@@ -21,6 +26,7 @@ export interface WordleTeamSnapshot {
   total: number;
   guesses: number;
   remainingMs: number;
+  graceActive: boolean;
   locked: boolean;
   puzzles: WordlePuzzleSnapshot[];
   players: {
@@ -29,7 +35,7 @@ export interface WordleTeamSnapshot {
     connected: boolean;
     position: number | null;
     waitingFor: number | null;
-    stats: { guesses: number; yellow: number; green: number };
+    stats: { guesses: number; yellow: number; green: number; solved: number };
     isYou: boolean;
   }[];
 }
@@ -49,6 +55,7 @@ export interface WordlePvpSnapshot extends BaseSnapshot {
   teams: Record<WordleTeamId, WordleTeamSnapshot>;
   current: {
     puzzleId: number;
+    waiting: boolean;
     history: WordleGuess[];
     feedback: {
       guess: string;
@@ -58,7 +65,8 @@ export interface WordlePvpSnapshot extends BaseSnapshot {
     } | null;
   } | null;
   now: number;
-  settings: { roundMinutes: number; penaltySeconds: number };
+  singleTeam: boolean;
+  singleTeamId: WordleTeamId | null;
   winner: WordleTeamId | "draw" | null;
   resultsAt: number | null;
   options: {

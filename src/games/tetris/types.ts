@@ -62,6 +62,7 @@ export interface TetrisSnapshot extends BaseSnapshot {
   round: number;
   // 0 means everyone plays their own board.
   teamCount: number;
+  battleEnabled: boolean;
   players: PlayerSnapshot[];
   results: ResultRow[];
   teams: TeamSnapshot[];

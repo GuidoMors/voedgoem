@@ -21,7 +21,7 @@ for (const [type, base] of Object.entries(BASE_SHAPES)) {
   SHAPES[Number(type)] = rotations;
 }
 
-export const PIECE_COLORS = ["", "#22d3ee", "#facc15", "#a855f7", "#4ade80", "#f87171", "#3b82f6", "#fb923c"];
+export const PIECE_COLORS = ["", "#22d3ee", "#facc15", "#a855f7", "#4ade80", "#f87171", "#3b82f6", "#fb923c", "#94a3b8"];
 export const GHOST_OFFSET = 8; // view cells 9..15 are ghost versions of pieces 1..7
 
 const LINE_SCORES = [0, 100, 300, 500, 800];

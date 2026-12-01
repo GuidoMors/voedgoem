@@ -64,13 +64,23 @@ function Waiting({ snapshot, joined, userId, isHost, send }: { snapshot: LobbySn
     {isHost && <HostControlsTab>
       <div className="host-actions">
         <label className="row">Teams
-          <select value={snapshot.teamCount} onChange={event => send({ type: "config", teams: Number(event.target.value) })}>
+          <select value={snapshot.teamCount} onChange={event => send({ type: "config", teams: Number(event.target.value), battle: snapshot.battleEnabled })}>
             <option value={0}>Free for all</option>
             <option value={1}>1 team (everyone together)</option>
             {Array.from({ length: 7 }, (_, index) => <option key={index} value={index + 2}>{index + 2} teams</option>)}
           </select>
         </label>
         {teamMode && <p className="muted small">{snapshot.teamCount === 1 ? "Everyone shares one board, 10 columns per player. Each player's pieces drop in at their own lane." : "Teammates share one board, 10 columns per player. Each player's pieces drop in at their own lane."}</p>}
+        {teamMode && snapshot.teamCount > 1 && (
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={snapshot.battleEnabled}
+              onChange={event => send({ type: "config", teams: snapshot.teamCount, battle: event.target.checked })}
+            />
+            Battle mode
+          </label>
+        )}
         {teamMode && <button disabled={snapshot.players.length < 2} onClick={() => send({ type: "shuffle" })}>Shuffle teams</button>}
         <button className="primary" disabled={snapshot.players.length === 0} onClick={() => send({ type: "start" })}>Start game</button>
         {snapshot.players.length === 0 && <p className="muted small">At least one player must join first.</p>}
@@ -146,8 +156,7 @@ function Playing({ snapshot, userId, send }: { snapshot: LobbySnapshot; userId: 
     <div>
       <div className="playing-layout">
         {me?.alive && (
-          <section className="card">
-            <h2>Your game</h2>
+          <section className="card tetris-player-card">
             <TetrisPlayer
               key={snapshot.round}
               seed={snapshot.seed}
