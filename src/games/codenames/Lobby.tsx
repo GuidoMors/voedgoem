@@ -16,14 +16,14 @@ function wordSizeClass(word: string) {
   return "";
 }
 
-export function CodenamesLobby({ snapshot, userId, isHost, send }: GameLobbyProps<CodenamesSnapshot>) {
+export function CodenamesLobby({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<CodenamesSnapshot>) {
   const seat = snapshot.seats.find(item => item.id === userId);
-  if (snapshot.phase === "lobby") return <Waiting {...{ snapshot, seat, userId, isHost, send }} />;
-  if (snapshot.phase === "draft") return <Draft {...{ snapshot, seat, userId, isHost, send }} />;
-  return <Table {...{ snapshot, seat, userId, isHost, send }} />;
+  if (snapshot.phase === "lobby") return <Waiting {...{ snapshot, seat, userId, isHost, isAdmin, send }} />;
+  if (snapshot.phase === "draft") return <Draft {...{ snapshot, seat, userId, isHost, isAdmin, send }} />;
+  return <Table {...{ snapshot, seat, userId, isHost, isAdmin, send }} />;
 }
 
-function TeamBoxes({ snapshot, userId, isHost, send }: { snapshot: CodenamesSnapshot; userId: string; isHost: boolean; send: Send }) {
+function TeamBoxes({ snapshot, userId, isHost, isAdmin, send }: { snapshot: CodenamesSnapshot; userId: string; isHost: boolean; isAdmin: boolean; send: Send }) {
   return (
     <div className="teams">
       {TEAMS.map(team => {
@@ -34,9 +34,9 @@ function TeamBoxes({ snapshot, userId, isHost, send }: { snapshot: CodenamesSnap
           <div key={team} className={`team-box team-${team}`}>
             <h3>{label(team)} team</h3>
             <p className="small muted">Spymaster</p>
-            <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} send={send} />}</> : <span className="muted">Empty</span>}</p>
+            <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} isAdmin={isAdmin} send={send} />}</> : <span className="muted">Empty</span>}</p>
             <p className="small muted">Operatives</p>
-            {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row"><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></span></li>)}</ul>}
+            {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row"><KickButton id={item.id} name={item.username} isHost={isHost} isAdmin={isAdmin} send={send} /></span></li>)}</ul>}
           </div>
         );
       })}
@@ -44,7 +44,7 @@ function TeamBoxes({ snapshot, userId, isHost, send }: { snapshot: CodenamesSnap
   );
 }
 
-function Draft({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSnapshot; seat?: CodenamesSeat; userId: string; isHost: boolean; send: Send }) {
+function Draft({ snapshot, seat, userId, isHost, isAdmin, send }: { snapshot: CodenamesSnapshot; seat?: CodenamesSeat; userId: string; isHost: boolean; isAdmin: boolean; send: Send }) {
   const canPick = seat?.role === "spymaster" && seat.team === snapshot.draftTurn;
   return (
     <>
@@ -52,7 +52,7 @@ function Draft({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
       <section className="card">
         <h2>Draft</h2>
         <p className={`cn-status team-${snapshot.draftTurn}`}><strong>{label(snapshot.draftTurn)} spymaster picks next</strong></p>
-        <TeamBoxes snapshot={snapshot} userId={userId} isHost={isHost} send={send} />
+        <TeamBoxes snapshot={snapshot} userId={userId} isHost={isHost} isAdmin={isAdmin} send={send} />
       </section>
       <section className="card">
         <h2>Available players <span className="pill">{snapshot.spectators.length}</span></h2>
@@ -80,7 +80,7 @@ function Draft({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
   );
 }
 
-function Waiting({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSnapshot; seat?: CodenamesSeat; userId: string; isHost: boolean; send: Send }) {
+function Waiting({ snapshot, seat, userId, isHost, isAdmin, send }: { snapshot: CodenamesSnapshot; seat?: CodenamesSeat; userId: string; isHost: boolean; isAdmin: boolean; send: Send }) {
   const [wordCount, setWordCount] = useState(snapshot.wordCount);
   const [hintLimit, setHintLimit] = useState(snapshot.hintLimit);
   const full = snapshot.seats.length >= snapshot.maxPlayers;
@@ -103,10 +103,10 @@ function Waiting({ snapshot, seat, userId, isHost, send }: { snapshot: Codenames
               <div key={team} className={`team-box team-${team}`}>
                 <h3>{label(team)} team</h3>
                 <p className="small muted">Spymaster</p>
-                <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} send={send} />}</> : <span className="muted">Empty</span>}</p>
+                <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} isAdmin={isAdmin} send={send} />}</> : <span className="muted">Empty</span>}</p>
                 <button disabled={is("spymaster") || (!!spymaster && spymaster.id !== seat?.id)} onClick={() => sit("spymaster")}>Be spymaster</button>
                 <p className="small muted">Operatives</p>
-                {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row"><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></span></li>)}</ul>}
+                {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row"><KickButton id={item.id} name={item.username} isHost={isHost} isAdmin={isAdmin} send={send} /></span></li>)}</ul>}
                 <button disabled={is("operative") || (full && !seat)} onClick={() => sit("operative")}>Be operative</button>
               </div>
             );

@@ -73,7 +73,7 @@ function SpectatorList({ snapshot, userId }: { snapshot: BlokusSnapshot; userId:
     : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>;
 }
 
-function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<BlokusSnapshot>) {
+function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<BlokusSnapshot>) {
   const [lobbyTab, setLobbyTab] = useState<"rules" | "spectators">("rules");
   const me = snapshot.players.find(player => player.id === userId);
   const full = snapshot.players.length >= snapshot.maxPlayers;
@@ -92,7 +92,7 @@ function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<BlokusSnapsh
                     <div className="row between">
                       <Person id={occupant.id} name={occupant.username} isYou={occupant.id === userId} disconnected={occupant.connected === false} />
                       <span className="row">
-                        <KickButton id={occupant.id} name={occupant.username} isHost={isHost} send={send} />
+                        <KickButton id={occupant.id} name={occupant.username} isHost={isHost} isAdmin={isAdmin} send={send} />
                       </span>
                     </div>
                   ) : <span className="blokus-seat-open muted small">Open</span>}

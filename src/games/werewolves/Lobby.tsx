@@ -128,7 +128,7 @@ function Lobby({ snapshot, userId, isAdmin, isDisplay, send }: GameLobbyProps<We
                 <button type="button" disabled={index === 0} aria-label={`Move ${player.username} up`} onClick={() => moveSeat(index, -1)}>↑</button>
                 <button type="button" disabled={index === snapshot.seats.length - 1} aria-label={`Move ${player.username} down`} onClick={() => moveSeat(index, 1)}>↓</button>
               </span>}
-              {!isDisplay && <KickButton id={player.id} name={player.username} isHost={isAdmin} send={send} />}
+              {!isDisplay && <KickButton id={player.id} name={player.username} isHost={snapshot.gm?.id === userId} isAdmin={isAdmin} send={send} />}
             </li>)}
           </ol> : <p className="muted">No village players have joined yet.</p>}
           {snapshot.options.join && !isDisplay && <button className="primary" onClick={() => send({ type: "join" })}>Join the village</button>}

@@ -93,6 +93,14 @@ production. Protected lobbies and temporary local state should be expected.
   layout on narrow screens, with no horizontal modal overflow.
 - Frontend validation passed: 29 tests and the Vite/TypeScript production build.
 
+## 2026-12-02 Admin kick controls
+
+- All game lobbies use host/admin-aware kick controls for seated players.
+- The lobby Durable Object authorizes kicks for lobby hosts and administrators.
+- Wordle PvP gained lobby player kick controls; its missing roster controls are now consistent with the shared UI.
+- Blokus, Codenames, Dworf, Kin, Pass Time, 31 Seconds, Tetris, Werewolves and Plenet retain game-specific player presentation while using the shared kick action.
+- Final validation: 29 frontend tests and the TypeScript/Vite production build passed.
+
 ## Release policy
 
 Do not commit, push, merge or deploy on an implementation turn unless the user

@@ -51,7 +51,7 @@ export function DworfLobby({ snapshot, userId, isHost, isAdmin, send }: GameLobb
   return <Table {...{ snapshot, userId, isHost, isAdmin, send }} />;
 }
 
-function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<DworfSnapshot>) {
+function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<DworfSnapshot>) {
   const seated = snapshot.seats.some(item => item.id === userId);
   const full = snapshot.seats.length >= snapshot.maxPlayers;
   const enough = snapshot.seats.length >= snapshot.minPlayers;
@@ -62,7 +62,7 @@ function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<DworfSnapsho
         <h2>Dwarves <span className="pill">{snapshot.seats.length}/{snapshot.maxPlayers}</span></h2>
         {snapshot.seats.length === 0
           ? <p className="muted">Nobody has joined yet.</p>
-          : <ul className="names">{snapshot.seats.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></li>)}</ul>}
+          : <ul className="names">{snapshot.seats.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><KickButton id={item.id} name={item.username} isHost={isHost} isAdmin={isAdmin} send={send} /></li>)}</ul>}
         {!seated && <button className="primary" disabled={full} onClick={() => send({ type: "seat" })}>Join the expedition</button>}
         <p className="muted small">{snapshot.minPlayers}–{snapshot.maxPlayers} players. Cultists are secretly chosen when the game starts.</p>
       </section>

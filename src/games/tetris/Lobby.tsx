@@ -11,11 +11,11 @@ import type { TetrisSnapshot } from "./types";
 
 type LobbySnapshot = TetrisSnapshot;
 
-export function TetrisLobby({ snapshot, userId, isHost, send }: GameLobbyProps<TetrisSnapshot>) {
+export function TetrisLobby({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<TetrisSnapshot>) {
   const me = snapshot.players.find(player => player.id === userId);
   return (
     <>
-      {snapshot.phase === "lobby" && <Waiting snapshot={snapshot} joined={!!me} userId={userId} isHost={isHost} send={send} />}
+      {snapshot.phase === "lobby" && <Waiting snapshot={snapshot} joined={!!me} userId={userId} isHost={isHost} isAdmin={isAdmin} send={send} />}
       {snapshot.phase === "playing" && (snapshot.teamCount > 0
         ? <TeamsPlaying snapshot={snapshot} userId={userId} send={send} />
         : <Playing snapshot={snapshot} userId={userId} send={send} />)}
@@ -26,7 +26,7 @@ export function TetrisLobby({ snapshot, userId, isHost, send }: GameLobbyProps<T
   );
 }
 
-function Waiting({ snapshot, joined, userId, isHost, send }: { snapshot: LobbySnapshot; joined: boolean; userId: string; isHost: boolean; send: Send }) {
+function Waiting({ snapshot, joined, userId, isHost, isAdmin, send }: { snapshot: LobbySnapshot; joined: boolean; userId: string; isHost: boolean; isAdmin: boolean; send: Send }) {
   const full = snapshot.players.length >= snapshot.maxPlayers;
   const teamMode = snapshot.teamCount > 0;
   return (
@@ -42,7 +42,7 @@ function Waiting({ snapshot, joined, userId, isHost, send }: { snapshot: LobbySn
                 <div key={index} className="team-box" style={{ borderColor: TEAM_COLORS[index % TEAM_COLORS.length] }}>
                   <strong style={{ color: TEAM_COLORS[index % TEAM_COLORS.length] }}>Team {index + 1}</strong>
                   <span className="muted small"> · board {members.length * 10 || 10} wide</span>
-                  {members.length === 0 ? <p className="muted small">Empty.</p> : <ul className="names">{members.map(player => <li key={player.id} className="row between"><Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} /><KickButton id={player.id} name={player.username} isHost={isHost} send={send} /></li>)}</ul>}
+                  {members.length === 0 ? <p className="muted small">Empty.</p> : <ul className="names">{members.map(player => <li key={player.id} className="row between"><Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} /><KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} /></li>)}</ul>}
                   <button disabled={!joined && full} onClick={() => send(joined ? { type: "team", team: index } : { type: "join", team: index })}>
                     {joined ? "Switch to this team" : "Join this team"}
                   </button>
@@ -51,7 +51,7 @@ function Waiting({ snapshot, joined, userId, isHost, send }: { snapshot: LobbySn
             })}
           </div>
         ) : snapshot.players.length === 0 ? <p className="muted">Nobody has joined the game yet.</p> : (
-          <ul className="names">{snapshot.players.map(player => <li key={player.id} className="row between"><Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} /><KickButton id={player.id} name={player.username} isHost={isHost} send={send} /></li>)}</ul>
+          <ul className="names">{snapshot.players.map(player => <li key={player.id} className="row between"><Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} /><KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} /></li>)}</ul>
         )}
         {!joined && !teamMode && <button className="primary" disabled={full} onClick={() => send({ type: "join" })}>{full ? "Game is full" : "Join the game"}</button>}
       </section>

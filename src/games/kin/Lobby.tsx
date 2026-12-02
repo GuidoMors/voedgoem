@@ -22,7 +22,7 @@ const MODES: { id: KinMode; name: string; text: string }[] = [
     "In a campaign you play through chapters until there are none left. The winner is the player who won the most chapters" }
 ];
 
-function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnapshot>) {
+function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<KinSnapshot>) {
   const [tab, setTab] = useState<"about" | "spectators">("about");
   const me = snapshot.seats.some(seat => seat.id === userId);
   const full = snapshot.seats.length >= snapshot.maxPlayers;
@@ -43,7 +43,7 @@ function Waiting({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnapshot>
                       <Person id={seat.id} name={seat.username} isYou={seat.id === userId} disconnected={seat.connected === false} />
                       <span className="row">
                         {seat.id === snapshot.host.id && <span className="pill">Host</span>}
-                        <KickButton id={seat.id} name={seat.username} isHost={isHost} send={send} />
+                        <KickButton id={seat.id} name={seat.username} isHost={isHost} isAdmin={isAdmin} send={send} />
                       </span>
                     </span>
                   ) : <span className="muted small">Open</span>}
