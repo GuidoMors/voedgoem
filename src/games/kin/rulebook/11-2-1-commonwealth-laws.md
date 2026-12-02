@@ -5,24 +5,48 @@ Their effects only apply to Commonwealth members. Each reward grants 1 [[gold]] 
 
 ## Freedom of Movement | ䷓
 > (commonwealth): Gain 1 gold when you Move.
+> Reward action: move
+> Reward amount: 1
+> Reward resource: gold
 
 ## Freedom of Research | ䷓
 > (commonwealth): Gain 1 gold when you Research.
+> Reward action: research
+> Reward amount: 1
+> Reward resource: gold
 
 ## Freedom of Publication | ䷓
 > (commonwealth): Gain 1 gold when you Publicize.
+> Reward action: publicize
+> Reward amount: 1
+> Reward resource: gold
 
 ## Freedom of Tyranny | ䷓
 > (commonwealth): Gain 1 gold when you Dissolve.
+> Reward action: dissolve
+> Reward amount: 1
+> Reward resource: gold
 
 ## Freedom of Construction | ䷓
 > (commonwealth): Gain 1 gold when you Build.
+> Reward action: build
+> Reward amount: 1
+> Reward resource: gold
 
 ## Freedom of Reclamation | ䷓
 > (commonwealth): Gain 1 gold when you Reclaim.
+> Reward action: reclaim
+> Reward amount: 1
+> Reward resource: gold
 
 ## Freedom of Ownership | ䷓
 > (commonwealth): Gain 1 gold when you Harvest.
+> Reward action: harvest
+> Reward amount: 1
+> Reward resource: gold
 
 ## Freedom of Waters | ䷓
 > (commonwealth): Gain 1 gold when you Embark.
+> Reward action: embark
+> Reward amount: 1
+> Reward resource: gold

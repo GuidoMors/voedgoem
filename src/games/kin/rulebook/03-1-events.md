@@ -18,12 +18,17 @@ These are the event phases available to all Kin, some might require a [[technolo
 ## Seasons Change | event card
 > This event is special in that it automatically activates at the start of the [[event phase]].
 > When activated it [[untap]]s all other cards, and all buildings produce their resources.
+> Id: seasons-change
+> Behavior: seasons-change
 // Untap all tapped cards, except the Seasons Change card itself. Every building produces its resource. This card taps.
 // **Extra rules:** It automatically untaps at the start of the Event Phase. 
 
 
 ## Attrition | event card
 > All [[army|armies]] on [[unbuilt]] [[snow]] lose 1 [[strength]].
+> Id: attrition
+> Behavior: attrition
+> Parameters: strength-loss=1, terrain=snow, vault-extra-loss=1
 // When activated, all armies on unbuilt snow tiles lose 1 strength. This card taps.
 // Extra Rules: Armies with the core faction effect Arctic, either because they are Wanderers or hold their Faction Treaty, are unaffected.
 
@@ -34,12 +39,17 @@ These are the event phases available to all Kin, some might require a [[technolo
 
 ## Archeology | event card
 > A [[ruins]] is placed on a random tile.
+> Id: archeology
+> Behavior: archeology
 // When activated, place a ruins block on a random unbuilt tile without an army on it that is not an ocean. This card taps.
 
 ## Council | event card
 > A council is held between the players. 
 > Each player has votes equal to their [[population]] to vote on [[law card]]s. 
 > The law with the most votes is enacted for this round.
+> Id: council
+> Behavior: council
+> Parameters: laws-drawn=3, grand-works-votes=3
 // When activated, first discard laws enacted in previous rounds into the law deck discard pile. Then draw three random law cards from the law deck. In natural order, each player votes for one of the three laws. That law receives votes equal to the player's population. The law with the most votes is active for that round. In case of a tie, no law is enacted. Discard all laws that are not enacted into the law deck discard pile. This card taps.
 // Extra Rules: If the [[Council Science]] is in a player's court, only that player may vote. If it is public, all players may vote.
 

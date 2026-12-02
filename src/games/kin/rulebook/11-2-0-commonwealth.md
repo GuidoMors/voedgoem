@@ -2,6 +2,8 @@
 
 Color: green
 
+> Parameters: start-step=1, start-value=1, steps=10, maximum-value=20
+
 ## Rules: 
 All players start as Members of the commonwealth. The leader of this chapter is the Leader of the Commonwealth. Members of the Commonwealth can wage war with eachother without losing their membership.
 Discard the currently enacted law, then remove the regular law deck from play.

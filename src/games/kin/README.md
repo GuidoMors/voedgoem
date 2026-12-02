@@ -21,6 +21,33 @@ Buildings on the world and Ark boards open their blueprint card when clicked or 
 
 After changing Kin card rules, run `node scripts/gen-cards.mjs` in `voedgoem-server` to regenerate the shared card data. Resource links in blueprint costs must be retained for resource icons; the server parses those links when calculating payments.
 
+## Kin Markdown rule DSL
+
+The rulebook is authoritative for declarative card data. Use the following fields
+instead of relying on prose for executable values:
+
+- `Id`: stable kebab-case behavior ID. It must not change when display text changes.
+- `Behavior`: registered server/card behavior ID.
+- `Parameters`: comma-separated `name=value` values. Integers must be non-negative
+  safe integers.
+- `Phase`: `Discovery`, `Expansion` or `Control`.
+- `Category`: technology category.
+- `Target`: registered target type.
+- `Effect`: registered effect type.
+- `Cost`: resource cost or activation cost.
+- `Gear cost`: technology research/publicize cost.
+- `Resource cost`: building cost.
+- `Build Power cost`: building build power.
+- `Garrison`, `Population`, `Army limit` and `Production`: building values.
+- `Forbidden action(s)`, `Technology`, `Reward action`, `Reward amount` and
+  `Reward resource`: law values.
+- `Maximum duration`, `Break on attack`, `Penalty` and `Ban`: treaty values.
+
+Free-text short descriptions and notes remain presentation/documentation text.
+They must not contain the only copy of a numeric or executable rule. Every
+behavior-bearing Markdown section should declare a stable `Id` and, where
+implemented, a registered `Behavior`.
+
 ## Editing Kin starting setups
 
 The **Starting setup** section of each `rulebook/12-*-kin-*.md` is the single source of truth for that faction's starting buildings, armies, technologies and special extras. Edit the Markdown, then run `node scripts/gen-cards.mjs` in the sibling `voedgoem-server` project. It validates the tables and generates both projects' shared data; do not edit the generated data or add faction-specific rules to the setup engine. Changes apply to new setups, not already placed pieces. Do not reorder or rename steps while a saved game's setup is in progress.

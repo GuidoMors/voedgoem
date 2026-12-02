@@ -4,6 +4,9 @@ export interface CharacterAbility {
   icon: string;
   name: string;
   text: string;
+  behavior?: string;
+  phase?: "discovery" | "expansion" | "control" | "any";
+  parameters?: Record<string, string | number>;
 }
 
 export type Archetype = "discovery" | "expansion" | "control" | "universal";
@@ -37,7 +40,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Ether Trading",
-        "text": "You are unaffected by the event [[Lapsed Treaties]]."
+        "text": "You are unaffected by the event [[Lapsed Treaties]].",
+        "behavior": "ether-trading"
       }
     ],
     "notes": [
@@ -60,7 +64,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Marching Orders",
-        "text": "The [[power]] of this character is equal the amount of [[access treaty|access treaties]] in your [[court]], to a maximum of 5."
+        "text": "The [[power]] of this character is equal the amount of [[access treaty|access treaties]] in your [[court]], to a maximum of 5.",
+        "behavior": "marching-orders"
       }
     ],
     "notes": [
@@ -82,7 +87,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Passive Learning",
-        "text": "When someone receives your [[trade treaty]], gain 1 [[gear]]."
+        "text": "When someone receives your [[trade treaty]], gain 1 [[gear]].",
+        "behavior": "passive-learning"
       }
     ],
     "notes": [
@@ -105,7 +111,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Mad Science",
-        "text": "(Requires 4 [[technology|technologies]]): Gain 1 [[gear]]."
+        "text": "(Requires 4 [[technology|technologies]]): Gain 1 [[gear]].",
+        "behavior": "mad-science"
       }
     ],
     "notes": [
@@ -129,7 +136,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Cowardly",
-        "text": "In reaction to [[Battle]] being declared against your [[army]], you can move it to an adjacent [[plains]]."
+        "text": "In reaction to [[Battle]] being declared against your [[army]], you can move it to an adjacent [[plains]].",
+        "behavior": "cowardly"
       }
     ],
     "notes": [
@@ -154,7 +162,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "High Alchemy",
-        "text": "[1 [[mana]]]: Gain 1 [[basic resource]]."
+        "text": "[1 [[mana]]]: Gain 1 [[basic resource]].",
+        "behavior": "high-alchemy"
       }
     ],
     "notes": [
@@ -190,7 +199,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Webbings",
-        "text": "[3 [[mana]]]: Web an [[army]] adjacent to your army. They are [[exhausted]]: they cannot [[Move]], [[Reinforce]], [[Harvest]] or [[Battle]] this [[round]]."
+        "text": "[3 [[mana]]]: Web an [[army]] adjacent to your army. They are [[exhausted]]: they cannot [[Move]], [[Reinforce]], [[Harvest]] or [[Battle]] this [[round]].",
+        "behavior": "webbings"
       }
     ],
     "notes": [
@@ -215,7 +225,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Stonemasonry",
-        "text": "Gain 1 [[stone]]."
+        "text": "Gain 1 [[stone]].",
+        "behavior": "stonemasonry"
       }
     ],
     "notes": [
@@ -250,7 +261,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Traveller",
-        "text": "You may [[Harvest]] on [[plains]] to gain 1 [[food]]."
+        "text": "You may [[Harvest]] on [[plains]] to gain 1 [[food]].",
+        "behavior": "traveller"
       }
     ],
     "notes": [
@@ -272,7 +284,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Dogs of War",
-        "text": "You may [[Recruit]] with [[gold]] instead of [[food]]."
+        "text": "You may [[Recruit]] with [[gold]] instead of [[food]].",
+        "behavior": "dogs-of-war"
       }
     ],
     "notes": [
@@ -297,7 +310,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Reinforcer",
-        "text": "You may [[Reinforce]] [[army|armies]] from a [[distance]] of two tiles, instead of adjacent."
+        "text": "You may [[Reinforce]] [[army|armies]] from a [[distance]] of two tiles, instead of adjacent.",
+        "behavior": "reinforcer"
       }
     ],
     "notes": [
@@ -319,7 +333,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Infiltrate",
-        "text": "An [[army]] you own may leaps over an adjacent building."
+        "text": "An [[army]] you own may leaps over an adjacent building.",
+        "behavior": "infiltrate"
       }
     ],
     "notes": [
@@ -343,7 +358,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Greed of Horus",
-        "text": "As an [[attacking general]], the [[power]] of this character is equal to the [[gold]] you own, to a maximum of 5."
+        "text": "As an [[attacking general]], the [[power]] of this character is equal to the [[gold]] you own, to a maximum of 5.",
+        "behavior": "greed-of-horus"
       }
     ],
     "notes": [
@@ -366,7 +382,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Smite",
-        "text": "[2 [[mana]]]: Add 2 [[strength]] to a [[Battle]] with this character as its [[general]]."
+        "text": "[2 [[mana]]]: Add 2 [[strength]] to a [[Battle]] with this character as its [[general]].",
+        "behavior": "smite"
       }
     ],
     "notes": [
@@ -403,7 +420,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Foresight",
-        "text": "[[Claim]] a [[character]] from the [[character deck]], then put another character from your [[court]] into the character deck."
+        "text": "[[Claim]] a [[character]] from the [[character deck]], then put another character from your [[court]] into the character deck.",
+        "behavior": "foresight"
       }
     ],
     "notes": [
@@ -426,7 +444,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Grand Works",
-        "text": "You may pay an [[authority]] to increase your votes during [[Council]] by 3."
+        "text": "You may pay an [[authority]] to increase your votes during [[Council]] by 3.",
+        "behavior": "grand-works"
       }
     ],
     "notes": [
@@ -451,7 +470,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Beard of the Ages",
-        "text": "You may [[Recruit]] for 1 [[authority]]."
+        "text": "You may [[Recruit]] for 1 [[authority]].",
+        "behavior": "beard-of-the-ages"
       }
     ],
     "notes": [
@@ -477,7 +497,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Strategic Influence",
-        "text": "[1 [[authority]]]: Predict the number of [[hit]]s the opponent will roll in a [[Battle]] where this [[character]] is a [[general]]. If correct, [[block]] all hits dealt by the opponent."
+        "text": "[1 [[authority]]]: Predict the number of [[hit]]s the opponent will roll in a [[Battle]] where this [[character]] is a [[general]]. If correct, [[block]] all hits dealt by the opponent.",
+        "behavior": "strategic-influence"
       }
     ],
     "notes": [
@@ -502,7 +523,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Heavenly Virtues",
-        "text": "[4 [[authority]]]: Convert a [[hostage]] in your [[court]] into a useable [[character]]."
+        "text": "[4 [[authority]]]: Convert a [[hostage]] in your [[court]] into a useable [[character]].",
+        "behavior": "heavenly-virtues"
       }
     ],
     "notes": [
@@ -527,7 +549,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Disloyal",
-        "text": "If unblocked hits are dealt to your [[army]] in combat with this [[character]] as its general, you must pay 1 [[authority]], or Bulu joins the opponent's [[court]]."
+        "text": "If unblocked hits are dealt to your [[army]] in combat with this [[character]] as its general, you must pay 1 [[authority]], or Bulu joins the opponent's [[court]].",
+        "behavior": "disloyal"
       }
     ],
     "notes": [
@@ -553,7 +576,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Long Reach",
-        "text": "When you [[Move]] using this [[character]], you may spend 1 [[authority]] to set this character's [[power]] to 6 for the Move."
+        "text": "When you [[Move]] using this [[character]], you may spend 1 [[authority]] to set this character's [[power]] to 6 for the Move.",
+        "behavior": "long-reach"
       }
     ],
     "notes": [
@@ -578,7 +602,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Seafarer",
-        "text": "[[Embarked]] [[army|armies]] [[Move]] onto [[ocean]]s at a [[tile speed cost]] of ⅓ instead of ½."
+        "text": "[[Embarked]] [[army|armies]] [[Move]] onto [[ocean]]s at a [[tile speed cost]] of ⅓ instead of ½.",
+        "behavior": "seafarer"
       }
     ],
     "notes": [
@@ -601,7 +626,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Expert Hunter",
-        "text": "(3 [[relics]]) - When you use this [[character]] to [[Harvest]] on a [[forest]], gain 2 [[food]]."
+        "text": "(3 [[relics]]) - When you use this [[character]] to [[Harvest]] on a [[forest]], gain 2 [[food]].",
+        "behavior": "expert-hunter"
       }
     ],
     "notes": [
@@ -624,7 +650,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Blizzard",
-        "text": "[4 [[mana]]] - All armies on unbuilt snow suffer [[Attrition]]."
+        "text": "[4 [[mana]]] - All armies on unbuilt snow suffer [[Attrition]].",
+        "behavior": "blizzard"
       }
     ],
     "notes": [
@@ -648,7 +675,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Winterhoard",
-        "text": "When you [[Reclaim]] using this[[character]] to gain 1 [[mana]]."
+        "text": "When you [[Reclaim]] using this[[character]] to gain 1 [[mana]].",
+        "behavior": "winterhoard"
       }
     ],
     "notes": [
@@ -671,7 +699,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "The Great Fortifier",
-        "text": "This [[character]]'s [[power]] is equal to the number of [[Fort]]s you have, to a maximum of 5."
+        "text": "This [[character]]'s [[power]] is equal to the number of [[Fort]]s you have, to a maximum of 5.",
+        "behavior": "the-great-fortifier"
       }
     ],
     "notes": [
@@ -704,7 +733,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "The White Wave",
-        "text": "[4 [[mana]]]  - (4 [[virtue]]): Force a player to accept a barter of a selected [[treaty]]."
+        "text": "[4 [[mana]]]  - (4 [[virtue]]): Force a player to accept a barter of a selected [[treaty]].",
+        "behavior": "the-white-wave"
       }
     ],
     "notes": [
@@ -729,7 +759,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Turning of Hearts",
-        "text": "[2 [[mana]]] - (6 [[virtue]]): Transfer command of a lesser [[strength]] [[army]] adjacent to an army you own, if they hold at least 3 of your [[treaty|treaties]]."
+        "text": "[2 [[mana]]] - (6 [[virtue]]): Transfer command of a lesser [[strength]] [[army]] adjacent to an army you own, if they hold at least 3 of your [[treaty|treaties]].",
+        "behavior": "turning-of-hearts"
       }
     ],
     "notes": [
@@ -755,7 +786,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Worldly Transfusion",
-        "text": "(3 virtue): Pay 1 of each [[basic resource]] to gain 2 [[mana]]."
+        "text": "(3 virtue): Pay 1 of each [[basic resource]] to gain 2 [[mana]].",
+        "behavior": "worldly-transfusion"
       }
     ],
     "notes": [
@@ -779,7 +811,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Redemption",
-        "text": "(7 virtue): While this character is in your [[court]], no [[character]] you own can be held [[hostage]] or moved to another court."
+        "text": "(7 virtue): While this character is in your [[court]], no [[character]] you own can be held [[hostage]] or moved to another court.",
+        "behavior": "redemption"
       }
     ],
     "notes": [
@@ -802,7 +835,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "The Great Hunt",
-        "text": "(2 virtue): When you cause an [[army]] to [[disband]] with this [[character]] as a [[general]], untap this [[character]] and [[Move]] the army to an adjacent non-ocean tile."
+        "text": "(2 virtue): When you cause an [[army]] to [[disband]] with this [[character]] as a [[general]], untap this [[character]] and [[Move]] the army to an adjacent non-ocean tile.",
+        "behavior": "the-great-hunt"
       }
     ],
     "notes": [
@@ -827,7 +861,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Intimidating Presence",
-        "text": "(5 virtue): [[army|armies]] with less than 3 [[strength]] cannot be used to declare [[Battle]] against you."
+        "text": "(5 virtue): [[army|armies]] with less than 3 [[strength]] cannot be used to declare [[Battle]] against you.",
+        "behavior": "intimidating-presence"
       }
     ],
     "notes": [
@@ -850,7 +885,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Trampler",
-        "text": "[1 [[mana]]]: Choose an [[army]] of 1 [[strength]] adjacent to an army you own. Deal 1 [[hit]] to it."
+        "text": "[1 [[mana]]]: Choose an [[army]] of 1 [[strength]] adjacent to an army you own. Deal 1 [[hit]] to it.",
+        "behavior": "trampler"
       }
     ],
     "notes": [
@@ -874,7 +910,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Feast on Slaughter",
-        "text": "When this [[character]] is used as an [[attacking general]] and your [[army]] survives, it gains 1 [[strength]]."
+        "text": "When this [[character]] is used as an [[attacking general]] and your [[army]] survives, it gains 1 [[strength]].",
+        "behavior": "feast-on-slaughter"
       }
     ],
     "notes": [
@@ -897,7 +934,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Of Three Minds",
-        "text": "Randomly either:\n- gain 1 [[strength]]\n- [[move]] an [[army]] to a [[desert]]\n- [[untap]] another [[character]] in your [[court]]."
+        "text": "Randomly either:\n- gain 1 [[strength]]\n- [[move]] an [[army]] to a [[desert]]\n- [[untap]] another [[character]] in your [[court]].",
+        "behavior": "of-three-minds"
       }
     ],
     "notes": [
@@ -921,7 +959,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Out Thinkin’",
-        "text": "Choose one:"
+        "text": "Choose one:",
+        "behavior": "out-thinkin"
       }
     ],
     "notes": [
@@ -946,7 +985,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Black Tar Skin",
-        "text": "When this [[character]] is used as a [[general]], attacking or defending, add 2 [[blocks]] to your combat result."
+        "text": "When this [[character]] is used as a [[general]], attacking or defending, add 2 [[blocks]] to your combat result.",
+        "behavior": "black-tar-skin"
       }
     ],
     "notes": [
@@ -969,7 +1009,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Troll King Stash",
-        "text": "When this character is the [[attacking general]] in [[Battle]], you may reroll up to 3 [[combat dice]] after seeing the results."
+        "text": "When this character is the [[attacking general]] in [[Battle]], you may reroll up to 3 [[combat dice]] after seeing the results.",
+        "behavior": "troll-king-stash"
       }
     ],
     "notes": [
@@ -993,7 +1034,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Archeological Research",
-        "text": "([[Ark]] is adjacent to a [[tile building]] of another player): With the other player's permission, you both gain 1 [[gear]]."
+        "text": "([[Ark]] is adjacent to a [[tile building]] of another player): With the other player's permission, you both gain 1 [[gear]].",
+        "behavior": "archeological-research"
       }
     ],
     "notes": [
@@ -1018,7 +1060,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Agricultural Dynamics",
-        "text": "When the [[Ark]] is on [[plains]], its worksites [[produce]] 1 [[food]] during [[Mass Harvest]]."
+        "text": "When the [[Ark]] is on [[plains]], its worksites [[produce]] 1 [[food]] during [[Mass Harvest]].",
+        "behavior": "agricultural-dynamics"
       }
     ],
     "notes": [
@@ -1039,7 +1082,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Barrage Cannon",
-        "text": "[2 [[mana]]]: Reduce the [[strength]] of and [[army]] adjacent the [[Ark]] by 3. (this counts as an attack, and may break [[treaty|treaties]])."
+        "text": "[2 [[mana]]]: Reduce the [[strength]] of and [[army]] adjacent the [[Ark]] by 3. (this counts as an attack, and may break [[treaty|treaties]]).",
+        "behavior": "barrage-cannon"
       }
     ],
     "notes": [
@@ -1065,7 +1109,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Geofusion",
-        "text": "When the [[Ark]] is on a [[mountain]], its [[garrison]] is 10."
+        "text": "When the [[Ark]] is on a [[mountain]], its [[garrison]] is 10.",
+        "behavior": "geofusion"
       }
     ],
     "notes": [
@@ -1088,7 +1133,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Sabotage",
-        "text": "[1 [[mana]]]: Choose a [[building]] next to an [[army]]. For the rest of the [[round]], that building's [[garrison]] is not added to [[Battle]]."
+        "text": "[1 [[mana]]]: Choose a [[building]] next to an [[army]]. For the rest of the [[round]], that building's [[garrison]] is not added to [[Battle]].",
+        "behavior": "sabotage"
       }
     ],
     "notes": [
@@ -1114,7 +1160,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Aero Magnetism",
-        "text": "You may [[Explore]] with the [[Ark]] instead of an [[army]] when the Ark is adjacent, when you do, immediately [[Reclaim]] for free if its a [[treasure block]] or [[relic block]]."
+        "text": "You may [[Explore]] with the [[Ark]] instead of an [[army]] when the Ark is adjacent, when you do, immediately [[Reclaim]] for free if its a [[treasure block]] or [[relic block]].",
+        "behavior": "aero-magnetism"
       }
     ],
     "notes": [
@@ -1137,7 +1184,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Bountiful Quarry",
-        "text": "(3 [[brewery|breweries]]): This character's power is 4."
+        "text": "(3 [[brewery|breweries]]): This character's power is 4.",
+        "behavior": "bountiful-quarry"
       }
     ],
     "notes": [
@@ -1159,7 +1207,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Arkenax, the Golden Hammer",
-        "text": "[2 [[gold]]] - (2 [[brewery|breweries]]): Transfer 1 [[strength]] from an adjacent [[army]] to your army."
+        "text": "[2 [[gold]]] - (2 [[brewery|breweries]]): Transfer 1 [[strength]] from an adjacent [[army]] to your army.",
+        "behavior": "arkenax-the-golden-hammer"
       }
     ],
     "notes": [
@@ -1184,7 +1233,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Gold Refiner",
-        "text": "Turn up to X [[stone]] into X [[gold]], where the maximum of X is the number of [[brewery|breweries]] you control."
+        "text": "Turn up to X [[stone]] into X [[gold]], where the maximum of X is the number of [[brewery|breweries]] you control.",
+        "behavior": "gold-refiner"
       }
     ],
     "notes": [
@@ -1209,7 +1259,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Drunken Conscription",
-        "text": "Gain 1 [[gold]] for each [[Brewery]] you own."
+        "text": "Gain 1 [[gold]] for each [[Brewery]] you own.",
+        "behavior": "drunken-conscription"
       }
     ],
     "notes": [
@@ -1233,7 +1284,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Strategic Itinerary",
-        "text": "This [[character]]’s [[power]] equals the number of [[brewery|breweries]] you own, up to 5."
+        "text": "This [[character]]’s [[power]] equals the number of [[brewery|breweries]] you own, up to 5.",
+        "behavior": "strategic-itinerary"
       }
     ],
     "notes": [
@@ -1255,7 +1307,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Counterfuge",
-        "text": "When a [[secret tactics card]] is drawn during a [[tactician]] event, you may discard it and draw a new card for that auction."
+        "text": "When a [[secret tactics card]] is drawn during a [[tactician]] event, you may discard it and draw a new card for that auction.",
+        "behavior": "counterfuge"
       }
     ],
     "notes": [
@@ -1280,7 +1333,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "River Toll",
-        "text": "When an [[army]] moves across a [[river]] attached to a [[village]] you own within 3 [[tile distance]], you may demand 1 [[gold]] from its owner."
+        "text": "When an [[army]] moves across a [[river]] attached to a [[village]] you own within 3 [[tile distance]], you may demand 1 [[gold]] from its owner.",
+        "behavior": "river-toll"
       }
     ],
     "notes": [
@@ -1305,7 +1359,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Trickle Down Economics",
-        "text": "Choose another player with whom you have a [[Trade Treaty]]. They gain 2 [[gold]]."
+        "text": "Choose another player with whom you have a [[Trade Treaty]]. They gain 2 [[gold]].",
+        "behavior": "trickle-down-economics"
       }
     ],
     "notes": [
@@ -1330,7 +1385,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Marketeer",
-        "text": "[1 [[tradegood]]]: Gain 2 [[gold]]."
+        "text": "[1 [[tradegood]]]: Gain 2 [[gold]].",
+        "behavior": "marketeer"
       }
     ],
     "notes": [
@@ -1354,7 +1410,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "The Great Festival",
-        "text": "(every other player has your [[trade treaty]]): You gain 1 [[relic]] per [[trade treaty]] in your [[court]]. (You may only use this ability once per [[chapter]])"
+        "text": "(every other player has your [[trade treaty]]): You gain 1 [[relic]] per [[trade treaty]] in your [[court]]. (You may only use this ability once per [[chapter]])",
+        "behavior": "the-great-festival"
       }
     ],
     "notes": [
@@ -1378,7 +1435,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Merciful Plea",
-        "text": "When an opponent attacks you while this [[character]] is chosen as your [[defending general]], they must pay you 2 [[gold]] or cancel the attack."
+        "text": "When an opponent attacks you while this [[character]] is chosen as your [[defending general]], they must pay you 2 [[gold]] or cancel the attack.",
+        "behavior": "merciful-plea"
       }
     ],
     "notes": [
@@ -1404,7 +1462,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Tsunami",
-        "text": "[3 [[mana]]]: Destroy a [[building]] next to an [[ocean]] and within 3 [[tile distance]] of an [[army]] you own. (This counts as an attack and may break [[treaty|treaties]])"
+        "text": "[3 [[mana]]]: Destroy a [[building]] next to an [[ocean]] and within 3 [[tile distance]] of an [[army]] you own. (This counts as an attack and may break [[treaty|treaties]])",
+        "behavior": "tsunami"
       }
     ],
     "notes": [
@@ -1430,7 +1489,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Overgrowth",
-        "text": "[2 [[mana]]]: Convert X [[lumber]] into X [[gold]], [[stone]], or [[food]]."
+        "text": "[2 [[mana]]]: Convert X [[lumber]] into X [[gold]], [[stone]], or [[food]].",
+        "behavior": "overgrowth"
       }
     ],
     "notes": [
@@ -1455,7 +1515,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Rejuvenation",
-        "text": "[2 [[mana]]]: Add 1 [[strength]] to an [[army]] standing on a [[forest]]."
+        "text": "[2 [[mana]]]: Add 1 [[strength]] to an [[army]] standing on a [[forest]].",
+        "behavior": "rejuvenation"
       }
     ],
     "notes": [
@@ -1480,7 +1541,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Gathering Bark",
-        "text": "You may pay [[mana]] instead of [[food]] when recruiting [[army]] strength."
+        "text": "You may pay [[mana]] instead of [[food]] when recruiting [[army]] strength.",
+        "behavior": "gathering-bark"
       }
     ],
     "notes": [
@@ -1504,7 +1566,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Nature’s Splendour",
-        "text": "[2 [[mana]]]: Choose an [[ability]] belonging to a [[character]] in another player’s [[court]]. Until the end of the [[round]], this character loses this ability and gains the ability of the chosen character."
+        "text": "[2 [[mana]]]: Choose an [[ability]] belonging to a [[character]] in another player’s [[court]]. Until the end of the [[round]], this character loses this ability and gains the ability of the chosen character.",
+        "behavior": "nature-s-splendour"
       }
     ],
     "notes": [
@@ -1529,7 +1592,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Moving Forest",
-        "text": "[2 [[mana]]]: Swap an adjacent [[unbuilt]] armiless forest with an adjacent tile."
+        "text": "[2 [[mana]]]: Swap an adjacent [[unbuilt]] armiless forest with an adjacent tile.",
+        "behavior": "moving-forest"
       }
     ],
     "notes": [
@@ -1554,7 +1618,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Shield of Thorns",
-        "text": "When declaring [[Battle]] with this [[character]], add 3 [[hits]] to your dice results."
+        "text": "When declaring [[Battle]] with this [[character]], add 3 [[hits]] to your dice results.",
+        "behavior": "shield-of-thorns"
       }
     ],
     "notes": [
@@ -1577,7 +1642,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Conversion",
-        "text": "[5 [[mana]]]: Add 2 [[ambush]] dice to the outcome of one side of a [[Battle]]. (You may choose either side and don't need to be a parcipant in the Battle)"
+        "text": "[5 [[mana]]]: Add 2 [[ambush]] dice to the outcome of one side of a [[Battle]]. (You may choose either side and don't need to be a parcipant in the Battle)",
+        "behavior": "conversion"
       }
     ],
     "notes": [
@@ -1601,7 +1667,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Shapeshifter",
-        "text": "[1 [[mana]]]: Change the [[dedication]] of a [[village]] or [[city]] to another resource."
+        "text": "[1 [[mana]]]: Change the [[dedication]] of a [[village]] or [[city]] to another resource.",
+        "behavior": "shapeshifter"
       }
     ],
     "notes": [
@@ -1627,7 +1694,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Depthdelver",
-        "text": "[[Sleeping City|Sleeping Cities]] cost you 1 less [[gold]] to [[Build]]."
+        "text": "[[Sleeping City|Sleeping Cities]] cost you 1 less [[gold]] to [[Build]].",
+        "behavior": "depthdelver"
       }
     ],
     "notes": [
@@ -1649,7 +1717,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Dominator",
-        "text": "When this [[character]] is used as a [[general]], the opposing [[general]]'s [[power]] is set to 0 for this [[Battle]]."
+        "text": "When this [[character]] is used as a [[general]], the opposing [[general]]'s [[power]] is set to 0 for this [[Battle]].",
+        "behavior": "dominator"
       }
     ],
     "notes": [
@@ -1672,7 +1741,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Shadowmelder",
-        "text": "Move an [[army]] on a [[city]], [[village]], or [[Sleeping City]] you control to another without an army."
+        "text": "Move an [[army]] on a [[city]], [[village]], or [[Sleeping City]] you control to another without an army.",
+        "behavior": "shadowmelder"
       }
     ],
     "notes": [
@@ -1697,7 +1767,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Cunning Deception",
-        "text": "After winning a [[Battle]] in which this [[character]] was the [[attacking general]], you may activate the effects of an opponent's [[subterfuge card]], regardless of its activation condition."
+        "text": "After winning a [[Battle]] in which this [[character]] was the [[attacking general]], you may activate the effects of an opponent's [[subterfuge card]], regardless of its activation condition.",
+        "behavior": "cunning-deception"
       }
     ],
     "notes": [
@@ -1721,7 +1792,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Courtdweller",
-        "text": "If you have more [[character]]s in your [[court]] than any other player, this character has 1 [[power]]."
+        "text": "If you have more [[character]]s in your [[court]] than any other player, this character has 1 [[power]].",
+        "behavior": "courtdweller"
       }
     ],
     "notes": [

@@ -1,5 +1,11 @@
 # Setup
 
+> Rows: 14
+> Columns: 20
+> Rivers: 6
+> Land per terrain: 12
+> Last terrain per type: 4
+
 ## 1. Build the world
 
 - The [[world board]] is 14 rows by 20 columns of pointy-top hexes. These empty tiles are [[ocean]] tiles. 

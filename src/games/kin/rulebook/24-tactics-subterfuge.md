@@ -21,6 +21,9 @@ These cards are shuffled into the [[tactics deck]] upon someone researching the 
 
 ## Blackmail | 🕀
 > Short description: [[Disband]] target [[army]] of [[strength]] 3 or less.
+> Parameters: maximum-strength=3
+> Behavior: blackmail
+> Target: enemy-army
 > Condition: discovery, expansion, or control phase
 > Trigger: click the activate button on the card.
 > On trigger: select any army of strength 3 or less

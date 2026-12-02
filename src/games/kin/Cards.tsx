@@ -17,7 +17,7 @@ export const TECHNOLOGY_COLORS = {
   Steampower: "#353535"
 };
 export const technologyCategory = (def: CardDef) => def.kind === "technology"
-  ? (Object.keys(TECHNOLOGY_COLORS) as (keyof typeof TECHNOLOGY_COLORS)[]).find(category => def.name.split(" ").includes(category) || (category === "Combat" && def.id === "greater-army-strength"))
+  ? def.category
   : undefined;
 
 // Ruletext with [[links]] shown as red links preceded by their glossary symbol; clicking one opens its rulebook page.

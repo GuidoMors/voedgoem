@@ -33,6 +33,9 @@ Buildings can occupy different parts of a tile:
 > Resource cost: 2 [[lumber]], 2 [[food]]
 > Build Power cost: 3
 > Garrison: 2
+> Population: 1
+> Army limit: 0
+> Production: none
 > Build conditions: On [[plains]] or [[snow]], with at least a distance of 3 tiles from any other [[tile building]].
 > Effects: Worth 1 [[population]]
 
@@ -40,6 +43,9 @@ Buildings can occupy different parts of a tile:
 > Resource cost: 2 [[stone]], 2 [[gold]]
 > Build Power cost: 4
 > Garrison: 4
+> Population: 2
+> Army limit: 0
+> Production: none
 > Build conditions: Upgrade from a [[village]]
 > Effects: Worth 2 [[population]]
 // Upgrade in this context means you select a village and turn it into a City instead.
@@ -59,6 +65,9 @@ Buildings can occupy different parts of a tile:
 > Resource cost: 2 [[lumber]], 1 [[stone]]
 > Build Power cost: 2
 > Garrison: 0
+> Population: 0
+> Army limit: 1
+> Production: none
 > Build conditions: -
 > Effects: Adds 2 [[garrison]] to the [[tile building]] and increases your [[army limit]] by 1. [[army|Armies]] can [[Deploy]] and [[Recruit]] here.
 

@@ -15,4 +15,12 @@ When rolling [[combat dice]] for [[Battle]] you can pick between four options in
 | 5 | 2 blocks | 2 hits | 1 self hit | 2 blocks |
 | 6 | 2 hits | 3 hits | 1 ambush | 3 blocks |
 
+> Strategic faces: none,1-hit,1-block,1-block-1-hit,2-block,2-hit
+> Aggressive faces: 2-self,2-self-1-hit,1-self-2-hit,1-self-2-hit,2-hit,3-hit
+> Ambush faces: 2-self-1-hit,1-self-1-hit,1-block-1-hit,2-hit,1-self,1-ambush
+> Defensive faces: 1-hit,1-block,1-block,1-block-1-hit,2-block,3-block
+> Aggressive unlock: aggresive-combat
+> Ambush unlock: ambush-combat
+> Defensive unlock: defensive-combat
+
 
