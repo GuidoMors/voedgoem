@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { Person } from "../../avatar/Avatar";
+import { KickButton } from "../../components/KickButton";
 import type { GameLobbyProps } from "../types";
 import type { WordleFeedback, WordlePvpSnapshot, WordleTeamId, WordlePuzzleSnapshot } from "./types";
 
@@ -75,10 +76,12 @@ function PuzzleProgress({ puzzle, team }: { puzzle: WordlePuzzleSnapshot; team: 
   </li>;
 }
 
-function TeamPanel({ snapshot, team, now, send }: {
+function TeamPanel({ snapshot, team, now, isHost, isAdmin, send }: {
   snapshot: WordlePvpSnapshot;
   team: WordleTeamId;
   now: number;
+  isHost: boolean;
+  isAdmin: boolean;
   send: (message: Record<string, unknown>) => void;
 }) {
   const info = snapshot.teams[team];
@@ -97,6 +100,7 @@ function TeamPanel({ snapshot, team, now, send }: {
       : <ul className="wp-player-list">
           {info.players.map(player => <li className={!player.connected ? "wp-offline" : ""} key={player.id}>
             <Person id={player.id} name={player.username} size={22} disconnected={!player.connected} />
+            {(isHost || isAdmin) && snapshot.phase === "lobby" && <KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} />}
           </li>)}
           {info.players.length === 0 && <li className="wp-muted">No players yet.</li>}
         </ul>}
@@ -232,7 +236,7 @@ function Results({ snapshot }: {
   </section>;
 }
 
-export function WordlePvpLobby({ snapshot, userId, isHost, send }: GameLobbyProps<WordlePvpSnapshot>) {
+export function WordlePvpLobby({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<WordlePvpSnapshot>) {
   const [theme, toggleTheme] = useTheme();
   const [themeSlot, setThemeSlot] = useState<HTMLElement | null>(null);
   const [hostControlsOpen, setHostControlsOpen] = useState(true);
@@ -280,7 +284,7 @@ export function WordlePvpLobby({ snapshot, userId, isHost, send }: GameLobbyProp
       <div className="wp-lobby-layout">
         <div className="wp-teams">{TEAM_IDS
           .filter(team => !snapshot.singleTeam || snapshot.singleTeamId === team)
-          .map(team => <TeamPanel key={team} {...{ snapshot, team, now, send }} />)}</div>
+          .map(team => <TeamPanel key={team} {...{ snapshot, team, now, isHost, isAdmin, send }} />)}</div>
         <aside className="wp-spectators" aria-label="Spectators">
           <h2>Spectators <span>{snapshot.spectators.length}</span></h2>
           {snapshot.spectators.length === 0
@@ -291,9 +295,9 @@ export function WordlePvpLobby({ snapshot, userId, isHost, send }: GameLobbyProp
     </> : <>
       {snapshot.matchOver && <div className="wp-over" role="status"><strong>Wordling is over</strong><span>Final scores appear shortly.</span></div>}
       <div className={`wp-game-layout${snapshot.phase === "results" ? " wp-results-layout" : ""}`}>
-        {snapshot.phase !== "results" && (!snapshot.singleTeam || snapshot.singleTeamId === "red") && <TeamPanel snapshot={snapshot} team="red" now={now} send={send} />}
+        {snapshot.phase !== "results" && (!snapshot.singleTeam || snapshot.singleTeamId === "red") && <TeamPanel snapshot={snapshot} team="red" now={now} isHost={isHost} isAdmin={isAdmin} send={send} />}
         <GuessBoard snapshot={snapshot} send={send} />
-        {snapshot.phase !== "results" && (!snapshot.singleTeam || snapshot.singleTeamId === "blue") && <TeamPanel snapshot={snapshot} team="blue" now={now} send={send} />}
+        {snapshot.phase !== "results" && (!snapshot.singleTeam || snapshot.singleTeamId === "blue") && <TeamPanel snapshot={snapshot} team="blue" now={now} isHost={isHost} isAdmin={isAdmin} send={send} />}
       </div>
       <Results snapshot={snapshot} />
     </>}

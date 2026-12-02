@@ -546,7 +546,7 @@ function GameBrand({ language }: { language: Language }) {
   );
 }
 
-function WaitingRoom({ snapshot, userId, isHost, isDisplay, language, send }: GameLobbyProps<WaarLandSnapshot> & { language: Language }) {
+function WaitingRoom({ snapshot, userId, isHost, isAdmin, isDisplay, language, send }: GameLobbyProps<WaarLandSnapshot> & { language: Language }) {
   const text = TEXT[language];
   const me = snapshot.players.find(player => player.id === userId);
   const [rounds, setRounds] = useState(String(snapshot.roundsPerPlayer));
@@ -561,7 +561,7 @@ function WaitingRoom({ snapshot, userId, isHost, isDisplay, language, send }: Ga
               <li key={player.id} className="row between">
                 <Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={player.connected === false} />
                 <span className="row">
-                  <KickButton id={player.id} name={player.username} isHost={isHost} send={send} />
+                  <KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} />
                 </span>
               </li>
             ))}

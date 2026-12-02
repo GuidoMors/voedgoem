@@ -310,7 +310,7 @@ function PlayerList({ snapshot, userId, isHost, isAdmin, send }: {
             <strong><Person id={seat.id} name={seat.username} size={18} isYou={seat.id === userId} disconnected={!seat.connected} /></strong>
             {partner && <small>Paired with {partner.username}</small>}
             {seat.id === snapshot.currentPlayerId && <small>Playing now</small>}
-            {isHost && snapshot.phase === "lobby" && seat.id !== userId && <button className="pt-remove-player" aria-label={`Remove ${seat.username}`} title={`Remove ${seat.username}`} onClick={() => send({ type: "kick", userId: seat.id })}>×</button>}
+            {(isHost || isAdmin) && snapshot.phase === "lobby" && seat.id !== userId && <button className="pt-remove-player" aria-label={`Remove ${seat.username}`} title={`Remove ${seat.username}`} onClick={() => send({ type: "kick", userId: seat.id })}>×</button>}
             {isAdmin && snapshot.phase === "lobby" && <span className="pt-order-buttons">
               <button aria-label={`Move ${seat.username} up`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
               <button aria-label={`Move ${seat.username} down`} disabled={index === order.length - 1} onClick={() => move(index, 1)}>↓</button>
