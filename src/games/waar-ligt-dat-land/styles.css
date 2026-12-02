@@ -1,13 +1,50 @@
 .lobby-list li.hub-lobby[data-game="waar-ligt-dat-land"] {
-  --hub-surface: #102b38;
-  --hub-panel: #173c4b;
-  --hub-edge: #8dd7d2;
-  --hub-panel-font-color: #b7eeea;
-  --hub-sub-text-color: #b7eeea;
+  --hub-surface: linear-gradient(112deg, #5143b7 0%, #724cc1 42%, #d7568a 100%);
+  --hub-panel: rgba(23, 23, 53, .72);
+  --hub-edge: rgba(255, 213, 122, .82);
+  --hub-panel-font-color: #fff4d1;
+  --hub-sub-text-color: #ffe59c;
   --hub-font: system-ui, sans-serif;
-  --hub-radius: 14px;
-  --hub-shadow: inset 0 0 14px rgba(102, 211, 199, .16);
-  --hub-text: #f0fbf8;
+  --hub-panel-font: system-ui, sans-serif;
+  --hub-font-size: 16px;
+  --hub-font-weight: 800;
+  --hub-sub-font-size: .72em;
+  --hub-sub-font: system-ui, sans-serif;
+  --hub-favicon-background: rgba(255, 211, 109, .18);
+  --hub-radius: 18px;
+  --hub-shadow: 0 14px 34px rgba(8, 8, 32, .28), inset 0 1px rgba(255, 255, 255, .22);
+  --hub-text: #fff;
+}
+
+.lobby-list li.hub-lobby[data-game="waar-ligt-dat-land"] > .hub-lobby-bar {
+  position: relative;
+  overflow: hidden;
+  padding-right: 54px;
+  text-shadow: 0 2px 0 rgba(50, 31, 100, .28);
+}
+
+.lobby-list li.hub-lobby[data-game="waar-ligt-dat-land"] > .hub-lobby-bar::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 34px;
+  height: 34px;
+  border: 2px solid rgba(255, 255, 255, .38);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffd36d, #ff876f 58%, #61d4d7);
+  box-shadow: 0 0 18px rgba(255, 226, 131, .42);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.lobby-list li.hub-lobby[data-game="waar-ligt-dat-land"] .game-pill {
+  box-shadow: inset 0 1px rgba(255, 255, 255, .12) !important;
+}
+
+.lobby-list li.hub-lobby[data-game="waar-ligt-dat-land"] .game-favicon {
+  border: 1px solid rgba(255, 255, 255, .42);
+  padding: 2px;
 }
 
 .modal.stats-modal[data-game="waar-ligt-dat-land"] {

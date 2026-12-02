@@ -1,0 +1,104 @@
+# Repository Handoff
+
+This document records the frontend baseline for future implementation prompts.
+It complements `README.md`; game-specific behavior belongs in
+`src/games/<id>/README.md`.
+
+## Baseline
+
+- Branch: `feature/repository-handoff-2026-12-02`
+- Base: `main`
+- Latest local base commit: `1fc21fc`
+- Sibling server branch: `feature/repository-handoff-2026-12-02`
+- Worktree state is clean before future feature edits.
+
+## Technology and entry points
+
+- React 19, TypeScript and Vite 6.
+- `src/main.tsx` mounts the application and loads shared and game styles.
+- `src/App.tsx` owns authentication, hash routing, top navigation, modals and
+  lobby/favicon state.
+- `src/pages/` contains the hub, lobby, authentication, profile, statistics and
+  administration screens.
+- `src/games/registry.tsx` maps canonical game IDs to lobby components.
+- `src/types.ts` contains lobby and API-facing frontend types.
+- `src/styles.css` contains shared styles. Game styles belong in
+  `src/games/<id>/styles.css` and are imported globally from `src/main.tsx`.
+
+## Registered games
+
+Blokus, Codenames, Dworf, Kin, Pass Time, Tetris, 31 Seconds, Werewolves,
+Wordle PvP and Waar ligt dat land / Plenet are registered in the frontend.
+Treat canonical IDs as protocol identifiers and preserve them across registry,
+favicons, snapshots, results and statistics routes.
+
+## Development commands
+
+```powershell
+npm install
+npm test
+npm run build
+npm run dev
+```
+
+`npm test` uses the sibling server's installed `tsx` package. Install server
+dependencies before running it.
+
+## Development rules
+
+- Start one matching `feature/<kebab-case-name>` branch in this frontend and
+  the server for cross-repository work.
+- Do not reuse or add work to the handoff branch for a later feature.
+- Read `AGENTS.md`, `README.md` and the affected game guide before editing.
+- Keep authoritative rules, permissions, snapshots and results on the server.
+- Use the shared lobby structure, spectator panel, host controls and test-bot
+  panel.
+- Use `Person` for lobby identities with `isYou` and `disconnected`.
+- Keep the top-left brand font as `Press Start 2P, Courier New, monospace`.
+- Statistics use one shared `<select>`; do not introduce per-game buttons.
+- Clear stale statistics errors and ignore superseded requests.
+- Preserve display-account read-only behavior and hidden viewer state.
+
+## Cross-repository feature checklist
+
+For a new game or protocol change:
+
+1. Update server rules and snapshots first conceptually, then both typed
+   contracts.
+2. Register and render the frontend lobby.
+3. Add and verify favicon, hub styling, lobby styling, Chat tab/modal styling
+   and statistics styling.
+4. Add bot join spots, bot snapshots, manual turn selection and meaningful
+   Autopilot behavior, or document why automation is not meaningful.
+5. Wire per-player results and server aggregate definitions.
+6. Run focused tests, the frontend build and browser checks for desktop and
+   narrow layouts.
+
+## Browser and service checks
+
+Vite normally runs on port 5173 and proxies API/WebSocket traffic to the sibling
+server on port 8787. Local migration and lobby state are separate from
+production. Protected lobbies and temporary local state should be expected.
+
+## 2026-12-02 Plenet UI handoff
+
+- Plenet's hub lobby bar uses its purple-to-coral gradient, gold edge, translucent
+  game badge and globe-inspired orbit decoration.
+- The bar preserves the shared Join/Show and Close controls and stacks safely on
+  narrow screens.
+- The admin modal includes a scoped Plenet theme for the question editor.
+  Country and language selectors and question cards use matching navy, coral,
+  gold and cyan surfaces.
+- The question editor uses a two-column card layout on desktop and one-column
+  layout on narrow screens, with no horizontal modal overflow.
+- Frontend validation passed: 29 tests and the Vite/TypeScript production build.
+
+## Release policy
+
+Do not commit, push, merge or deploy on an implementation turn unless the user
+explicitly asks. At the close-session signal:
+
+1. Commit branch work in both repositories.
+2. Push both feature branches.
+3. Merge both to `main` only after required validation.
+4. Push `main` and document the final commit/status.
