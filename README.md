@@ -13,6 +13,10 @@ frontend is deployed as a Cloudflare Workers static-assets Worker.
   hosters can create lobbies, optionally protected by a password. The host or
   an admin can close a lobby. Players join as spectators and take a seat where
   the game permits; protected lobbies prompt for their password.
+- Lobbies show **Reopen** for a joined player and **Join** for a spectator.
+  **Leave** in the hub completely removes that player from the lobby seat.
+  **Leave game** in the lobby header closes the view but preserves the player's
+  seat until they are kicked or leave the lobby completely.
 - Hub and lobby chat are live and lobby-wide. Each retains at most 100 messages,
   expires messages after 30 days, and lobby chat is deleted when the lobby closes.
 - The top navigation opens Statistics, History, Chat, Admin and the profile
