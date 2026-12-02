@@ -217,7 +217,7 @@ type ActionDraft = {
   pass: boolean;
 };
 
-function draftFromAction(action?: Record<string, unknown> | null): ActionDraft {
+function draftFromAction(action?: Record<string, unknown> | null, kind?: string): ActionDraft {
   const targetIds = Array.isArray(action?.targetIds) ? action.targetIds : [];
   return {
     targetId: typeof action?.targetId === "string" ? action.targetId
@@ -232,7 +232,7 @@ function draftFromAction(action?: Record<string, unknown> | null): ActionDraft {
     card: typeof action?.card === "string" ? action.card : action?.pass === true ? "pass" : "",
     usePotion: action?.usePotion === true,
     usePoison: action?.usePoison === true,
-    pass: action?.pass === true
+    pass: action?.pass === true || (!action && kind === "big-bad-wolf")
   };
 }
 
@@ -285,7 +285,7 @@ function ActionForm({ snapshot, step, actorId, title, submitLabel, initialAction
   onChange?: (value: Record<string, unknown>) => void;
   inline?: boolean;
 }) {
-  const [draft, setDraft] = useState(() => draftFromAction(initialAction));
+  const [draft, setDraft] = useState(() => draftFromAction(initialAction, step.kind));
   const [touched, setTouched] = useState(false);
   const recordedName = typeof initialAction?.name === "string" ? initialAction.name : "";
   useEffect(() => {
@@ -414,7 +414,7 @@ function ActionForm({ snapshot, step, actorId, title, submitLabel, initialAction
   </form>;
 }
 
-function Circle({ snapshot, userId, showLovers, showImitation }: { snapshot: WerewolvesSnapshot; userId: string; showLovers: boolean; showImitation: boolean }) {
+function Circle({ snapshot, userId, showLovers, showImitation, showThroatCut }: { snapshot: WerewolvesSnapshot; userId: string; showLovers: boolean; showImitation: boolean; showThroatCut: boolean }) {
   const seats = snapshot.seats;
   const sparedIds = new Set(snapshot.sparedPlayerIds);
   const currentVoterId = snapshot.publicStep?.voterId;
@@ -433,11 +433,11 @@ function Circle({ snapshot, userId, showLovers, showImitation }: { snapshot: Wer
       const isLynchTarget = player.id === lynchTargetId;
       const showRole = snapshot.isGM || player.publiclyRevealed || player.packRevealed || (snapshot.phase === "results" && player.role);
       const faction = player.faction ?? (player.role === "wolfchild" ? "villager" : snapshot.roleCatalog.find(role => role.id === player.role)?.faction);
-      return <div key={player.id} className={`werewolves-circle-seat ${player.alive ? "" : "dead"} ${player.mayor ? "mayor" : ""} ${isViewer ? "self" : ""} ${isSpared ? "spared" : ""} ${isCurrentVoter ? "current-voter" : ""} ${isLynchTarget ? "lynch-target" : ""} ${player.id === imitationTargetId ? "imitated" : ""} ${showLovers && snapshot.lovers?.includes(player.id) ? "lover" : ""} ${player.throatCut ? "throat-cut" : ""}`} style={{ left: `${x}%`, top: `${y}%` }}>
+      return <div key={player.id} className={`werewolves-circle-seat ${player.alive ? "" : "dead"} ${player.mayor ? "mayor" : ""} ${isViewer ? "self" : ""} ${isSpared ? "spared" : ""} ${isCurrentVoter ? "current-voter" : ""} ${isLynchTarget ? "lynch-target" : ""} ${player.id === imitationTargetId ? "imitated" : ""} ${showLovers && snapshot.lovers?.includes(player.id) ? "lover" : ""} ${showThroatCut && player.throatCut ? "throat-cut" : ""}`} style={{ left: `${x}%`, top: `${y}%` }}>
         <span className="werewolves-circle-seat-number" aria-label={`Seat ${index + 1}`}>{index + 1}</span>
         <Person id={player.id} name={player.username} size={23} />
         {player.mayor && <span className="pill">Mayor</span>}
-        {player.throatCut && <span className="pill">Throat cut · Cannot speak</span>}
+        {showThroatCut && player.throatCut && <span className="pill">Throat cut · Cannot speak</span>}
         {isCurrentVoter && <span className="werewolves-voting-mark">Voting now</span>}
         {isSpared && <span className="werewolves-spared-mark">Spared</span>}
         {isLynchTarget && <span className="werewolves-lynch-target-mark">About to be lynched</span>}
@@ -449,12 +449,19 @@ function Circle({ snapshot, userId, showLovers, showImitation }: { snapshot: Wer
   </div></div>;
 }
 
-const PRIVATE_RESULT_STEPS = new Set(["seer-result", "sniffer-result", "guard-result", "little-girl-result", "feeling-watched"]);
+const PRIVATE_RESULT_STEPS = new Set(["seer-result", "sniffer-result", "guard-result", "little-girl-result", "feeling-watched", "throatcutter-result"]);
 const resultObserver = (step: WerewolvesStep) => ({
-  "seer-result": "Seer", "sniffer-result": "Sniffer", "guard-result": "Guard", "little-girl-result": "Little Girl", "feeling-watched": "imitated player"
+  "seer-result": "Seer", "sniffer-result": "Sniffer", "guard-result": "Guard", "little-girl-result": "Little Girl",
+  "feeling-watched": "imitated player", "throatcutter-result": "throatcut target"
 }[step.kind] ?? "Player");
 
 function RoleCheckResult({ snapshot, step }: { snapshot: WerewolvesSnapshot; step: WerewolvesStep }) {
+  if (step.kind === "throatcutter-result") return <div className="werewolves-sniffer-result">
+    <h3>Throatcut result</h3>
+    <p>{snapshot.isGM
+      ? `${snapshot.seats.find(player => player.id === step.data?.targetId)?.username ?? "The target"} has privately been told that their throat was cut. Wait for their acknowledgement.`
+      : "You have been privately told that your throat was cut. It is not public information."}</p>
+  </div>;
   if (step.kind === "feeling-watched") return <div className="werewolves-sniffer-result">
     <h3>Feeling watched</h3>
     <p>{snapshot.isGM
@@ -529,7 +536,17 @@ const GM_CHOICE_STEPS = new Set([
 
 function confirmationSummary(snapshot: WerewolvesSnapshot, step: WerewolvesStep): string {
   const playerName = (id: unknown) => snapshot.seats.find(player => player.id === id)?.username ?? String(id);
-  if (step.kind === "lynch-result" && step.targetId) return `Lynch: ${playerName(step.targetId)}`;
+  if (step.kind === "lynch-result") {
+    const outcome = isRecord(snapshot.gmActions?.lynchOutcome) ? snapshot.gmActions?.lynchOutcome as Record<string, unknown> : null;
+    if (outcome) {
+      const targetName = String(outcome.targetName ?? playerName(step.targetId));
+      if (outcome.isFool) return `${targetName} will reveal as the Fool, remain alive, and win individually`;
+      if (outcome.judgeMayIntervene) return `${targetName} is lynched; the Judge may intervene before the death`;
+      if (outcome.roleRevealed) return `${targetName} dies; role ${roleName(snapshot, outcome.role as WerewolvesRoleId)} is revealed`;
+      return `${targetName} dies; role remains hidden`;
+    }
+    if (step.targetId) return `Lynch: ${playerName(step.targetId)}`;
+  }
   const formatValue = (value: unknown): string => {
     if (typeof value === "boolean") return value ? "Yes" : "No";
     if (Array.isArray(value)) return value.map(playerName).join(" + ");
@@ -572,7 +589,8 @@ function confirmationSummary(snapshot: WerewolvesSnapshot, step: WerewolvesStep)
   if (PRIVATE_RESULT_STEPS.has(step.kind)) {
     const role = snapshot.roleCatalog.find(role => role.id === step.data?.role);
     const observer = resultObserver(step);
-    const result = step.kind === "feeling-watched" ? "A Wolfchild is imitating this player"
+    const result = step.kind === "throatcutter-result" ? "Their throat was cut"
+      : step.kind === "feeling-watched" ? "A Wolfchild is imitating this player"
       : step.kind === "little-girl-result"
       ? step.data?.visited ? `Visited: ${Array.isArray(step.data.visitedIds) && step.data.visitedIds.length ? step.data.visitedIds.map(playerName).join(", ") : "destination not recorded"}` : "Did not visit anyone"
       : step.kind === "guard-result" ? String(step.data?.result) : role?.name ?? "Thumbs-down";
@@ -627,18 +645,39 @@ function GMControls({ snapshot, userId, send }: Pick<GameLobbyProps<WerewolvesSn
     const choice = (value: Record<string, unknown>) => Object.entries(value)
       .filter(([key]) => key !== "userId")
       .map(([key, value]) => `${key.replace(/([A-Z])/g, " $1")}: ${formatValue(value)}`).join(" · ");
+    const originalChoice = previous.override ?? previous.chosen
+      ?? (Object.keys(previous.submissions).length === 1 ? Object.values(previous.submissions)[0] : null);
+    const editableStep = previous.step;
+    const editGMActionStep = { ...editableStep, actorId: editableStep.actorId ?? editableStep.voterId
+      ?? (editableStep.actorMode === "mayor" ? snapshot.mayorId ?? undefined : undefined)
+      ?? userId };
     return <HostControlsTab>
-      <div className="werewolves-gm-panel">
-        <p className="muted">Previous step — read only. The live game has not changed.</p>
+      <div className="werewolves-gm-panel werewolves-history-panel">
+        <p className="werewolves-history-status">Previous step — changing a choice replays later steps. Later effects that depended on the old choice are removed.</p>
         <div className="werewolves-step-head">
           <span className="pill">{previous.step.phase} · Day {previous.step.day}</span>
           <span className="pill">{previous.step.kind}</span>
         </div>
         <p className="werewolves-step-prompt">{previous.step.prompt}</p>
-        {Object.entries(previous.submissions).map(([id, value]) => <p key={id}><strong>{previous.names[id] ?? id}:</strong> {choice(value)}</p>)}
-        {previous.override && <p><strong>GM choice:</strong> {choice(previous.override)}</p>}
-        {!previous.override && Object.keys(previous.submissions).length === 0 && previous.chosen && <p><strong>Recorded choice:</strong> {choice(previous.chosen)}</p>}
-        {!previous.override && !previous.chosen && Object.keys(previous.submissions).length === 0 && <p className="muted">No player choice was recorded for this step.</p>}
+        <div className="werewolves-history-choices">
+          {Object.entries(previous.submissions).map(([id, value]) => <p className="werewolves-history-choice" key={id}><strong>{previous.names[id] ?? id}</strong><span>{choice(value)}</span></p>)}
+          {previous.override && <p className="werewolves-history-choice"><strong>GM choice</strong><span>{choice(previous.override)}</span></p>}
+          {!previous.override && Object.keys(previous.submissions).length === 0 && previous.chosen && <p className="werewolves-history-choice"><strong>Recorded choice</strong><span>{choice(previous.chosen)}</span></p>}
+          {!previous.override && !previous.chosen && Object.keys(previous.submissions).length === 0 && <p className="werewolves-history-empty">No player choice was recorded for this step.</p>}
+        </div>
+        {GM_CHOICE_STEPS.has(editableStep.kind) && <div className="werewolves-history-edit">
+          <strong>Change recorded choice</strong>
+          <ActionForm
+            key={`history-${editableStep.id}-${JSON.stringify(originalChoice)}`}
+            snapshot={snapshot}
+            step={editGMActionStep}
+            actorId={editGMActionStep.actorId}
+            inline
+            initialAction={isRecord(originalChoice) ? originalChoice : null}
+            onSubmit={value => send({ type: "edit_history", historyStepId: editableStep.id, value })}
+            submitLabel="Apply retroactive change"
+          />
+        </div>}
         {historyNavigation}
       </div>
     </HostControlsTab>;
@@ -705,6 +744,38 @@ function GMControls({ snapshot, userId, send }: Pick<GameLobbyProps<WerewolvesSn
       {snapshot.publicStep?.lynchTargetId && <p className="werewolves-lynch-announcement">
         {snapshot.seats.find(player => player.id === snapshot.publicStep?.lynchTargetId)?.username ?? "The selected player"} is about to be lynched.
       </p>}
+      {step.kind === "lynch-result" && isRecord(snapshot.gmActions?.lynchOutcome) && <div className="werewolves-lynch-outcome">
+        <h3>Lynch outcome</h3>
+        {(() => {
+          const outcome = snapshot.gmActions!.lynchOutcome as {
+            targetName: string;
+            role: WerewolvesRoleId | null;
+            isFool: boolean;
+            judgeMayIntervene: boolean;
+            willDie: boolean;
+            roleRevealed: boolean;
+            following: string[];
+          };
+          return <>
+            <p><strong>{outcome.targetName} is lynched.</strong></p>
+            {outcome.isFool
+              ? <>
+                  <p>{outcome.targetName} will reveal themselves as the <strong>Fool</strong>, remain alive, and win individually.</p>
+                  <p>{outcome.targetName} will be out of play; no death-triggered ability occurs.</p>
+                </>
+              : outcome.willDie
+                ? <>
+                    <p>{outcome.targetName} will die.</p>
+                    <p>{outcome.roleRevealed
+                      ? <>Their role, <strong>{roleName(snapshot, outcome.role)}</strong>, will be revealed.</>
+                      : "Their role will remain hidden."}</p>
+                    {outcome.judgeMayIntervene && <p>The Judge may reveal themselves, become mayor, and restart the lynch. Otherwise, the selected player dies.</p>}
+                  </>
+                : null}
+            {outcome.following.length > 0 && <><strong>Following steps</strong><ul>{outcome.following.map(item => <li key={item}>{item}</li>)}</ul></>}
+          </>;
+        })()}
+      </div>}
       {step.phase !== "day" && isRecord(nightResolutionSummary) && Array.isArray(nightResolutionSummary.events) && <div className="werewolves-submissions">
         <h3>Night events for the GM</h3>
         <p className="muted small">GM-only resolution notes. Keep hidden roles and actions private unless the rules call for revealing them.</p>
@@ -770,6 +841,7 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
   const currentKind = currentStep?.kind;
 
   return <>
+    <PlayerActions {...{ snapshot, userId, send }} />
     <div className="werewolves-game-header">
       <div><p className="eyebrow">{snapshot.publicStep?.phase ?? snapshot.phase} · Day {snapshot.day || 0}</p><h2>{snapshot.townName || "The village"}</h2></div>
       <div className="row">
@@ -795,7 +867,8 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
       </aside>}
       <Circle snapshot={snapshot} userId={userId}
         showLovers={!isDisplay && (privateDataVisible || snapshot.privatePrompt?.kind === "lovers-meet" || snapshot.currentStep?.kind === "lovers-meet")}
-        showImitation={!isDisplay && (privateDataVisible || snapshot.privatePrompt?.kind === "feeling-watched")} />
+        showImitation={!isDisplay && (privateDataVisible || snapshot.privatePrompt?.kind === "feeling-watched")}
+        showThroatCut={privateDataVisible} />
       <section className="card werewolves-events">
         <h2>Village events</h2>
         {snapshot.events.length ? <ol>{[...snapshot.events].reverse().map((event, index) => <li key={`${event}-${index}`}>{event}</li>)}</ol> : <p className="muted">No public events yet.</p>}
@@ -810,7 +883,6 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
       <h3>Private results</h3>
       {Object.entries(snapshot.privateResults).map(([key, value]) => <p key={key}><strong>{key.replaceAll("-", " ")}:</strong> {isRecord(value) ? JSON.stringify(value) : String(value)}</p>)}
     </section>}
-    <PlayerActions {...{ snapshot, userId, send }} />
     <GMControls {...{ snapshot, userId, send }} />
 
     {snapshot.isGM && <section className="card werewolves-gm-seats">

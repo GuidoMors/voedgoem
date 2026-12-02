@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../../api";
 import { Person } from "../../avatar/Avatar";
 import type { GameLobbyProps, Send } from "../types";
@@ -15,6 +15,115 @@ const requiredTurnSegment = (clock: PassTimeClock, turnNumber: number) => {
   );
   return index < 0 ? null : index;
 };
+
+function RuleIcon({ rule, size = 32 }: { rule: PassTimeRule; size?: number }) {
+  const ink = "#442e18";
+  const brass = "#b08a4a";
+  const paper = "#f8edcb";
+  const label = (value: string) => (
+    <text x="16" y="20" textAnchor="middle" fill={ink} fontSize="11" fontWeight="800" fontFamily="Georgia, serif">{value}</text>
+  );
+  let mark: ReactNode;
+
+  switch (rule.type) {
+    case "clock-two-cards":
+      mark = <>
+        <rect x="5" y="8" width="10" height="15" rx="2" fill={paper} stroke={ink} strokeWidth="1.5" />
+        <rect x="17" y="8" width="10" height="15" rx="2" fill={ink} stroke={ink} strokeWidth="1.5" />
+        <path d="M10 13h.01M22 13h.01" stroke={paper} strokeWidth="2" strokeLinecap="round" />
+      </>;
+      break;
+    case "no-hint":
+      mark = <>
+        <path d="M5 8h17l3 3v10H8l-3-3V8Z" fill={paper} stroke={ink} strokeWidth="1.5" />
+        <path d="M10 13h10M10 17h7" stroke={ink} strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M7 24 25 7" stroke="#8c2e20" strokeWidth="2.5" strokeLinecap="round" />
+      </>;
+      break;
+    case "no-number":
+      mark = <>
+        <circle cx="16" cy="16" r="12" fill={paper} stroke={ink} strokeWidth="1.5" />
+        {label(String(rule.value))}
+        <path d="M7 25 25 7" stroke="#8c2e20" strokeWidth="2" strokeLinecap="round" />
+      </>;
+      break;
+    case "nothing":
+      mark = <>
+        <circle cx="16" cy="16" r="12" fill="#d8c79c" stroke={ink} strokeWidth="1.5" />
+        <path d="M7 25 25 7" stroke={ink} strokeWidth="3" strokeLinecap="round" />
+      </>;
+      break;
+    case "most":
+      mark = <>
+        <path d="m5 13 5 4 6-9 6 9 5-4-2 11H7L5 13Z" fill={paper} stroke={ink} strokeWidth="1.5" strokeLinejoin="round" />
+        <circle cx="16" cy="10" r="2" fill={brass} stroke={ink} strokeWidth="1" />
+      </>;
+      break;
+    case "sum-near":
+      mark = <>
+        <circle cx="16" cy="16" r="12" fill={paper} stroke={ink} strokeWidth="1.5" />
+        <circle cx="16" cy="16" r="6" fill="none" stroke={brass} strokeWidth="1.5" />
+        {label(String(rule.value))}
+      </>;
+      break;
+    case "composition":
+      mark = (
+        <g>
+          {Array.from({ length: rule.black }, (_, index) => (
+            <path key={`b-${index}`} d="M9 9h14v14H9z" fill={ink} stroke={ink} strokeWidth="1" transform={`rotate(45 16 16) translate(${(index - (rule.black - 1) / 2) * 5} 0)`} />
+          ))}
+          {Array.from({ length: rule.white }, (_, index) => (
+            <path key={`w-${index}`} d="M9 9h14v14H9z" fill={paper} stroke={ink} strokeWidth="1.5" transform={`rotate(45 16 16) translate(${(index - (rule.white - 1) / 2) * 5} 0)`} />
+          ))}
+          {rule.black + rule.white === 0 && <circle cx="16" cy="16" r="10" fill="none" stroke={ink} strokeWidth="1.5" strokeDasharray="3 3" />}
+        </g>
+      );
+      break;
+    case "card-count":
+      mark = <>
+        <rect x="7" y="8" width="16" height="19" rx="2" fill={paper} stroke={ink} strokeWidth="1.5" />
+        <path d="M10 6h14v18" fill="none" stroke={ink} strokeWidth="1.5" />
+        {label(String(rule.count))}
+      </>;
+      break;
+    case "turn-number":
+      mark = <>
+        <rect x="5" y="7" width="22" height="18" rx="5" fill={paper} stroke={ink} strokeWidth="1.5" />
+        {label(`#${rule.numbers.join(",")}`)}
+      </>;
+      break;
+    case "extreme-card":
+      mark = <>
+        <path d={rule.extreme === "highest" ? "M16 25V8m-6 6 6-6 6 6" : "M16 7v17m-6-6 6 6 6-6"} fill="none" stroke={ink} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="16" cy="16" r="4" fill={rule.color === "black" ? ink : paper} stroke={ink} strokeWidth="1.5" />
+      </>;
+      break;
+    case "draw":
+      mark = <>
+        <rect x="7" y="5" width="15" height="18" rx="2" fill={paper} stroke={ink} strokeWidth="1.5" />
+        <rect x="10" y="8" width="15" height="18" rx="2" fill={brass} stroke={ink} strokeWidth="1.5" />
+        <path d="M17 12v8m-4-4 4 4 4-4" fill="none" stroke={ink} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </>;
+      break;
+    case "rotate":
+      mark = (
+        <g>
+          <path d={rule.direction === "clockwise"
+            ? "M25 16a9 9 0 1 1-4-7.4M21 5l.5 5.5 5-2"
+            : "M7 16a9 9 0 1 0 4-7.4M11 5l-.5 5.5-5-2"}
+            fill="none" stroke={ink} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="16" cy="16" r="3" fill={brass} stroke={ink} strokeWidth="1" />
+        </g>
+      );
+      break;
+  }
+
+  return (
+    <svg className="pt-rule-icon" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      {mark}
+    </svg>
+  );
+}
 
 const segmentClipPaths = Array.from({ length: 6 }, (_, segment) => {
   const startAngle = 210 + segment * 60;
@@ -39,23 +148,6 @@ function ruleDescription(rule: PassTimeRule): string {
     case "extreme-card": return `The ${rule.extreme} ${rule.color} card dealt to players must be placed here.`;
     case "draw": return "A random card from the undealt cards is placed here when play begins.";
     case "rotate": return `After a card is placed here, all segment rules rotate ${rule.direction}.`;
-  }
-}
-
-function ruleLabel(rule: PassTimeRule): string {
-  switch (rule.type) {
-    case "clock-two-cards": return "2 each";
-    case "no-hint": return "No hints";
-    case "no-number": return `NO ${rule.value}`;
-    case "nothing": return "NOTHING";
-    case "most": return "MOST";
-    case "sum-near": return `X ${rule.value}`;
-    case "composition": return `${"B ".repeat(rule.black)}${"W ".repeat(rule.white)}`.trim() || "No cards";
-    case "card-count": return `${rule.count} cards`;
-    case "turn-number": return rule.numbers.map(number => `#${number}`).join(" ");
-    case "extreme-card": return `${rule.extreme === "highest" ? "+" : "-"} ${rule.color === "black" ? "B" : "W"}`;
-    case "draw": return "DRAW";
-    case "rotate": return rule.direction === "clockwise" ? "↻" : "↺";
   }
 }
 
@@ -104,7 +196,7 @@ function ClockView({ clock, board, handBoundary, selectedSegment, onSelectSegmen
                   onMouseEnter={event => showRuleTooltip(event.currentTarget, description)}
                   onFocus={event => showRuleTooltip(event.currentTarget, description)}
                   onBlur={() => setRuleTooltip(null)}
-                >{ruleLabel(rule)}</span>;
+                ><RuleIcon rule={rule} /></span>;
               })}</span>}
             </span>
           );
@@ -165,7 +257,7 @@ function ClockView({ clock, board, handBoundary, selectedSegment, onSelectSegmen
               onMouseEnter={event => showRuleTooltip(event.currentTarget, description)}
               onFocus={event => showRuleTooltip(event.currentTarget, description)}
               onBlur={() => setRuleTooltip(null)}
-            >{ruleLabel(rule)}</span>;
+            ><RuleIcon rule={rule} /></span>;
           })}</div>}
         </div>
         <span className="pt-clock-hand" style={{ transform: `rotate(${((handBoundary + 5) % 6) * 60}deg)` }} aria-hidden="true">
@@ -367,8 +459,8 @@ function ClockEditor({ clocks, onSaved }: { clocks: PassTimeClock[]; onSaved: (c
         {ruleType === "rotate" && <label>Direction<select value={direction} onChange={event => setDirection(event.target.value as "clockwise" | "counter-clockwise")}><option value="clockwise">Clockwise</option><option value="counter-clockwise">Counter-clockwise</option></select></label>}
         <button type="button" onClick={addRule}>Add rule</button>
         <div className="pt-editor-rule-list">
-          {globalRules.length > 0 && <p><strong>Clockwide:</strong> {globalRules.map(item => <button key={item.id} type="button" className="pt-rule-chip" title="Remove rule" onClick={() => removeRule(item.id)}>{ruleLabel(item)} ×</button>)}</p>}
-          {rules.map((group, index) => group.length > 0 && <p key={index}><strong>Segment {index + 1}:</strong> {group.map(item => <button key={item.id} type="button" className="pt-rule-chip" title="Remove rule" onClick={() => removeRule(item.id)}>{ruleLabel(item)} ×</button>)}</p>)}
+          {globalRules.length > 0 && <p><strong>Clockwide:</strong> {globalRules.map(item => <button key={item.id} type="button" className="pt-rule-chip" title={`${ruleDescription(item)} Remove rule`} onClick={() => removeRule(item.id)}><RuleIcon rule={item} size={24} /> ×</button>)}</p>}
+          {rules.map((group, index) => group.length > 0 && <p key={index}><strong>Segment {index + 1}:</strong> {group.map(item => <button key={item.id} type="button" className="pt-rule-chip" title={`${ruleDescription(item)} Remove rule`} onClick={() => removeRule(item.id)}><RuleIcon rule={item} size={24} /> ×</button>)}</p>)}
           {allRules.length === 0 && <p className="muted small">No optional rules added yet.</p>}
         </div>
         {error && <p className="error">{error}</p>}
@@ -519,7 +611,15 @@ function Play({ snapshot, userId, isHost, isDisplay, send }: Props) {
               setHint(false);
             }}
           />
-          <div className="pt-turn-order">{seats.map(seat => <span key={seat.id} className={seat.id === snapshot.currentPlayerId ? "is-current" : ""}><Person id={seat.id} name={seat.username} size={16} isYou={seat.id === userId} disconnected={!seat.connected} />{seat.pairedWith && <small>with {seats.find(item => item.id === seat.pairedWith)?.username ?? "partner"}</small>}</span>)}</div>
+          <div className="pt-turn-order" aria-label="Player hand sizes">{seats.map(seat => (
+            <span key={seat.id} className={`${seat.id === snapshot.currentPlayerId ? "is-current" : ""}${seat.pairedWith ? " is-paired" : ""}`}>
+              <Person id={seat.id} name={seat.username} size={16} isYou={seat.id === userId} disconnected={!seat.connected} />
+              <strong className="pt-card-count" aria-label={`${seat.cardCount} cards in ${seat.username}'s hand`}>
+                {seat.cardCount} {seat.cardCount === 1 ? "card" : "cards"}
+              </strong>
+              {seat.pairedWith && <small>shared with {seats.find(item => item.id === seat.pairedWith)?.username ?? "partner"}</small>}
+            </span>
+          ))}</div>
         </section>
         <aside className="pt-panel pt-hand">
           <h3>{snapshot.gameStep === "hand-move" ? "Final hand move" : "Your hand"}</h3>

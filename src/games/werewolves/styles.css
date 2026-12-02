@@ -313,6 +313,80 @@ body[data-game="werewolves"] {
     margin-top: 12px;
   }
 
+  & .werewolves-history-status {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  & .werewolves-history-choices {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  & .werewolves-history-choice {
+    display: grid;
+    grid-template-columns: minmax(90px, 160px) minmax(0, 1fr);
+    gap: 8px 12px;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid rgba(208, 165, 107, .28);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .035);
+    line-height: 1.45;
+  }
+
+  & .werewolves-history-choice strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & .werewolves-history-choice span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & .werewolves-history-empty {
+    margin: 0;
+    padding: 10px;
+    color: var(--muted);
+    border: 1px dashed rgba(208, 165, 107, .35);
+    border-radius: 6px;
+  }
+
+  & .werewolves-history-edit {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid rgba(208, 165, 107, .45);
+    border-radius: 8px;
+    background: rgba(208, 165, 107, .08);
+  }
+
+  & .werewolves-lynch-outcome {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+    padding: 12px;
+    border: 1px solid rgba(208, 165, 107, .55);
+    border-radius: 8px;
+    background: rgba(208, 165, 107, .08);
+  }
+
+  & .werewolves-lynch-outcome h3,
+  & .werewolves-lynch-outcome p {
+    margin: 0;
+  }
+
+  & .werewolves-lynch-outcome ul {
+    display: grid;
+    gap: 4px;
+    margin: 6px 0 0;
+    padding-left: 20px;
+  }
+
   .werewolves-gm-footer {
     display: flex;
     align-items: center;
@@ -590,6 +664,17 @@ body[data-game="werewolves"] {
     margin-top: 10px;
   }
 
+  & .werewolves-player-action {
+    position: sticky;
+    top: 8px;
+    z-index: 30;
+    border: 1px solid rgba(208, 165, 107, .85);
+    background: rgba(36, 27, 18, .98);
+    box-shadow:
+      0 0 18px rgba(208, 165, 107, .48),
+      0 8px 24px rgba(0, 0, 0, .42);
+  }
+
   .werewolves-action-form label {
     display: grid;
     gap: 5px;
@@ -764,6 +849,9 @@ body[data-game="werewolves"] {
   }
 
   @media (max-width: 760px) {
+    & .werewolves-player-action {
+      top: 6px;
+    }
     .werewolves-lobby-grid {
       grid-template-columns: 1fr;
     }
@@ -1132,6 +1220,36 @@ body[data-game="werewolves"] {
     }
     & .werewolves-gm-navigation button {
       flex: 1 1 120px;
+      min-height: 44px;
+      white-space: normal;
+      line-height: 1.25;
+    }
+    & .werewolves-history-panel {
+      width: 100%;
+      min-width: 0;
+      max-height: none;
+    }
+    & .werewolves-history-status {
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    & .werewolves-history-choice {
+      grid-template-columns: 1fr;
+      gap: 4px;
+      font-size: 14px;
+    }
+    & .werewolves-history-choice strong {
+      font-size: 15px;
+    }
+    & .werewolves-gm-navigation {
+      display: grid;
+      grid-template-columns: 1fr;
+      width: 100%;
+      gap: 8px;
+    }
+    & .werewolves-gm-navigation button {
+      width: 100%;
+      flex: none;
     }
     & .bot-panel > .row {
       align-items: stretch;

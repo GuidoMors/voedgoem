@@ -44,3 +44,35 @@ test("game styles are loaded globally and keep each game's themes together", asy
     assert.ok(!shared.includes(`[data-tab-game="${game}"]`), `${game} statistics tab remains in shared CSS`);
   }
 });
+
+test("Werewolves player prompts render first and remain visually prominent", async () => {
+  const lobby = await readFile(new URL("./games/werewolves/Lobby.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("./games/werewolves/styles.css", import.meta.url), "utf8");
+  const promptIndex = lobby.indexOf("<PlayerActions {...{ snapshot, userId, send }} />");
+  const headerIndex = lobby.indexOf('<div className="werewolves-game-header">');
+  assert.ok(promptIndex >= 0, "Werewolves prompt must render");
+  assert.ok(headerIndex > promptIndex, "Werewolves prompt must render above the game header");
+  assert.ok(css.includes("position: sticky"), "Werewolves prompt must remain near the top while scrolling");
+  assert.ok(css.includes("box-shadow:"), "Werewolves prompt container must have a glow");
+});
+
+test("Werewolves mobile history uses readable choice cards and stacked navigation", async () => {
+  const lobby = await readFile(new URL("./games/werewolves/Lobby.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("./games/werewolves/styles.css", import.meta.url), "utf8");
+  assert.ok(lobby.includes("werewolves-history-panel"), "history panel needs a dedicated readable wrapper");
+  assert.ok(lobby.includes("werewolves-history-choice"), "history choices need structured rows");
+  assert.ok(css.includes("grid-template-columns: 1fr"), "mobile history should stack content");
+  assert.ok(css.includes("min-height: 44px"), "mobile history navigation needs touch targets");
+});
+
+test("Big Bad Wolf action defaults to Pass", async () => {
+  const lobby = await readFile(new URL("./games/werewolves/Lobby.tsx", import.meta.url), "utf8");
+  assert.ok(lobby.includes('!action && kind === "big-bad-wolf"'), "Big Bad Wolf draft must default to Pass");
+});
+
+test("Werewolves lynch result renders a GM outcome forecast", async () => {
+  const lobby = await readFile(new URL("./games/werewolves/Lobby.tsx", import.meta.url), "utf8");
+  assert.ok(lobby.includes("werewolves-lynch-outcome"), "lynch result must render a dedicated outcome panel");
+  assert.ok(lobby.includes("Following steps"), "lynch outcome must list following steps");
+  assert.ok(lobby.includes("lynchOutcome"), "frontend must consume the server lynch outcome");
+});

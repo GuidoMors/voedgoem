@@ -34,6 +34,7 @@ export interface PassTimeSnapshot extends BaseSnapshot {
     order: number;
     connected: boolean;
     pairedWith: string | null;
+    cardCount: number;
   }[];
   huddleMessages: { id: string; userId: string; username: string; text: string; createdAt: number }[];
   isPlayer: boolean;

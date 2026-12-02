@@ -3,7 +3,10 @@
 The game is guided by a GM through setup, night and day steps. The GM sees
 upcoming steps and can record or adjust eligible player choices before
 confirming the current step. The Previous and Next controls show completed
-steps as **read-only history**; they do not undo gameplay.
+steps from history. The GM can replace a replayable confirmed choice and
+apply it retroactively; later steps are replayed and old date-specific effects
+do not leak into a later day. Private acknowledgement, pretend and determined
+lynch steps remain non-editable.
 
 Private results and prompts are visible only to the intended player and GM.
 Where a step requires acknowledgement, the player or GM can record the
@@ -11,11 +14,33 @@ response and the GM cannot continue until it is confirmed. Undrafted roles
 that are in the role pool can produce a GM-only pretend step, with no player
 action or effect; roles outside the pool are skipped.
 
+When a seated player has an active prompt, the prompt card is rendered above
+the game header and remains sticky near the top of the screen. It has a
+gold-toned glow so action-required prompts are immediately visible on desktop
+and mobile.
+
+The Big Bad Wolf control starts in the Pass state. Selecting a player activates
+the ability; confirming an untouched step does not reveal or activate it.
+
+GM step history is presented as labeled choice cards. On mobile the history
+prompt, choice name/value pairs and navigation stack vertically, with 44px
+navigation targets and no horizontal overflow.
+
+The lynch-result GM panel shows the exact outcome: the target and role reveal
+status, death or Fool individual victory, possible Judge intervention,
+death-triggered abilities and the following steps. Normal players and display
+accounts do not receive this GM-only forecast.
+
+After **Return to lobby**, the existing village seats and their seating order
+remain. Match roles and match state are cleared, so the previous players can
+configure and start the next match together.
+
 The village shows public death and reveal information. Lovers and Wolfchild
 imitation relationships are always visible to the GM, but players see their
 own relationship indicators only during the relevant meeting or acknowledgement
-step, or while viewing their secret role. A revealed Throatcutter victim has a
-red broken border during the day. A victorious Fool is publicly revealed and
+step, or while viewing their secret role. A private Throatcutter victim may see
+a red broken border only with secret information enabled; the GM always sees it.
+Display accounts and unrelated players receive no Throatcutter reveal. A victorious Fool is publicly revealed and
 out of play without being recorded as dead.
 
 `Lobby.tsx` renders the village, player actions and GM controls; `types.ts`

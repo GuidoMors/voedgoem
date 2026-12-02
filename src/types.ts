@@ -35,6 +35,7 @@ export interface LobbySummary {
   createdAt: string;
   isPasswordProtected: boolean;
   playerCount: number;
+  memberIds: string[];
   maxPlayers: number;
 }
 

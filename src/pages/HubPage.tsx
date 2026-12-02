@@ -58,6 +58,16 @@ export function HubPage({ user }: { user: User }) {
     }
   };
 
+  const leave = async (lobby: LobbySummary) => {
+    if (!window.confirm(`Leave "${lobby.name}" completely?`)) return;
+    try {
+      await api(`/api/lobbies/${lobby.id}?action=leave`, { method: "DELETE" });
+      await loadLobbies();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not leave lobby.");
+    }
+  };
+
   return (
     <div className="page">
       <h1>lobbies</h1>
@@ -90,7 +100,10 @@ export function HubPage({ user }: { user: User }) {
                   </span> <strong>{lobby.name}</strong><span className="lobby-player-count">({lobby.playerCount}/{lobby.maxPlayers})</span>{lobby.isPasswordProtected && <span className="pill" aria-label="Password protected">🔒 Password</span>}
                   <span className="muted lobby-hosted-by">hosted by {lobby.hostName}</span>
                 </div>
-                <a className="button primary hub-join" href={`#/lobby/${lobby.id}`}>{user.isDisplay ? "Show" : "Join"}</a>
+                <span className="row">
+                  <a className="button primary hub-join" href={`#/lobby/${lobby.id}`}>{user.isDisplay ? "Show" : lobby.memberIds.includes(user.id) ? "Reopen" : "Join"}</a>
+                  {!user.isDisplay && lobby.memberIds.includes(user.id) && <button className="danger" onClick={() => void leave(lobby)}>Leave</button>}
+                </span>
                 {(user.isAdmin || lobby.hostId === user.id) && <button className="danger" onClick={() => void close(lobby)}>Close</button>}
               </li>
             ))}

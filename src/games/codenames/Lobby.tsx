@@ -34,9 +34,9 @@ function TeamBoxes({ snapshot, userId, isHost, send }: { snapshot: CodenamesSnap
           <div key={team} className={`team-box team-${team}`}>
             <h3>{label(team)} team</h3>
             <p className="small muted">Spymaster</p>
-            <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} send={send} />}{spymaster.id === userId && <button onClick={() => send({ type: "unseat" })}>Leave seat</button>}</> : <span className="muted">Empty</span>}</p>
+            <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} send={send} />}</> : <span className="muted">Empty</span>}</p>
             <p className="small muted">Operatives</p>
-            {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row">{item.id === userId && <button onClick={() => send({ type: "unseat" })}>Leave seat</button>}<KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></span></li>)}</ul>}
+            {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row"><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></span></li>)}</ul>}
           </div>
         );
       })}
@@ -103,10 +103,10 @@ function Waiting({ snapshot, seat, userId, isHost, send }: { snapshot: Codenames
               <div key={team} className={`team-box team-${team}`}>
                 <h3>{label(team)} team</h3>
                 <p className="small muted">Spymaster</p>
-                <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} send={send} />}{spymaster.id === userId && <button onClick={() => send({ type: "unseat" })}>Leave seat</button>}</> : <span className="muted">Empty</span>}</p>
+                <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} send={send} />}</> : <span className="muted">Empty</span>}</p>
                 <button disabled={is("spymaster") || (!!spymaster && spymaster.id !== seat?.id)} onClick={() => sit("spymaster")}>Be spymaster</button>
                 <p className="small muted">Operatives</p>
-                {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row">{item.id === userId && <button onClick={() => send({ type: "unseat" })}>Leave seat</button>}<KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></span></li>)}</ul>}
+                {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row"><KickButton id={item.id} name={item.username} isHost={isHost} send={send} /></span></li>)}</ul>}
                 <button disabled={is("operative") || (full && !seat)} onClick={() => sit("operative")}>Be operative</button>
               </div>
             );
