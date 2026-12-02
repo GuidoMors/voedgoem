@@ -111,6 +111,12 @@ explicitly asks. At the close-session signal:
 3. Merge both to `main` only after required validation.
 4. Push `main` and document the final commit/status.
 
+For close-session commands, execute this order directly: commit dirty feature
+work, push feature branches, merge once into `main`, push `main`, then add
+only a short Markdown handoff update. Do not re-audit repository history or
+rerun broad validation unless a close operation fails. Never deploy or run a
+remote migration unless separately and explicitly requested.
+
 ## 2026-12-02 Finalization
 
 - Admin kick controls and Blokus statistics changes were validated and merged

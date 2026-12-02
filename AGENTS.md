@@ -19,3 +19,18 @@
 - Validate relevant behavior with the existing tests/build and browser checks; visual changes need more than a successful compilation.
 - AI assistants should feel free to start local frontend and backend services for testing changes.
 - Preserve unrelated work. Local migrations do not authorize remote migrations, deployment, or commits.
+
+## Fast close-session procedure
+
+Only run this after the user explicitly says to close, commit, push, merge,
+or release the session. Do not investigate branch history or re-run broad
+validation unless the close operation reports a conflict or failure.
+
+1. Commit every currently dirty feature worktree with a concise message and
+   the required Copilot co-author trailer.
+2. Push the current feature branch in each repository.
+3. Switch to `main`, fast-forward or merge the pushed feature branch once,
+   push `main`, and return to a clean worktree.
+4. Add only a brief Markdown handoff note listing the change, commits and
+   validation; commit and push that documentation only if it is new.
+5. Do not deploy, run remote migrations, or amend/rebase existing commits.
