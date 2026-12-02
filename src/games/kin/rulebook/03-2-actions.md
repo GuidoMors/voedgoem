@@ -32,6 +32,9 @@ You may activate cards of the current phase on the phase board and cards of the 
 > Move an [[army]] to other tiles. 
 >> How far an army can move depends on the power of the activating card, and the difficulty of the terrain.
 // Phase: Discovery
+> Id: move
+> Behavior: move
+> Parameters: treasure-blocks-per-step=1, relic-blocks-per-step=1
 // Condition: You have armies.
 // On trigger: Select a untapped Discovery Character/Activation Card. Select an army you own.
 // Payment: Tapping the selected character/activation card.
@@ -86,6 +89,9 @@ You may activate cards of the current phase on the phase board and cards of the 
 ## Deploy | action card
 > Place a new [[army]] on a [[Barracks]] or another building you can recruit on.
 // Phase: Expansion
+> Id: deploy
+> Behavior: deploy
+> Parameters: strength=1
 // Condition: You have a building on which you can Deploy. You have fewer armies than your [[army limit]].
 // On trigger: Select an untapped Expansion Character/Activation Card. Select a building you own on which you may Deploy armies.
 // Payment: Tap the selected character/activation card.
@@ -95,6 +101,9 @@ You may activate cards of the current phase on the phase board and cards of the 
 > Remove a building on a tile with an [[army]].
 >> Can also be used on Walls with 4 power.
 // Phase: Expansion
+> Id: demolish
+> Behavior: demolish
+> Parameters: building-power=3, wall-power=4
 // Condition: You have a building that can be demolished, or you have an army adjacent to a wall.
 // On trigger: Select untapped Expansion Characters/Activation Cards with a total of at least 3 build power. Then select a building you own with an army you own on the same tile, or select a wall that is adjacent to your army. Walls from other players are allowed. If a wall was selected and the selected Expansion Character/Activation Card has less than 4 power, select additional Expansion Characters/Activation Cards until 4 power is reached.
 // Payment: Tap the selected character/activation cards.
@@ -103,6 +112,9 @@ You may activate cards of the current phase on the phase board and cards of the 
 ## Reclaim | action card
 > Reclaim a [[treasure block]] or [[relic block]] on a tile building.
 // Phase: Expansion
+> Id: reclaim
+> Behavior: reclaim
+> Parameters: treasure-basic-resources=3, relic-gain=1
 // Condition: You have an army that can Reclaim.
 // On trigger: Select an untapped Expansion Character/Activation Card. Select a tile building you own with a relic block or treasure block on the tile.
 // Payment: Tap the selected character/activation card.
@@ -111,6 +123,9 @@ You may activate cards of the current phase on the phase board and cards of the 
 ## Revoke | action card
 > Spend 5 power to discard an enacted law.
 // Phase: Expansion
+> Id: revoke
+> Behavior: revoke
+> Parameters: power=5
 // Condition: There is an enacted law. You have 5 untapped Expansion power.
 // On trigger: Select an untapped Expansion Character/Activation Card. Select a law card. Select activation cards and character cards that add up to 5 power.
 // Payment: Tap the selected character/activation cards.
@@ -141,6 +156,9 @@ You may activate cards of the current phase on the phase board and cards of the 
 ## Recruit | action card
 > Increase the [[strength]] of an [[army]] on a [[Barracks]] or another building that can Recruit.
 // Phase: Control
+> Id: recruit
+> Behavior: recruit
+> Parameters: default-resource=food, resource-cost=2, strength-gain=1
 // Condition: You own an army with less strength than its maximum strength on a building you own that can Recruit.
 // On trigger: Select an untapped Control Character/Activation Card. Select an army with less strength than its maximum strength on a building you own that can Recruit.
 // Payment: Tap the selected character/activation card. Pay 2 food.
@@ -150,6 +168,9 @@ You may activate cards of the current phase on the phase board and cards of the 
 ## Reinforce | action card
 > Exchange [[strength]] between two adjacent [[army|armies]].
 // Phase: Control
+> Id: reinforce
+> Behavior: reinforce
+> Parameters: adjacent-distance=1
 // Condition: You own two adjacent armies and neither is at maximum strength.
 // On trigger: 0. Select an untapped Control Character/Activation Card. 1. Select an army you own. 2. Select an army adjacent to the selected army.
 // Payment: Tap the selected character/activation cards.
@@ -159,6 +180,9 @@ You may activate cards of the current phase on the phase board and cards of the 
 ## Harvest | action card
 > Put an [[army]] to work on [[farmland]], [[forest]], or [[mountain]]s, gaining a resource of that type. The army becomes [[overexhausted]]: it cannot [[Move]], [[Battle]], or [[Harvest]] this round and next.
 // Phase: Control
+> Id: harvest
+> Behavior: harvest
+> Parameters: resource-gain=1
 // Condition: You own an army on farmland, forest, or mountain.
 // On trigger: Select an untapped Control Character/Activation Card. Select an army you own on farmland, forest, or mountain.
 // Payment: Tap the selected character/activation cards.
@@ -168,6 +192,9 @@ You may activate cards of the current phase on the phase board and cards of the 
 ## Explore | action card
 > Explore a [[ruins]] with an [[army]] to find a [[warp]], [[treasure block]], or [[relic block]].
 // Phase: Control
+> Id: explore
+> Behavior: explore
+> Parameters: dice-faces=6, warp-mana=2, warp-max=2, treasure-max=4, relic-gain=1
 // Condition: You own an army on a ruins.
 // On trigger: Select an untapped Control Character/Activation Card. Select an army you own on a ruins.
 // Payment: Tap the selected character/activation cards.

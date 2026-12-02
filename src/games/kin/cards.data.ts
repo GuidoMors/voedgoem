@@ -7,6 +7,11 @@ export interface CardDef {
   id: string;
   kind: CardKind;
   name: string;
+  // Stable machine-readable behavior key or technology category.
+  category?: "Construction" | "Science" | "Combat" | "Active" | "Movement" | "Diplomacy" | "Steampower";
+  behavior?: string;
+  // Declarative numeric and enum parameters read from Markdown.
+  parameters?: Record<string, string | number | boolean>;
   // The short description or ruletext shown on the card.
   text: string;
   // Kin id for a faction effect or faction building, or null.
@@ -26,7 +31,7 @@ export interface CardDef {
   grants?: string[];
   archetype?: CardArchetype;
   power?: number;
-  stats?: { shape: string; icons: string[]; cost: string; buildPower: number | null; garrison: number | null; conditions: string; effects: string };
+  stats?: { shape: string; icons: string[]; cost: string; buildPower: number | null; garrison: number | null; conditions: string; effects: string; population: number | null; armyLimit: number | null; production: string | null };
   // Treaties and bans: the labelled rules.
   lines?: [string, string][];
 }
@@ -39,6 +44,7 @@ export const CARDS: readonly CardDef[] = [
     "text": "This event is special in that it automatically activates at the start of the [[event phase]].\nWhen activated it [[untap]]s all other cards, and all buildings produce their resources.",
     "kin": null,
     "start": true,
+    "behavior": "seasons-change",
     "notes": [
       "Untap all tapped cards, except the Seasons Change card itself. Every building produces its resource. This card taps.",
       "Extra rules: It automatically untaps at the start of the Event Phase."
@@ -51,6 +57,12 @@ export const CARDS: readonly CardDef[] = [
     "text": "All [[army|armies]] on [[unbuilt]] [[snow]] lose 1 [[strength]].",
     "kin": null,
     "start": true,
+    "behavior": "attrition",
+    "parameters": {
+      "strength-loss": 1,
+      "terrain": "snow",
+      "vault-extra-loss": 1
+    },
     "notes": [
       "When activated, all armies on unbuilt snow tiles lose 1 strength. This card taps.",
       "Extra Rules: Armies with the core faction effect Arctic, either because they are Wanderers or hold their Faction Treaty, are unaffected."
@@ -74,6 +86,7 @@ export const CARDS: readonly CardDef[] = [
     "text": "A [[ruins]] is placed on a random tile.",
     "kin": null,
     "start": false,
+    "behavior": "archeology",
     "notes": [
       "When activated, place a ruins block on a random unbuilt tile without an army on it that is not an ocean. This card taps."
     ]
@@ -85,6 +98,11 @@ export const CARDS: readonly CardDef[] = [
     "text": "A council is held between the players.\nEach player has votes equal to their [[population]] to vote on [[law card]]s.\nThe law with the most votes is enacted for this round.",
     "kin": null,
     "start": false,
+    "behavior": "council",
+    "parameters": {
+      "laws-drawn": 3,
+      "grand-works-votes": 3
+    },
     "notes": [
       "When activated, first discard laws enacted in previous rounds into the law deck discard pile. Then draw three random law cards from the law deck. In natural order, each player votes for one of the three laws. That law receives votes equal to the player's population. The law with the most votes is active for that round. In case of a tie, no law is enacted. Discard all laws that are not enacted into the law deck discard pile. This card taps.",
       "Extra Rules: If the Council Science is in a player's court, only that player may vote. If it is public, all players may vote."
@@ -110,6 +128,11 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "discovery",
     "start": true,
+    "behavior": "move",
+    "parameters": {
+      "treasure-blocks-per-step": 1,
+      "relic-blocks-per-step": 1
+    },
     "notes": [
       "Phase: Discovery",
       "Condition: You have armies.",
@@ -127,6 +150,7 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "discovery",
     "start": true,
+    "behavior": "research",
     "notes": [
       "Phase: Discovery",
       "Condition: There is a technology you could research.",
@@ -143,6 +167,7 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "discovery",
     "start": true,
+    "behavior": "publicize",
     "notes": [
       "Phase: Discovery",
       "Condition: There is a technology you could publicize.",
@@ -159,6 +184,7 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "discovery",
     "start": true,
+    "behavior": "barter",
     "notes": [
       "Phase: Discovery",
       "Condition: None.",
@@ -176,6 +202,7 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "discovery",
     "start": true,
+    "behavior": "dissolve",
     "notes": [
       "Phase: Discovery",
       "Condition: There is a treaty you could dissolve.",
@@ -193,6 +220,7 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "expansion",
     "start": true,
+    "behavior": "build",
     "notes": [
       "Phase: Expansion",
       "Condition: None.",
@@ -210,6 +238,10 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "expansion",
     "start": true,
+    "behavior": "deploy",
+    "parameters": {
+      "strength": 1
+    },
     "notes": [
       "Phase: Expansion",
       "Condition: You have a building on which you can Deploy. You have fewer armies than your army limit.",
@@ -226,6 +258,11 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "expansion",
     "start": true,
+    "behavior": "demolish",
+    "parameters": {
+      "building-power": 3,
+      "wall-power": 4
+    },
     "notes": [
       "Phase: Expansion",
       "Condition: You have a building that can be demolished, or you have an army adjacent to a wall.",
@@ -242,6 +279,11 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "expansion",
     "start": false,
+    "behavior": "reclaim",
+    "parameters": {
+      "treasure-basic-resources": 3,
+      "relic-gain": 1
+    },
     "notes": [
       "Phase: Expansion",
       "Condition: You have an army that can Reclaim.",
@@ -258,6 +300,10 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "expansion",
     "start": false,
+    "behavior": "revoke",
+    "parameters": {
+      "power": 5
+    },
     "notes": [
       "Phase: Expansion",
       "Condition: There is an enacted law. You have 5 untapped Expansion power.",
@@ -274,6 +320,7 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "control",
     "start": true,
+    "behavior": "battle",
     "notes": [
       "Phase: Control",
       "Condition: You own an army that is adjacent to a tile building, center building, or army owned by another player.",
@@ -304,6 +351,12 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "control",
     "start": true,
+    "behavior": "recruit",
+    "parameters": {
+      "default-resource": "food",
+      "resource-cost": 2,
+      "strength-gain": 1
+    },
     "notes": [
       "Phase: Control",
       "Condition: You own an army with less strength than its maximum strength on a building you own that can Recruit.",
@@ -321,6 +374,10 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "control",
     "start": true,
+    "behavior": "reinforce",
+    "parameters": {
+      "adjacent-distance": 1
+    },
     "notes": [
       "Phase: Control",
       "Condition: You own two adjacent armies and neither is at maximum strength.",
@@ -338,6 +395,10 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "control",
     "start": true,
+    "behavior": "harvest",
+    "parameters": {
+      "resource-gain": 1
+    },
     "notes": [
       "Phase: Control",
       "Condition: You own an army on farmland, forest, or mountain.",
@@ -355,6 +416,14 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "control",
     "start": false,
+    "behavior": "explore",
+    "parameters": {
+      "dice-faces": 6,
+      "warp-mana": 2,
+      "warp-max": 2,
+      "treasure-max": 4,
+      "relic-gain": 1
+    },
     "notes": [
       "Phase: Control",
       "Condition: You own an army on a ruins.",
@@ -374,6 +443,7 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "phase": "control",
     "start": false,
+    "behavior": "embark",
     "notes": [
       "Phase: Control",
       "Condition: You own an army on a harbor with an adjacent ocean tile.",
@@ -397,7 +467,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 3,
       "garrison": 2,
       "conditions": "On [[plains]] or [[snow]], with at least a distance of 3 tiles from any other [[tile building]].",
-      "effects": "Worth 1 [[population]]"
+      "effects": "Worth 1 [[population]]",
+      "population": 1,
+      "armyLimit": 0,
+      "production": null
     },
     "start": true
   },
@@ -416,7 +489,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 4,
       "garrison": 4,
       "conditions": "Upgrade from a [[village]]",
-      "effects": "Worth 2 [[population]]"
+      "effects": "Worth 2 [[population]]",
+      "population": 2,
+      "armyLimit": 0,
+      "production": null
     },
     "start": true,
     "notes": [
@@ -440,7 +516,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 1,
       "garrison": 0,
       "conditions": "Inside a [[tile building]]. An adjacent tile must be [[farmland]], [[forest]], or [[mountain]].",
-      "effects": "Produces 1 [[basic resource]] of the tile its adjacent to."
+      "effects": "Produces 1 [[basic resource]] of the tile its adjacent to.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": true,
     "notes": [
@@ -465,7 +544,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 2,
       "garrison": 0,
       "conditions": "-",
-      "effects": "Adds 2 [[garrison]] to the [[tile building]] and increases your [[army limit]] by 1. [[army|Armies]] can [[Deploy]] and [[Recruit]] here."
+      "effects": "Adds 2 [[garrison]] to the [[tile building]] and increases your [[army limit]] by 1. [[army|Armies]] can [[Deploy]] and [[Recruit]] here.",
+      "population": 0,
+      "armyLimit": 1,
+      "production": null
     },
     "start": true
   },
@@ -482,7 +564,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 1,
       "garrison": 0,
       "conditions": "Must not cross into [[ocean]].",
-      "effects": "Movement across costs ½ speed."
+      "effects": "Movement across costs ½ speed.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": true,
     "notes": [
@@ -504,7 +589,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 3,
       "garrison": 0,
       "conditions": "Limit of 1 per [[tile building]].",
-      "effects": "Produces 1 [[gear]]."
+      "effects": "Produces 1 [[gear]].",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": true
   },
@@ -523,7 +611,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 2,
       "garrison": 0,
       "conditions": "An adjacent edge must be a [[river]]. Limit 1 per [[tile building]].",
-      "effects": "Produces 1 [[gold]]."
+      "effects": "Produces 1 [[gold]].",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -542,7 +633,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 1,
       "garrison": 0,
       "conditions": "None.",
-      "effects": "Lowers build power required to [[Build]] or [[Demolish]] buildings on this tile by 1, to a minimum of 0."
+      "effects": "Lowers build power required to [[Build]] or [[Demolish]] buildings on this tile by 1, to a minimum of 0.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -561,7 +655,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 3,
       "garrison": 0,
       "conditions": "Adjacent to [[ocean]] or a [[river]]. Limit 1 per [[tile building]].",
-      "effects": "Is used to [[Embark]] and to connect players for the [[Trade Treaty]]. A Harbor connects through a continuous route of rivers and ocean tiles to another player's tile building; the destination does not need a Harbor."
+      "effects": "Is used to [[Embark]] and to connect players for the [[Trade Treaty]]. A Harbor connects through a continuous route of rivers and ocean tiles to another player's tile building; the destination does not need a Harbor.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -580,7 +677,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 3,
       "garrison": 0,
       "conditions": "One per [[city]]. Must be built in a [[city]].",
-      "effects": "Produces 1 [[mana]]."
+      "effects": "Produces 1 [[mana]].",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -597,7 +697,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 1,
       "garrison": 0,
       "conditions": "Can not be build adjacent to an [[ocean]].",
-      "effects": "Prevents you from [[Move|Moving]] or [[Battle|Battling]] across it, except if you own it and there is a [[Road]] across it."
+      "effects": "Prevents you from [[Move|Moving]] or [[Battle|Battling]] across it, except if you own it and there is a [[Road]] across it.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -616,7 +719,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 3,
       "garrison": 6,
       "conditions": "Can not be build on an [[ocean]]",
-      "effects": "-"
+      "effects": "-",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -635,7 +741,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 4,
       "garrison": 0,
       "conditions": "Inside a [[city]]. Limit 1 per game.",
-      "effects": "When built, gain up to 3 [[Faction Treaty|Faction Treaties]] of [[Kin]] not in the game that you do not already hold."
+      "effects": "When built, gain up to 3 [[Faction Treaty|Faction Treaties]] of [[Kin]] not in the game that you do not already hold.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -716,7 +825,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 3,
       "garrison": 5,
       "conditions": "Cannot be built within 3 tiles of another Daimyo Castle.",
-      "effects": "+1 [[army limit]]. +1 [[population]]. You may Deploy and Recruit on this building."
+      "effects": "+1 [[army limit]]. +1 [[population]]. You may Deploy and Recruit on this building.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -805,7 +917,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 2,
       "garrison": 2,
       "conditions": "Must be built on snow. Costs 1 [[army limit]] to build.",
-      "effects": "Armies can be deployed on it as if it were a barracks. An army on a Vault tile can Reclaim relics, even without a tile building. Enemy armies take 1 extra damage from the Attrition event."
+      "effects": "Armies can be deployed on it as if it were a barracks. An army on a Vault tile can Reclaim relics, even without a tile building. Enemy armies take 1 extra damage from the Attrition event.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -889,7 +1004,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 6,
       "garrison": 0,
       "conditions": "Limit 1 per game.",
-      "effects": "Produces 4 mana."
+      "effects": "Produces 4 mana.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -983,7 +1101,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 1,
       "garrison": 1,
       "conditions": "Must be built on [[desert]].",
-      "effects": "You may [[Recruit]] and [[Deploy]] on it as if it was a [[Barracks]]."
+      "effects": "You may [[Recruit]] and [[Deploy]] on it as if it was a [[Barracks]].",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -1055,7 +1176,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": null,
       "garrison": 5,
       "conditions": "-",
-      "effects": "You can Recruit and Deploy on The Ark as if it was a barracks. The Ark cannot be Build. Once destroyed, it is gone. See [[The Eternal Ark]] for special rules on The Ark."
+      "effects": "You can Recruit and Deploy on The Ark as if it was a barracks. The Ark cannot be Build. Once destroyed, it is gone. See [[The Eternal Ark]] for special rules on The Ark.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -1146,7 +1270,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 2,
       "garrison": 0,
       "conditions": "Must be next to a river, inside a tile building. Limit of 1 inside of a tile building.",
-      "effects": "When built, draw a random [[tactics card]]."
+      "effects": "When built, draw a random [[tactics card]].",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -1224,7 +1351,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 3,
       "garrison": 0,
       "conditions": "Inside a city. Limit 1 per city.",
-      "effects": "When built, convert all your [[tradegoods]] into a basic resource of your choice. Cannot be demolished by the Demolish action."
+      "effects": "When built, convert all your [[tradegoods]] into a basic resource of your choice. Cannot be demolished by the Demolish action.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -1308,7 +1438,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": null,
       "garrison": 6,
       "conditions": "Must be placed on a forest. Starting building only.",
-      "effects": "Produces 1 mana. Any number of Mage Colleges and one University can be built inside it, but no other buildings. Its ownership cannot be transferred by any means, including combat."
+      "effects": "Produces 1 mana. Any number of Mage Colleges and one University can be built inside it, but no other buildings. Its ownership cannot be transferred by any means, including combat.",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -1382,7 +1515,10 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 4,
       "garrison": 6,
       "conditions": "Must be built on an ocean tile.",
-      "effects": "Worth 4 population. Produces 4 gold. +1 [[army limit]]."
+      "effects": "Worth 4 population. Produces 4 gold. +1 [[army limit]].",
+      "population": null,
+      "armyLimit": null,
+      "production": null
     },
     "start": false
   },
@@ -1466,9 +1602,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "market-construction",
     "kind": "technology",
     "name": "Market Construction",
-    "text": "Learn how to build the [[Market]].",
+    "text": "",
     "kin": null,
     "gearCost": 2,
+    "category": "Construction",
     "grants": [
       "market"
     ],
@@ -1480,9 +1617,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "harbor-construction",
     "kind": "technology",
     "name": "Harbor Construction",
-    "text": "Learn how to build the [[Harbor]].",
+    "text": "",
     "kin": null,
     "gearCost": 2,
+    "category": "Construction",
     "grants": [
       "harbor"
     ],
@@ -1494,9 +1632,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "wall-construction",
     "kind": "technology",
     "name": "Wall Construction",
-    "text": "Learn how to build the [[Wall]].",
+    "text": "",
     "kin": null,
     "gearCost": 1,
+    "category": "Construction",
     "grants": [
       "wall"
     ],
@@ -1508,9 +1647,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "fort-construction",
     "kind": "technology",
     "name": "Fort Construction",
-    "text": "Learn how to build the [[Fort]].",
+    "text": "",
     "kin": null,
     "gearCost": 2,
+    "category": "Construction",
     "grants": [
       "fort"
     ],
@@ -1522,9 +1662,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "smith-construction",
     "kind": "technology",
     "name": "Smith Construction",
-    "text": "Learn how to build the [[Smith]].",
+    "text": "",
     "kin": null,
     "gearCost": 2,
+    "category": "Construction",
     "grants": [
       "smith"
     ],
@@ -1536,9 +1677,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "mage-college-construction",
     "kind": "technology",
     "name": "Mage College Construction",
-    "text": "Learn how to build the [[Mage College]].",
+    "text": "",
     "kin": null,
     "gearCost": 2,
+    "category": "Construction",
     "grants": [
       "mage-college"
     ],
@@ -1550,9 +1692,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "archeology-science",
     "kind": "technology",
     "name": "Archeology Science",
-    "text": "Unlock the [[Archeology]] event, and the actions [[Reclaim]] and [[Explore]] to interact with [[ruins]].",
+    "text": "",
     "kin": null,
     "gearCost": 3,
+    "category": "Science",
     "grants": [
       "archeology",
       "reclaim",
@@ -1566,9 +1709,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "tactician-science",
     "kind": "technology",
     "name": "Tactician Science",
-    "text": "Unlock the [[Tactician]] event, in which you may bid for [[tactics card]]s.",
+    "text": "Shuffle the tactics cards into the Tactics Deck.",
     "kin": null,
     "gearCost": 3,
+    "category": "Science",
     "grants": [
       "tactician"
     ],
@@ -1581,9 +1725,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "subterfuge-science",
     "kind": "technology",
     "name": "Subterfuge Science",
-    "text": "Unlock the [[Tactician]] event, in which you may bid for [[subterfuge card]]s.",
+    "text": "Shuffle the secret tactics cards into the Tactics Deck.",
     "kin": null,
     "gearCost": 3,
+    "category": "Science",
     "grants": [
       "tactician"
     ],
@@ -1596,9 +1741,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "council-science",
     "kind": "technology",
     "name": "Council Science",
-    "text": "Unlocks the [[Council]], in wich you may vote for laws.",
+    "text": "",
     "kin": null,
     "gearCost": 3,
+    "category": "Science",
     "grants": [
       "council",
       "revoke"
@@ -1611,9 +1757,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "aggresive-combat",
     "kind": "technology",
     "name": "Aggresive Combat",
-    "text": "Learn to use aggressive [[combat dice]] in [[Battle]].",
+    "text": "Unlock the aggressive combat dice for use in Battle.",
     "kin": null,
     "gearCost": 2,
+    "category": "Combat",
     "grants": [],
     "notes": [
       "Effect: Unlock the aggressive combat dice for use in Battle."
@@ -1623,9 +1770,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "defensive-combat",
     "kind": "technology",
     "name": "Defensive Combat",
-    "text": "Learn to use defensive [[combat dice]] in [[Battle]].",
+    "text": "Unlock the defensive combat dice for use in Battle.",
     "kin": null,
     "gearCost": 2,
+    "category": "Combat",
     "grants": [],
     "notes": [
       "Effect: Unlock the defensive combat dice for use in Battle."
@@ -1635,9 +1783,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "ambush-combat",
     "kind": "technology",
     "name": "Ambush Combat",
-    "text": "Learn to use ambush [[combat dice]] in [[Battle]].",
+    "text": "Unlock the ambush combat dice for use in Battle.",
     "kin": null,
     "gearCost": 2,
+    "category": "Combat",
     "grants": [],
     "notes": [
       "Effect: Unlock the ambush combat dice for use in Battle."
@@ -1647,9 +1796,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "greater-army-strength",
     "kind": "technology",
     "name": "Greater Army Strength",
-    "text": "Increase the maximum [[strength]] of your [[armies]] to 8.",
+    "text": "Maximum army strength becomes 8.",
     "kin": null,
     "gearCost": 3,
+    "category": "Combat",
     "grants": [],
     "notes": [
       "Effect: Maximum army strength becomes 8."
@@ -1659,9 +1809,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "active-discovery",
     "kind": "technology",
     "name": "Active Discovery",
-    "text": "Gain a [[Discovery]] [[activation card]] of [[power]] 1.",
+    "text": "When this technology is publicized, everyone else claims a Discovery activation card of power 1.",
     "kin": null,
     "gearCost": 3,
+    "category": "Active",
     "grants": [
       "activation-discovery"
     ],
@@ -1674,9 +1825,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "active-expansion",
     "kind": "technology",
     "name": "Active Expansion",
-    "text": "Gain an [[Expansion]] [[activation card]] of [[power]] 1.",
+    "text": "When this technology is publicized, everyone else claims an Expansion activation card of power 1.",
     "kin": null,
     "gearCost": 3,
+    "category": "Active",
     "grants": [
       "activation-expansion"
     ],
@@ -1689,9 +1841,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "active-control",
     "kind": "technology",
     "name": "Active Control",
-    "text": "Gain a [[Control]] [[activation card]] of [[power]] 1.",
+    "text": "When this technology is publicized, everyone else claims a Control activation card of power 1.",
     "kin": null,
     "gearCost": 3,
+    "category": "Active",
     "grants": [
       "activation-control"
     ],
@@ -1704,9 +1857,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "desert-movement",
     "kind": "technology",
     "name": "Desert Movement",
-    "text": "Learn to move through the [[desert]] without additional speed cost.",
+    "text": "The tile speed cost for the desert tile becomes 1.",
     "kin": null,
     "gearCost": 1,
+    "category": "Movement",
     "grants": [],
     "notes": [
       "Effect: The tile speed cost for the desert tile becomes 1."
@@ -1716,9 +1870,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "mountain-movement",
     "kind": "technology",
     "name": "Mountain Movement",
-    "text": "Learn to move through the [[mountain]]s without additional speed cost.",
+    "text": "The tile speed cost for the mountain tile becomes 1.",
     "kin": null,
     "gearCost": 1,
+    "category": "Movement",
     "grants": [],
     "notes": [
       "Effect: The tile speed cost for the mountain tile becomes 1."
@@ -1728,9 +1883,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "river-movement",
     "kind": "technology",
     "name": "River Movement",
-    "text": "Learn to cross [[river]]s without additional speed cost.",
+    "text": "The +1 tile speed cost modifier of the river is not added during Move.",
     "kin": null,
     "gearCost": 1,
+    "category": "Movement",
     "grants": [],
     "notes": [
       "Effect: The +1 tile speed cost modifier of the river is not added during Move."
@@ -1740,9 +1896,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "trade-diplomacy",
     "kind": "technology",
     "name": "Trade Diplomacy",
-    "text": "Learn to barter the [[Trade Treaty]].",
+    "text": "You may barter the Trade Treaty. The Trade Treaty becomes available in the Barter menu for this player.",
     "kin": null,
     "gearCost": 1,
+    "category": "Diplomacy",
     "grants": [],
     "notes": [
       "Effect: You may barter the Trade Treaty.",
@@ -1753,9 +1910,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "access-diplomacy",
     "kind": "technology",
     "name": "Access Diplomacy",
-    "text": "Learn to barter the [[Access Treaty]].",
+    "text": "The Access Treaty becomes available in the Barter menu for this player.",
     "kin": null,
     "gearCost": 1,
+    "category": "Diplomacy",
     "grants": [],
     "notes": [
       "Effect: The Access Treaty becomes available in the Barter menu for this player."
@@ -1765,9 +1923,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "peace-diplomacy",
     "kind": "technology",
     "name": "Peace Diplomacy",
-    "text": "Learn to barter the [[Peace Treaty]].",
+    "text": "The Peace Treaty becomes available in the Barter menu for this player.",
     "kin": null,
     "gearCost": 1,
+    "category": "Diplomacy",
     "grants": [],
     "notes": [
       "Effect: The Peace Treaty becomes available in the Barter menu for this player."
@@ -1777,9 +1936,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "faction-diplomacy",
     "kind": "technology",
     "name": "Faction Diplomacy",
-    "text": "Learn to barter the [[Faction Treaty]].",
+    "text": "The Faction Treaty becomes available in the Barter menu for this player.",
     "kin": null,
     "gearCost": 1,
+    "category": "Diplomacy",
     "grants": [],
     "notes": [
       "Effect: The Faction Treaty becomes available in the Barter menu for this player."
@@ -1789,9 +1949,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "promise-diplomacy",
     "kind": "technology",
     "name": "Promise Diplomacy",
-    "text": "Learn to barter the [[Promise Treaty]].",
+    "text": "The Promise Treaty becomes available in the Barter menu for this player.",
     "kin": null,
     "gearCost": 1,
+    "category": "Diplomacy",
     "grants": [],
     "notes": [
       "Effect: The Promise Treaty becomes available in the Barter menu for this player."
@@ -1801,9 +1962,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "vassal-diplomacy",
     "kind": "technology",
     "name": "Vassal Diplomacy",
-    "text": "Learn to barter the [[Vassal Treaty]].",
+    "text": "The Vassal Treaty becomes available in the Barter menu for this player.",
     "kin": null,
     "gearCost": 1,
+    "category": "Diplomacy",
     "grants": [],
     "notes": [
       "Effect: The Vassal Treaty becomes available in the Barter menu for this player."
@@ -1813,9 +1975,10 @@ export const CARDS: readonly CardDef[] = [
     "id": "steampower",
     "kind": "technology",
     "name": "Steampower",
-    "text": "Gain a [[universal]] [[activation card]] of [[power]] 3. Can only be [[Research]]ed if you have researched all other technologies. This card cannot be [[Publicize]]d.",
+    "text": "",
     "kin": null,
     "gearCost": 12,
+    "category": "Steampower",
     "grants": [
       "activation-universal"
     ]
@@ -1885,6 +2048,9 @@ export const CARDS: readonly CardDef[] = [
     "name": "Peace Treaty",
     "text": "Promise to not attack another player for a certain amount of rounds.",
     "kin": null,
+    "parameters": {
+      "max-duration": 10
+    },
     "notes": [
       "Before barter offer: The giver assigns this treaty a duration in rounds, up to a maximum of 10 rounds. Each Seasons Change it lowers by 1. When the duration reaches 0, the Peace Treaty is dissolved.",
       "Breaking: When the receiver or giver attacks the other, they break this treaty.",
@@ -2102,7 +2268,7 @@ export const CARDS: readonly CardDef[] = [
   }
 ];
 
-export const COMMONWEALTH_LAWS: readonly { id: string; name: string; text: string; forbids: string[]; rewards: string[] }[] = [
+export const COMMONWEALTH_LAWS: readonly { id: string; name: string; text: string; forbids: string[]; rewards: string[]; rewardAmount: number; rewardResource: string }[] = [
   {
     "id": "freedom-of-movement",
     "name": "Freedom of Movement",
@@ -2110,7 +2276,9 @@ export const COMMONWEALTH_LAWS: readonly { id: string; name: string; text: strin
     "forbids": [],
     "rewards": [
       "move"
-    ]
+    ],
+    "rewardAmount": 1,
+    "rewardResource": "gold"
   },
   {
     "id": "freedom-of-research",
@@ -2119,7 +2287,9 @@ export const COMMONWEALTH_LAWS: readonly { id: string; name: string; text: strin
     "forbids": [],
     "rewards": [
       "research"
-    ]
+    ],
+    "rewardAmount": 1,
+    "rewardResource": "gold"
   },
   {
     "id": "freedom-of-publication",
@@ -2128,7 +2298,9 @@ export const COMMONWEALTH_LAWS: readonly { id: string; name: string; text: strin
     "forbids": [],
     "rewards": [
       "publicize"
-    ]
+    ],
+    "rewardAmount": 1,
+    "rewardResource": "gold"
   },
   {
     "id": "freedom-of-tyranny",
@@ -2137,7 +2309,9 @@ export const COMMONWEALTH_LAWS: readonly { id: string; name: string; text: strin
     "forbids": [],
     "rewards": [
       "dissolve"
-    ]
+    ],
+    "rewardAmount": 1,
+    "rewardResource": "gold"
   },
   {
     "id": "freedom-of-construction",
@@ -2146,7 +2320,9 @@ export const COMMONWEALTH_LAWS: readonly { id: string; name: string; text: strin
     "forbids": [],
     "rewards": [
       "build"
-    ]
+    ],
+    "rewardAmount": 1,
+    "rewardResource": "gold"
   },
   {
     "id": "freedom-of-reclamation",
@@ -2155,7 +2331,9 @@ export const COMMONWEALTH_LAWS: readonly { id: string; name: string; text: strin
     "forbids": [],
     "rewards": [
       "reclaim"
-    ]
+    ],
+    "rewardAmount": 1,
+    "rewardResource": "gold"
   },
   {
     "id": "freedom-of-ownership",
@@ -2164,7 +2342,9 @@ export const COMMONWEALTH_LAWS: readonly { id: string; name: string; text: strin
     "forbids": [],
     "rewards": [
       "harvest"
-    ]
+    ],
+    "rewardAmount": 1,
+    "rewardResource": "gold"
   },
   {
     "id": "freedom-of-waters",
@@ -2173,9 +2353,204 @@ export const COMMONWEALTH_LAWS: readonly { id: string; name: string; text: strin
     "forbids": [],
     "rewards": [
       "embark"
-    ]
+    ],
+    "rewardAmount": 1,
+    "rewardResource": "gold"
   }
 ];
+
+export const BASE_LAWS: readonly { id: string; name: string; text: string; forbids: string[]; technology: string | null }[] = [
+  {
+    "id": "general-blockade",
+    "name": "General Blockade",
+    "text": "You may not [[Move]].",
+    "forbids": [
+      "move"
+    ],
+    "technology": null
+  },
+  {
+    "id": "block-inquiry",
+    "name": "Block Inquiry",
+    "text": "You may not [[Research]].",
+    "forbids": [
+      "research"
+    ],
+    "technology": null
+  },
+  {
+    "id": "enforce-copyright",
+    "name": "Enforce Copyright",
+    "text": "You may not [[Publicize]].",
+    "forbids": [
+      "publicize"
+    ],
+    "technology": null
+  },
+  {
+    "id": "blockade-trade",
+    "name": "Blockade Trade",
+    "text": "You may not [[Barter]].",
+    "forbids": [
+      "barter"
+    ],
+    "technology": null
+  },
+  {
+    "id": "enforce-treaties",
+    "name": "Enforce Treaties",
+    "text": "You may not [[Dissolve]].",
+    "forbids": [
+      "dissolve"
+    ],
+    "technology": null
+  },
+  {
+    "id": "zone-districts",
+    "name": "Zone Districts",
+    "text": "You may not [[Build]].",
+    "forbids": [
+      "build"
+    ],
+    "technology": null
+  },
+  {
+    "id": "disarmements",
+    "name": "Disarmements",
+    "text": "You may not [[Deploy]] or [[Recruit]].",
+    "forbids": [
+      "deploy",
+      "recruit"
+    ],
+    "technology": null
+  },
+  {
+    "id": "cultural-sites",
+    "name": "Cultural Sites",
+    "text": "You may not [[Demolish]].",
+    "forbids": [
+      "demolish"
+    ],
+    "technology": null
+  },
+  {
+    "id": "cargo-enforcement",
+    "name": "Cargo Enforcement",
+    "text": "You may not [[Reclaim]].",
+    "forbids": [
+      "reclaim"
+    ],
+    "technology": "archeology-science"
+  },
+  {
+    "id": "protect-ancestry",
+    "name": "Protect Ancestry",
+    "text": "You may not [[Explore]].",
+    "forbids": [
+      "explore"
+    ],
+    "technology": "archeology-science"
+  },
+  {
+    "id": "peace-resolution",
+    "name": "Peace Resolution",
+    "text": "You may not [[Battle]].",
+    "forbids": [
+      "battle"
+    ],
+    "technology": null
+  },
+  {
+    "id": "quarantine",
+    "name": "Quarantine",
+    "text": "You may not [[Reinforce]].",
+    "forbids": [
+      "reinforce"
+    ],
+    "technology": null
+  },
+  {
+    "id": "stockpiles",
+    "name": "Stockpiles",
+    "text": "You may not [[Harvest]].",
+    "forbids": [
+      "harvest"
+    ],
+    "technology": null
+  },
+  {
+    "id": "naval-blockade",
+    "name": "Naval Blockade",
+    "text": "You may not [[Embark]].",
+    "forbids": [
+      "embark"
+    ],
+    "technology": "harbor-construction"
+  }
+];
+
+export const KIN_RULES = {
+  "setup": {
+    "rows": 14,
+    "columns": 20,
+    "rivers": 6,
+    "land-per-terrain": 12,
+    "last-terrain-per-type": 4
+  },
+  "newDawn": {
+    "areas-needed": 4
+  },
+  "combat": {
+    "faces": {
+      "strategic": [
+        "none",
+        "1-hit",
+        "1-block",
+        "1-block-1-hit",
+        "2-block",
+        "2-hit"
+      ],
+      "aggressive": [
+        "2-self",
+        "2-self-1-hit",
+        "1-self-2-hit",
+        "1-self-2-hit",
+        "2-hit",
+        "3-hit"
+      ],
+      "ambush": [
+        "2-self-1-hit",
+        "1-self-1-hit",
+        "1-block-1-hit",
+        "2-hit",
+        "1-self",
+        "1-ambush"
+      ],
+      "defensive": [
+        "1-hit",
+        "1-block",
+        "1-block",
+        "1-block-1-hit",
+        "2-block",
+        "3-block"
+      ]
+    },
+    "unlock": {
+      "aggressive": "aggresive-combat",
+      "ambush": "ambush-combat",
+      "defensive": "defensive-combat"
+    }
+  },
+  "commonwealth": {
+    "start-step": 1,
+    "start-value": 1,
+    "steps": 10,
+    "maximum-value": 20
+  },
+  "exploration": {
+    "additional-ruins": 9
+  }
+};
 
 // Kin id -> technologies claimed in the starting setup.
 export const START_TECHS: Record<string, string[]> = {

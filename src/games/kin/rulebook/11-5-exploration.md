@@ -2,6 +2,8 @@
 
 Color: dark light blue
 
+> Parameters: additional-ruins=9
+
 ## Rules:
 At the start of this chapter, [[Archeology Science]] becomes public permanently.
 

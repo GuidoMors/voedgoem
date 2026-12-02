@@ -20,6 +20,7 @@ If you break a treaty, that is likely to cause you to gain a Ban card for that t
 
 ## Peace Treaty
 > Promise to not attack another player for a certain amount of rounds.
+> Parameters: max-duration=10
 // Before barter offer: The giver assigns this treaty a duration in rounds, up to a maximum of 10 rounds. Each Seasons Change it lowers by 1. When the duration reaches 0, the Peace Treaty is dissolved.
 // Breaking: When the receiver or giver attacks the other, they break this treaty.
 // Penalty for breaking: Dissolve all Peace Treaties the breaker holds, and all Peace Treaties the breaker has given out. Then the breaker gains a Peace Ban card.

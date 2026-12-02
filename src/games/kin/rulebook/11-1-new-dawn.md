@@ -2,6 +2,9 @@
 
 Color: White
 
+> Victory areas: 6
+> Areas needed: 4
+
 ## Rules
 This is the starting chapter. As such it has no special addition rules or cards.
 
