@@ -110,3 +110,10 @@ explicitly asks. At the close-session signal:
 2. Push both feature branches.
 3. Merge both to `main` only after required validation.
 4. Push `main` and document the final commit/status.
+
+## 2026-12-02 Finalization
+
+- Admin kick controls and Blokus statistics changes were validated and merged
+  into `main`.
+- Feature and `main` branches were pushed to the frontend and server remotes.
+- No remote migration or deployment was performed.
