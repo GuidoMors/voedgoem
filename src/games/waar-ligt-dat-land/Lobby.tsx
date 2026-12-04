@@ -38,15 +38,13 @@ const TEXT = {
     zoomControls: "Bediening wereldbol", zoomIn: "Inzoomen", zoomOut: "Uitzoomen",
     resetGlobe: "Wereldbol herstellen", rotateHint: "Sleep om de bol te draaien · Knijp of spreid twee vingers om te zoomen op die plek · Scroll of gebruik +/−",
     far: "Ver", close: "Dichtbij", guessInstructions: "Klik op een land op de wereldbol of zoek het hierboven.",
-    globeSearch: "Zoeken naar landen", true: "Waar", false: "Niet waar",
+    globeSearch: "Zoeken naar landen",
     sayAnswer: "Zeg je antwoord hardop; de beoordelaar ziet het antwoord al en kan je daarna beoordelen.",
     waitingForJudge: "Zeg je antwoord hardop. De beoordelaar kan het antwoord nakijken.",
     selectedTrue: "De speler koos: waar.", selectedFalse: "De speler koos: niet waar.",
     approveAnswer: "Goedkeuren", rejectAnswer: "Afkeuren", waitingForReviewer: "Wachten op de beoordeling van {name}.",
+    reviewingNow: "Let op! Je beoordeelt nu: {name}.",
     noReviewer: "Er is geen andere speler; jij beoordeelt je eigen antwoord.",
-    legacyAnswerPrompt: "Deze oude waar/niet waar-vraag is al beantwoord en wordt automatisch nagekeken.",
-    resolveLegacyAnswer: "Toon de uitslag",
-    missingLegacyResponse: "De opgeslagen keuze ontbreekt. Start een nieuw spel om verder te spelen.",
     readyNextTurn: "Klaar voor de volgende beurt?", waitingForActive: "Wachten tot de speler aan de beurt verdergaat.",
     nextTurn: "Volgende beurt", gameOver: "Spel afgelopen", points: "punten", returnToLobby: "Terug naar de lobby",
     yourScore: "Jouw score", countriesFound: "Gevonden landen", language: "Taal", explanation: "Uitleg",
@@ -66,15 +64,13 @@ const TEXT = {
     zoomControls: "Globe controls", zoomIn: "Zoom in", zoomOut: "Zoom out",
     resetGlobe: "Reset globe view", rotateHint: "Drag to rotate · Pinch with two fingers to zoom around that spot · Scroll or use +/−",
     far: "Far", close: "Close", guessInstructions: "Click a country on the globe or search its name above.",
-    globeSearch: "Search countries", true: "True", false: "False",
+    globeSearch: "Search countries",
     sayAnswer: "Say your answer out loud; the reviewer can already see the answer and judge it afterwards.",
     waitingForJudge: "Say your answer out loud. The reviewer can judge it now.",
     selectedTrue: "The active player selected: true.", selectedFalse: "The active player selected: false.",
     approveAnswer: "Approve", rejectAnswer: "Reject", waitingForReviewer: "Waiting for {name} to review the answer.",
+    reviewingNow: "Attention! You are judging: {name}.",
     noReviewer: "There is no other player, so you review your own answer.",
-    legacyAnswerPrompt: "This older true/false question has already been answered and will be checked automatically.",
-    resolveLegacyAnswer: "Show result",
-    missingLegacyResponse: "The saved choice is missing. Start a new game to continue.",
     readyNextTurn: "Ready for the next turn?", waitingForActive: "Waiting for the active player to continue.",
     nextTurn: "Next turn", gameOver: "Game over", points: "points", returnToLobby: "Return to lobby",
     yourScore: "Your score", countriesFound: "Countries found", language: "Language", explanation: "Explanation",
@@ -625,7 +621,6 @@ export function WaarLandLobby(props: GameLobbyProps<WaarLandSnapshot>) {
       snapshot.phase === "playing"
       && snapshot.step === "trivia"
       && snapshot.trivia
-      && !snapshot.trivia.trueFalse
       && snapshot.activePlayerId === userId
     ) {
       send({ type: "revealAnswer" });
@@ -709,12 +704,7 @@ export function WaarLandLobby(props: GameLobbyProps<WaarLandSnapshot>) {
                 <div className="wld-question">
                   <strong>{language === "en" ? CATEGORY_NAMES_EN[snapshot.trivia.category] ?? snapshot.trivia.category : snapshot.trivia.category}</strong>
                   <p>{language === "en" ? snapshot.trivia.questionEn ?? snapshot.trivia.question : snapshot.trivia.question}</p>
-                  {snapshot.trivia.trueFalse ? (
-                    <div className="row">
-                      <button type="button" disabled={!active} onClick={() => send({ type: "answer", correct: true })}>{text.true}</button>
-                      <button type="button" disabled={!active} onClick={() => send({ type: "answer", correct: false })}>{text.false}</button>
-                    </div>
-                  ) : active && <p className="muted small">{text.sayAnswer}</p>}
+                  {active && <p className="muted small">{text.sayAnswer}</p>}
                 </div>
               )}
               {snapshot.step === "answer" && snapshot.trivia && (
@@ -730,29 +720,23 @@ export function WaarLandLobby(props: GameLobbyProps<WaarLandSnapshot>) {
                       {language === "en" ? snapshot.trivia.explanationEn ?? snapshot.trivia.explanation : snapshot.trivia.explanation}
                     </p>
                   )}
-                  {snapshot.trivia.trueFalse ? (
+                  {userId === snapshot.reviewerId ? (
                     <>
-                      {snapshot.trivia.response !== null && <p>{snapshot.trivia.response ? text.selectedTrue : text.selectedFalse}</p>}
-                      <p className="muted small">{snapshot.trivia.response === null ? text.missingLegacyResponse : text.legacyAnswerPrompt}</p>
-                      {active && snapshot.trivia.response !== null && (
-                        <button type="button" onClick={() => send({ type: "answer", correct: snapshot.trivia?.response ?? false })}>{text.resolveLegacyAnswer}</button>
+                      <p className="wld-review-warning" role="status">
+                        {text.reviewingNow.replace("{name}", activePlayerName)}
+                      </p>
+                      {snapshot.trivia.trueFalse && snapshot.trivia.response !== null && (
+                        <p>{snapshot.trivia.response ? text.selectedTrue : text.selectedFalse}</p>
                       )}
+                      {snapshot.reviewerId === snapshot.activePlayerId && <p className="muted small">{text.noReviewer}</p>}
+                      <div className="row">
+                        <button type="button" onClick={() => send({ type: "grade", correct: true })}>{text.approveAnswer}</button>
+                        <button type="button" onClick={() => send({ type: "grade", correct: false })}>{text.rejectAnswer}</button>
+                      </div>
                     </>
-                  ) : (
-                    <>
-                      {userId === snapshot.reviewerId ? (
-                        <>
-                          {snapshot.reviewerId === snapshot.activePlayerId && <p className="muted small">{text.noReviewer}</p>}
-                          <div className="row">
-                            <button type="button" onClick={() => send({ type: "grade", correct: true })}>{text.approveAnswer}</button>
-                            <button type="button" onClick={() => send({ type: "grade", correct: false })}>{text.rejectAnswer}</button>
-                          </div>
-                        </>
-                      ) : active
-                        ? <p className="muted small">{text.waitingForJudge}</p>
-                        : <p className="muted small">{text.waitingForReviewer.replace("{name}", reviewerName)}</p>}
-                    </>
-                  )}
+                  ) : active
+                    ? <p className="muted small">{text.waitingForJudge}</p>
+                    : <p className="muted small">{text.waitingForReviewer.replace("{name}", reviewerName)}</p>}
                 </div>
               )}
               {snapshot.step === "turnComplete" && (
