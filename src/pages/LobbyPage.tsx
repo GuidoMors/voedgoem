@@ -37,10 +37,11 @@ function getTurnBotId(snapshot: LobbySnapshot): string | null {
       return null;
     case "wordle-pvp":
       return null;
-    case "waar-ligt-dat-land":
-      return snapshot.phase === "playing" && snapshot.activePlayerId && botIds.has(snapshot.activePlayerId)
-        ? snapshot.activePlayerId
-        : null;
+    case "waar-ligt-dat-land": {
+      if (snapshot.phase !== "playing") return null;
+      const actingPlayerId = snapshot.step === "answer" ? snapshot.reviewerId : snapshot.activePlayerId;
+      return actingPlayerId && botIds.has(actingPlayerId) ? actingPlayerId : null;
+    }
     case "pass-time":
       return snapshot.phase === "playing" && snapshot.gameStep === "cards" && botIds.has(snapshot.currentPlayerId ?? "")
         ? snapshot.currentPlayerId
