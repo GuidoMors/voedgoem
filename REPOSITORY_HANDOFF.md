@@ -1,5 +1,12 @@
 # Repository Handoff
 
+## 2026-12-04 Plenet merge
+
+- Merged shared globe views, wrong/correct colors, and reviewer-controlled
+  true/false questions (frontend `86f22aa`, server `8d0b8bd`).
+- Validated the frontend build, focused server tests/typecheck, and browser
+  interaction checks. No deployment or remote migration was performed.
+
 This document records the frontend baseline for future implementation prompts.
 It complements `README.md`; game-specific behavior belongs in
 `src/games/<id>/README.md`.
