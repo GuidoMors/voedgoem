@@ -10,6 +10,17 @@
   --hub-text: #fff1f2;
 }
 
+.modal.admin-modal[data-game="tetris"] {
+  --admin-surface: #090304;
+  --admin-panel: #1b090c;
+  --admin-input: #090304;
+  --admin-edge: #ff263b;
+  --admin-text: #fff1f2;
+  --admin-muted: #d6aeb2;
+  --admin-accent: #ff8994;
+  --admin-radius: 16px;
+}
+
 .modal.stats-modal[data-game="tetris"] {
   --stats-border-radius: 16px;
   --stats-edge: #8f1825;
@@ -37,17 +48,6 @@
 }
 
 body[data-game="tetris"] {
-
-  & .topbar nav a[href="#/chat"] {
-    color: #ff8994;
-    border-color: #ff263b;
-  }
-  & .topbar nav a[href="#/chat"]:hover,
-  & .topbar nav a[href="#/chat"]:focus-visible {
-    color: #fff1f2;
-    border-color: #ff263b;
-    background: #1b090c;
-  }
 
   .playing-layout {
     display: flex;

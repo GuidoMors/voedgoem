@@ -47,6 +47,19 @@
   padding: 2px;
 }
 
+.modal.admin-modal[data-game="waar-ligt-dat-land"] {
+  --admin-surface: #171735;
+  --admin-panel: #23234d;
+  --admin-input: #12152c;
+  --admin-edge: #71dcec;
+  --admin-text: #fff4d1;
+  --admin-muted: #bec8ea;
+  --admin-accent: #ffe197;
+  --admin-radius: 14px;
+  --font-big: system-ui, sans-serif;
+  --font-small: system-ui, sans-serif;
+}
+
 .modal.stats-modal[data-game="waar-ligt-dat-land"] {
   --stats-accent: #1b7376;
   --stats-accent-hover: #11565d;
@@ -75,16 +88,6 @@
 
 body[data-game="waar-ligt-dat-land"] {
 
-  & .topbar nav a[href="#/chat"] {
-    color: #ffe1a3;
-    border-color: #ff806f;
-  }
-  & .topbar nav a[href="#/chat"]:hover,
-  & .topbar nav a[href="#/chat"]:focus-visible {
-    color: #171735;
-    border-color: #71dcec;
-    background: #ffe1a3;
-  }
   & .modal.chat-modal[data-game="waar-ligt-dat-land"] {
     --chat-surface: #171735;
     --chat-panel: #23234d;

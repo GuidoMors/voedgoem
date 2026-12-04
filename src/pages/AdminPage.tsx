@@ -190,16 +190,19 @@ export function AdminPage() {
           else void load();
         }}>Refresh</button>
       </div>
-      <div className="admin-tabs" role="tablist" aria-label="Admin sections">
-        {tabs.map(tab => (
-          <button key={tab.id} id={`admin-tab-${tab.id}`} role="tab" aria-selected={activeTab === tab.id} aria-controls={`admin-panel-${tab.id}`}
-            className={activeTab === tab.id ? "active" : ""} onClick={() => changeTab(tab.id)}>
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <label className="admin-tab-picker" htmlFor="admin-tab-select">
+        <span className="muted small">Admin section</span>
+        <select
+          id="admin-tab-select"
+          value={activeTab}
+          aria-controls={`admin-panel-${activeTab}`}
+          onChange={event => changeTab(event.target.value as AdminTab)}
+        >
+          {tabs.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+        </select>
+      </label>
       {error && <p className="error">{error}</p>}
-      <section id={`admin-panel-${activeTab}`} role="tabpanel" aria-labelledby={`admin-tab-${activeTab}`} className="card admin-panel">
+      <section id={`admin-panel-${activeTab}`} role="tabpanel" aria-labelledby="admin-tab-select" className="card admin-panel">
         {activeTab === "players" && <>
           <h2>All players <span className="pill">{users.length}</span></h2>
           {playerTable("players")}

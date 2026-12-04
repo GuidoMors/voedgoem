@@ -29,6 +29,8 @@ function getTurnBotId(snapshot: LobbySnapshot): string | null {
       const role = snapshot.clue ? "operative" : "spymaster";
       return snapshot.seats.find(seat => botIds.has(seat.id) && seat.team === snapshot.turn && seat.role === role)?.id ?? null;
     }
+    case "cookaloor":
+      return null;
     case "tetris":
       return null;
     case "werewolves":
@@ -50,7 +52,7 @@ function getTurnBotId(snapshot: LobbySnapshot): string | null {
   }
 }
 
-export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }: { lobbyId: string; user: User; onGameChange: (game: string | null, started?: boolean) => void; chatOpen: boolean; onChatClose: () => void }) {
+export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }: { lobbyId: string; user: User; onGameChange: (game: string | null, started?: boolean, endGame?: (() => void) | null) => void; chatOpen: boolean; onChatClose: () => void }) {
   const { snapshot, status, send, notice, avatars, chatMessages, passwordRequired, submitPassword } = useLobbyConnection(lobbyId);
   const [controlling, setControlling] = useState<string | null>(null);
   const [password, setPassword] = useState("");
@@ -63,13 +65,19 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }
   };
 
   const gameId = snapshot?.game;
-  const started = !!snapshot && snapshot.phase !== "lobby";
+  const playing = !!snapshot && snapshot.phase === "playing";
+  const endGame = useCallback(() => {
+    if (snapshot?.game === "cookaloor" && snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin)) {
+      send({ type: "abort" });
+    }
+  }, [snapshot?.game, snapshot?.phase, snapshot?.host.id, user.id, user.isAdmin, send]);
+  const hasEndGame = snapshot?.game === "cookaloor" && snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin);
   useEffect(() => {
-    onGameChange(gameId ?? null, started);
+    onGameChange(gameId ?? null, playing, hasEndGame ? endGame : null);
     if (!gameId) return;
     document.body.dataset.game = gameId;
-    return () => { delete document.body.dataset.game; onGameChange(null); };
-  }, [gameId, started, onGameChange]);
+    return () => { delete document.body.dataset.game; onGameChange(null, false, null); };
+  }, [gameId, playing, hasEndGame, endGame, onGameChange]);
 
   const sendAsBot = useCallback<Send>(message => {
     if (controlling && !user.isDisplay) {

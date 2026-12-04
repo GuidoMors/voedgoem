@@ -24,6 +24,19 @@
   --hub-text: #f2f4f7;
 }
 
+.modal.admin-modal[data-game="werewolves"] {
+  --admin-surface: #17120f;
+  --admin-panel: #2a1d12;
+  --admin-input: #17120f;
+  --admin-edge: #d0a56b;
+  --admin-text: #efe4d0;
+  --admin-muted: #cfbda7;
+  --admin-accent: #f1cf9f;
+  --admin-radius: 5px;
+  --font-big: system-ui, sans-serif;
+  --font-small: system-ui, sans-serif;
+}
+
 .modal.stats-modal[data-game="werewolves"] {
   --stats-edge: rgba(156,163,175,.55);
   --stats-glow: rgba(0, 0, 0, 0);
@@ -45,16 +58,6 @@
 
 body[data-game="werewolves"] {
 
-  & .topbar nav a[href="#/chat"] {
-    color: #d0a56b;
-    border-color: #9a7955;
-  }
-  & .topbar nav a[href="#/chat"]:hover,
-  & .topbar nav a[href="#/chat"]:focus-visible {
-    color: #efe4d0;
-    border-color: #d0a56b;
-    background: #2a1d12;
-  }
   & .modal.chat-modal[data-game="werewolves"] {
     --chat-surface: #17120f;
     --chat-panel: #2a1d12;

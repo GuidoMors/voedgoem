@@ -1,4 +1,5 @@
 const GAME_FAVICONS: Record<string, string> = {
+  cookaloor: "cookaloor.ico",
   tetris: "tetrys.ico",
   codenames: "woerdgoem.ico",
   thirtyone: "31seconds.ico",

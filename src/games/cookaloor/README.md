@@ -1,0 +1,101 @@
+# Cookaloor rendering
+
+- Every start shows the original `effects/start/3.png`, `2.png`, and `1.png`
+  over the kitchen, each for 1.5 seconds (4.5 seconds total). The server's
+  fractional `countdownSeconds`
+  synchronizes players and spectators; the overlay disappears at zero.
+  All three images load together, scale to the kitchen viewport, and expose
+  the current number as a live status. Keyboard input is disabled and the
+  overlay blocks board input during the countdown; the server also rejects
+  premature actions.
+- Game time, cooperative score and lives appear only in the recipe sidebar,
+  above the recipes. Lives use the original full/empty heart images (three
+  slots); versus mode shows each team's hearts separately. Difficulty and the
+  held-inventory summary are not displayed.
+- The site-menu and mobile recipe-drawer toggles are round beige buttons.
+  The site-menu toggle travels with the menu's bottom edge as it expands or
+  collapses, including changes to the mobile navigation height. It remains
+  accessible while the collapsed menu itself is inert.
+  There are no bottom-left movement/interaction buttons. Arrow keys/WASD,
+  Space/Enter, and direct board mouse/touch controls remain available.
+- Refreshing or reopening a running game reconnects without ending it. The
+  site's End game callback is stored using a state-updater wrapper, not invoked
+  when it is registered; only confirming the End game button sends `abort`.
+  During active Cookaloor games, admins see this sentence-case button in place
+  of Leave game beside their profile, without a duplicate navigation action.
+  Non-admin hosts retain their navigation End game action and Leave game link;
+  other players and inactive lobbies keep the normal Leave game link.
+- Plated hand-ins show the original thumbs-up/down submission artwork at the
+  submission counter for 1.7 seconds, above the kitchen and characters without
+  intercepting input. Successful cooperative rewards show the exact awarded
+  points in white, black-outlined Tahoma, matching the original game. Versus
+  uses image-only feedback, preserving its existing no-points scoring.
+  The server supplies unique submission IDs and remaining lifetimes, so
+  simultaneous submissions are separate and repeated snapshots do not restart
+  feedback. Artwork preloads when the board mounts; local CSS expiry also hides
+  a badge if updates stop. Refreshing shows only still-active feedback.
+- Movement is interpolated over the 100 ms snapshot interval without extrapolation.
+- In every mode, floor stacks can make a moving player slip. The server slides
+  and locks them for one second; the whole character and held stack tilt and
+  return upright in sync with the remaining slip time for players and spectators.
+- Character models and held items are 10% larger than the previous rendering
+  (115.5% of the original game scale), including the minimum avatar size.
+  Collision sizes and ground-item artwork are unchanged.
+- Each character's body, head/hat and skin hands share one stacking group.
+  Groups are ordered by current interpolated Y (then player ID to break ties),
+  so every visible part of a lower character covers an upper character.
+- Floor and counter tiles render behind character groups. Foreground counter
+  rectangles are cut out of the body layer only. Heads, hats and skin hands
+  always render over blocks without promoting the torso or escaping
+  whole-character Y ordering.
+  Counter cutouts use the same 4/3 tile height as the displayed images and
+  account for canvas overflow. Consecutive counter cutouts are merged to avoid
+  even-odd clipping holes in their overlapping image regions.
+- The shared avatar renderer splits face artwork at source Y=330 only when a
+  single face region is requested; normal full avatars retain both regions.
+- Held objects use the original eight directional holding offsets. Every
+  ingredient is drawn in stack order, including duplicates, with larger tools
+  underneath and direction-dependent pan rotation. Sizes and stack spacing
+  scale with the character. The holding anchor accounts for the contained
+  avatar canvas and its shared vertical offset.
+- Held stacks are separate, unclipped children of the character's stacking
+  group: behind its artwork when facing upward, in front otherwise. They stay
+  visible over counters without escaping whole-character Y ordering.
+- Held processing progress appears above the stack using the server-provided,
+  JSON-derived duration. Carried stacks retain progress but never advance.
+- Held and ground stacks share `ItemStack.tsx`, preserving all ingredients,
+  duplicates and larger tools. Ground placement uses the original floor/counter
+  height difference and scales artwork/stack spacing with the board cell.
+- Placing ingredients on a chopping board starts server-owned manual processing.
+  The original eight knife frames loop only while `processingActive` is
+  true. Movement interrupts chopping, retains partial progress and hides the
+  knife animation. Ground progress uses the server's `progressMax`; completion
+  replaces the ingredient using the generated transition rules and removes the
+  effect. Picking the item up and replacing it resumes an interrupted chop.
+- Sinks wash a placed dish while its owner stays stationary (currently four
+  seconds). Washing has the original eight-frame effect and shared progress UI.
+  Furnaces cook unattended, repeatedly applying JSON transitions every eleven
+  seconds until failed/burned contents become `poop`. The three original fire
+  images animate behind cooking stacks. Pickup pauses every type of processing.
+- Plate dispensers start with one dirty dish. Plated submissions consume their
+  stack and queue a dirty dish at rotating dispensers; each queued return adds
+  one dispenser charge after ten seconds. Each available charge draws a dirty
+  plate on the dispenser, not a numeric badge or a separate ground item. Plates
+  use the original 54px tool size at 64px tiles, centered horizontally at
+  `tileHeight / 3 - toolHeight / 3`, with each extra plate raised by 6px.
+  An empty dispenser has no plate artwork; an accessible label retains the count.
+- Recipe-log ingredients stack vertically at the same X coordinate, first
+  ingredient at the bottom and later ingredients drawn above it, including
+  duplicates. The overlap follows the original `drawRecipesLog` proportions;
+  card height grows with the stack on desktop and mobile.
+
+Validate with `npm test`, `npm run build`, and the focused depth tests:
+
+```powershell
+node ..\voedgoem-server\node_modules\tsx\dist\cli.mjs --test src\games\cookaloor\depth.test.ts
+node ..\voedgoem-server\node_modules\tsx\dist\cli.mjs --test src\games\cookaloor\held-items.test.ts
+```
+
+Visual regression checks must cover heads, hats and hands over a counter, body behind that
+counter, overlapping characters both within one tile row and across rows, and
+held tools/stacks in all eight directions (including above a counter).

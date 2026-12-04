@@ -10,6 +10,17 @@
   --hub-text: #fff1f2;
 }
 
+.modal.admin-modal[data-game="blokus"] {
+  --admin-surface: #080411;
+  --admin-panel: #1a1025;
+  --admin-input: #080411;
+  --admin-edge: #c084fc;
+  --admin-text: #fff1f2;
+  --admin-muted: #cbb8df;
+  --admin-accent: #dfb9ff;
+  --admin-radius: 4px;
+}
+
 .modal.stats-modal[data-game="blokus"] {
   --stats-edge: #c084fc;
   --stats-glow: rgba(192, 132, 252, .3);
@@ -46,16 +57,6 @@ body[data-game="blokus"] {
     --accent: var(--neon);
     --muted: #b6a2c9;
 
-  & .topbar nav a[href="#/chat"] {
-    color: var(--neon-soft);
-    border-color: color-mix(in srgb, var(--neon) 55%, transparent);
-  }
-  & .topbar nav a[href="#/chat"]:hover,
-  & .topbar nav a[href="#/chat"]:focus-visible {
-    color: var(--neon);
-    border-color: var(--neon);
-    background: rgba(var(--neon-rgb), .12);
-  }
   & .modal.chat-modal[data-game="blokus"] {
     --chat-surface: var(--themeblack);
     --chat-panel: var(--themelog);

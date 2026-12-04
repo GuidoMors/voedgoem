@@ -44,6 +44,7 @@ export function ProfilePage({ user, onSaved }: { user: User; onSaved: (user: Use
     try {
       const result = await api<{ user: User }>("/api/profile/avatar", { method: "PUT", body: JSON.stringify({ avatar: draft }) });
       onSaved(result.user);
+      window.dispatchEvent(new CustomEvent("voedgoem-avatar-updated", { detail: { userId: result.user.id, avatar: result.user.avatar } }));
       setStatus({ kind: "ok", text: "Avatar saved." });
     } catch (error) {
       setStatus({ kind: "error", text: error instanceof Error ? error.message : "Could not save." });

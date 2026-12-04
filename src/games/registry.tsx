@@ -8,6 +8,7 @@ import { WerewolvesLobby } from "./werewolves/Lobby";
 import { PassTimeLobby } from "./pass-time/Lobby";
 import { WordlePvpLobby } from "./wordle-pvp/Lobby";
 import { WaarLandLobby } from "./waar-ligt-dat-land/Lobby";
+import { CookaloorLobby } from "./cookaloor/Lobby";
 import type { LobbySnapshot } from "../types";
 import type { Send } from "./types";
 import type { ReactNode } from "react";
@@ -17,6 +18,7 @@ export function GameLobby({ snapshot, userId, isHost, isAdmin, isDisplay, send, 
   switch (snapshot.game) {
     case "blokus": return <BlokusLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
     case "codenames": return <CodenamesLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
+    case "cookaloor": return <CookaloorLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
     case "dworf": return <DworfLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
     case "kin": return <KinLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls }} />;
     case "pass-time": return <PassTimeLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;

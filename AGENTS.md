@@ -9,7 +9,7 @@
 - Read [README.md](./README.md) and the affected game's guide, if present, before changing game UI. Preserve their agreed interaction and styling requirements.
 - Keep game-specific technical and interaction documentation in that game's `src/games/<id>/` folder; keep cross-game guidance in the project README.
 - Keep each game's CSS in `src/games/<id>/styles.css`, including its hub and statistics themes; reserve `src/styles.css` for shared styles. Import game styles globally in `src/main.tsx`.
-- Every game stylesheet must theme the top Chat tab with `body[data-game="<id>"] .topbar nav a[href="#/chat"]` and its normal, hover and focus-visible states, plus `.modal.chat-modal[data-game="<id>"]` chat variables.
+- The top Chat link must share the game's Statistics and Admin navigation styling, including hover and focus-visible states. Every game stylesheet must provide `.modal.chat-modal[data-game="<id>"]` chat variables.
 - The top-left `voedgoem` brand must always use the shared `'Press Start 2P', 'Courier New', monospace` font, even when the game theme changes its color. Never override `.topbar .brand` with another font.
 - Every lobby player identity must use the shared `Person` component. Pass `isYou` to show the self border and `disconnected` to grey out disconnected names. Do not add separate You, Connected, Offline or Waiting player pills in lobby player bars.
 - Statistics game selection must be a single `<select>` dropdown. Do not add per-game statistics tab buttons.

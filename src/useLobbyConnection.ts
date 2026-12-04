@@ -17,6 +17,26 @@ export function useLobbyConnection(lobbyId: string) {
   const socket = useRef<WebSocket | null>(null);
 
   useEffect(() => {
+    const onAvatarUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId: string; avatar: Avatar | null }>).detail;
+      if (!detail?.userId) return;
+      if (socket.current?.readyState === WebSocket.OPEN) {
+        socket.current.send(JSON.stringify({ type: "avatar:update", avatar: detail.avatar }));
+      }
+      setAvatars(current => {
+        if (!detail.avatar) {
+          const next = { ...current };
+          delete next[detail.userId];
+          return next;
+        }
+        return { ...current, [detail.userId]: detail.avatar };
+      });
+    };
+    window.addEventListener("voedgoem-avatar-updated", onAvatarUpdated);
+    return () => window.removeEventListener("voedgoem-avatar-updated", onAvatarUpdated);
+  }, []);
+
+  useEffect(() => {
     let disposed = false;
     let retry: number | undefined;
 

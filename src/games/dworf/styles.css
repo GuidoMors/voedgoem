@@ -17,6 +17,19 @@
   }
 }
 
+.modal.admin-modal[data-game="dworf"] {
+  --admin-surface: #2a1d12;
+  --admin-panel: #3b2a1a;
+  --admin-input: #21160e;
+  --admin-edge: #d6a868;
+  --admin-text: #efe4d0;
+  --admin-muted: #d0b58a;
+  --admin-accent: #f3e3c3;
+  --admin-radius: 0;
+  --font-big: 'Silkscreen', 'Courier New', monospace;
+  --font-small: 'VT323', 'Courier New', monospace;
+}
+
 .modal.stats-modal[data-game="dworf"] {
   --stats-border-radius: 0;
   --stats-edge: #1a1109;
@@ -90,15 +103,12 @@
 
 body[data-game="dworf"] {
 
-  & .topbar nav a[href="#/chat"] {
-    color: #efe4d0;
-    border-color: #d6a868;
+  & .modal.admin-modal button:not(.swatch):not(.link):not(.dworf-card):not(.dworf-cell):not(.dworf-secret-toggle):not(.dworf-shop-toggle):not(:disabled) {
+    background: #626262 !important;
   }
-  & .topbar nav a[href="#/chat"]:hover,
-  & .topbar nav a[href="#/chat"]:focus-visible {
-    color: #ffd98a;
-    border-color: #d6a868;
-    background: #2a1d12;
+
+  & .modal.admin-modal button:not(.swatch):not(.link):not(.dworf-card):not(.dworf-cell):not(.dworf-secret-toggle):not(.dworf-shop-toggle):hover:not(:disabled) {
+    background: #55603a !important;
   }
 
   .cn-status.dworf-last-turn .small {
@@ -492,6 +502,7 @@ body[data-game="dworf"] {
   /* ===== Dworf: dirt and rock, blocky ===== */
   & {
     --neon-rgb: 214, 168, 104;
+    --neon: rgb(var(--neon-rgb));
     --neon-soft: rgb(236, 205, 150);
     --themeblack: #17100a;
     --themelog: #2a1d12;

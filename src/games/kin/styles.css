@@ -16,6 +16,22 @@
   --hub-text: #fffaf0;
 }
 
+.modal.admin-modal[data-game="kin"] {
+  --admin-surface: #f6ecd0;
+  --admin-panel: #fffaf0;
+  --admin-input: #fffaf0;
+  --admin-edge: #b94a40;
+  --admin-text: #2a1f14;
+  --admin-muted: #6f5d3d;
+  --admin-accent: #96372f;
+  --admin-error: #a32626;
+  --admin-success: #27623e;
+  --admin-radius: 4px;
+  --admin-scheme: light;
+  --font-big: "BlizzDisplay", Georgia, serif;
+  --font-small: 'Tilt Neon', system-ui, sans-serif;
+}
+
 .modal.stats-modal[data-game="kin"] {
   --stats-edge: #e0584c;
   --stats-glow: rgba(0, 0, 0, 0);
@@ -44,16 +60,6 @@
 
 body[data-game="kin"] {
 
-  & .topbar nav a[href="#/chat"] {
-    color: var(--kin-paper);
-    border-color: var(--kin-red);
-  }
-  & .topbar nav a[href="#/chat"]:hover,
-  & .topbar nav a[href="#/chat"]:focus-visible {
-    color: var(--kin-red);
-    border-color: var(--kin-red);
-    background: var(--kin-gold);
-  }
   & .modal.chat-modal[data-game="kin"] {
     --chat-surface: var(--kin-indigo);
     --chat-panel: var(--kin-paper);

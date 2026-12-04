@@ -13,6 +13,22 @@
   --hub-text: #171717;
 }
 
+.modal.admin-modal[data-game="wordle-pvp"] {
+  --admin-surface: var(--wp-app-bg);
+  --admin-panel: var(--wp-app-soft);
+  --admin-input: var(--wp-app-bg);
+  --admin-edge: var(--wp-app-border);
+  --admin-text: var(--wp-app-text);
+  --admin-muted: var(--wp-app-muted);
+  --admin-accent: var(--wp-app-text);
+  --admin-error: var(--wp-admin-error);
+  --admin-success: var(--wp-admin-success);
+  --admin-radius: 5px;
+  --admin-scheme: var(--wp-admin-scheme);
+  --font-big: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-small: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
 .modal.stats-modal[data-game="wordle-pvp"] {
   --stats-border-radius: 5px;
   --stats-edge: #d7d7d7;
@@ -32,17 +48,9 @@
 }
 
 body[data-game="wordle-pvp"] {
+  --neon: var(--wp-app-text);
+  --muted: var(--wp-app-muted);
 
-  & .topbar nav a[href="#/chat"] {
-    color: var(--wp-app-text);
-    border-color: var(--wp-app-border);
-  }
-  & .topbar nav a[href="#/chat"]:hover,
-  & .topbar nav a[href="#/chat"]:focus-visible {
-    color: var(--wp-app-text);
-    border-color: var(--wp-app-text);
-    background: var(--wp-app-soft);
-  }
   & .modal.chat-modal[data-game="wordle-pvp"] {
     --chat-surface: var(--wp-app-bg);
     --chat-panel: var(--wp-app-soft);
@@ -179,19 +187,27 @@ body[data-game="wordle-pvp"] {
   }
 
   &[data-wordle-theme="day"] {
+    --neon-rgb: 23, 23, 23;
     --wp-app-bg: #fff;
     --wp-app-text: #171717;
     --wp-app-muted: #666;
     --wp-app-border: #d7d7d7;
     --wp-app-soft: #f3f3f3;
+    --wp-admin-error: #a32626;
+    --wp-admin-success: #27623e;
+    --wp-admin-scheme: light;
   }
 
   &[data-wordle-theme="night"] {
+    --neon-rgb: 244, 244, 244;
     --wp-app-bg: #111;
     --wp-app-text: #f4f4f4;
     --wp-app-muted: #b7b7b7;
     --wp-app-border: #414141;
     --wp-app-soft: #222;
+    --wp-admin-error: #ff8a98;
+    --wp-admin-success: #9cdbac;
+    --wp-admin-scheme: dark;
   }
 
   html & .page,

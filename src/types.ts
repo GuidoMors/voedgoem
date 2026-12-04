@@ -9,6 +9,7 @@ import type { WerewolvesSnapshot } from "./games/werewolves/types";
 import type { PassTimeSnapshot } from "./games/pass-time/types";
 import type { WordlePvpSnapshot } from "./games/wordle-pvp/types";
 import type { WaarLandSnapshot } from "./games/waar-ligt-dat-land/types";
+import type { CookaloorSnapshot } from "./games/cookaloor/types";
 
 export interface User {
   id: string;
@@ -53,6 +54,7 @@ export interface AdminUser {
 export type LobbySnapshot =
   | BlokusSnapshot
   | CodenamesSnapshot
+  | CookaloorSnapshot
   | DworfSnapshot
   | KinSnapshot
   | PassTimeSnapshot

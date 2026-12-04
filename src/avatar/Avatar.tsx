@@ -1,6 +1,6 @@
 import { createContext, memo, useContext, useEffect, useRef } from "react";
 import { defaultAvatar, type Avatar as AvatarData, type AvatarView } from "./model";
-import { renderAvatar } from "./render";
+import { renderAvatar, type AvatarLayer } from "./render";
 
 export const AvatarsContext = createContext<Record<string, AvatarData>>({});
 
@@ -10,15 +10,16 @@ interface AvatarProps {
   size?: number;
   resolutionScale?: number;
   className?: string;
+  layers?: readonly AvatarLayer[];
 }
 
-export const Avatar = memo(function Avatar({ avatar, view = "front", size = 36, resolutionScale = 1, className }: AvatarProps) {
+export const Avatar = memo(function Avatar({ avatar, view = "front", size = 36, resolutionScale = 1, className, layers }: AvatarProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { body, bodyColor, face, faceColor, hat, hatColor } = avatar;
 
   useEffect(() => {
     let stale = false;
-    void renderAvatar({ body, bodyColor, face, faceColor, hat, hatColor }, view).then(source => {
+    void renderAvatar({ body, bodyColor, face, faceColor, hat, hatColor }, view, layers).then(source => {
       const canvas = ref.current;
       if (stale || !canvas || !source) return;
       const ctx = canvas.getContext("2d")!;
@@ -26,7 +27,7 @@ export const Avatar = memo(function Avatar({ avatar, view = "front", size = 36, 
       ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
     });
     return () => { stale = true; };
-  }, [body, bodyColor, face, faceColor, hat, hatColor, view]);
+  }, [body, bodyColor, face, faceColor, hat, hatColor, view, layers]);
 
   const ratio = Math.min((window.devicePixelRatio || 1) * 1.3, 3) * resolutionScale;
   const width = Math.round(size * ratio);

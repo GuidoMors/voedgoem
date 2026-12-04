@@ -21,7 +21,8 @@ frontend is deployed as a Cloudflare Workers static-assets Worker.
   expires messages after 30 days, and lobby chat is deleted when the lobby closes.
 - The top navigation opens Statistics, History, Chat, Admin and the profile
   editor in modals without navigating away from a game. Available controls
-  depend on the account and game. Leave lobby returns to the hub.
+  depend on the account and game. The Admin modal follows the current game's
+  theme, or the hub theme outside a lobby. Leave lobby returns to the hub.
 - The Statistics modal has a tab per game, personal results and a searchable,
   paginated player table. Game-specific aggregates are defined by the server;
   games without recorded results have an empty state.
@@ -123,6 +124,12 @@ preview different views, and save their avatar. Players without a saved avatar
 and test bots receive a stable default. Lobby avatars are delivered separately
 from frequent game snapshots.
 
+The shared current-player row border follows the game's `--neon` accent;
+disconnected rows use its muted color instead. Game themes must redefine
+`--neon` where they set `--neon-rgb`: an inherited custom property has already
+resolved its parent's color. Wordle PvP uses its day/night monochrome text and
+muted colors for these borders rather than the default arcade green.
+
 Artwork lives in `public/avatars/<kind>/<part>/<view>/{mask,outline}.png`;
 masks are recoloured in the browser. To refresh artwork, run
 `node scripts/import-avatars.mjs <folder containing bodies, faces and hats>`.
@@ -162,13 +169,14 @@ Adding a game is a cross-repository task. Complete all of the following before c
 3. **Add the game stylesheet and theme the hub bar:** put game-specific styling in `src/games/<id>/styles.css` and import it in `src/main.tsx` after the shared `src/styles.css`. Styles must load globally, even outside the game lobby, so that hub bars and statistics tabs are themed. Add `.hub-lobby[data-game="<id>"]` variables there for the bar surface/panel, edge, primary and secondary text, typography, radius, and shadow. Keep Join/Show and Close actions on the shared hub button styling for every game; do not override those buttons to match the game's theme. The hub bar itself can be game-themed, but its shared outer section is not.
 4. **Keep game styling scoped:** game-specific rules must be anchored to the canonical game ID, such as `body[data-game="<id>"]`, `.hub-lobby[data-game="<id>"]`, or `.stats-modal[data-game="<id>"]`. Never restyle a shared `.card`, `.page`, generic `button`, or outer hub section because a game happens to be present; avoid broad `:has()` selectors. In particular, the hub's outer section card is shared by every game and is not the game bar.
 5. **Theme all lobby controls:** style every game-owned button and input, including primary, secondary, danger, hover, focus-visible, and disabled states. The app header controls (including Leave lobby) inherit global arcade styling, so override them only under `body[data-game="<id>"]`. The admin test-bot panel is rendered outside `GameLobby` in `LobbyPage`; explicitly theme `.page .bot-panel` and its text, card, and enabled/disabled buttons under the game-scoped body selector. Do not let bot-panel rules change generic cards or controls for other games.
-   - Theme the top Chat tab with `body[data-game="<id>"] .topbar nav a[href="#/chat"]`, including normal, hover and focus-visible states.
+   - Keep the top Chat link styled like the other top navigation links, including normal, hover and focus-visible states.
    - Theme the lobby Chat modal with `.modal.chat-modal[data-game="<id>"]`, including `--chat-surface`, `--chat-panel`, `--chat-edge`, `--chat-text` and `--chat-muted`.
    - Preserve the top-left `voedgoem` brand font: `'Press Start 2P', 'Courier New', monospace`. The game may change its color, but must not override `.topbar .brand` with another font.
    - Use the shared `Person` component for lobby player bars. Pass `isYou` for the bordered-current-player bar and `disconnected` for greyed-out disconnected names. Do not add separate lobby player pills for You, Connected, Offline or Waiting.
 6. **Use the standard lobby structure:** a newly created game starts in a pregame lobby with everyone a spectator; never auto-seat users. Players explicitly join an available team, role, or seat, and can return to spectating where the rules permit. Show the live spectator list in a right-side tab/panel. Put host actions in the bottom `HostControlsTab` (including Start game, with clear disabled/readiness guidance); do not bury them in the game board or general lobby content. Admin test-bot controls remain in the shared bottom bot panel. Keep these shared locations consistent across games, even when their contents and game-specific styling differ.
 7. **Wire statistics end to end:** implement `takeResult` with accurate per-player `role`, `won`, and game-specific `flag`, `score`, and `extra` values; exclude bots from persisted user results. Register meaningful aggregate definitions in server `src/stats.ts`, using those fields consistently. Keep canonical IDs consistent across registry, results, and `/api/stats/:game`; routes must support hyphenated IDs.
 8. **Theme statistics in both contexts:** add the game's `.stats-tab[data-tab-game="<id>"]` variables and normal, hover, and selected states. Also supply `.stats-modal[data-game="<id>"]` variables and theme its panels, cards, text, table, inputs, pagination, and modal controls. A tab must retain its own appearance when selected while a different game's modal theme is active.
+   Define `.modal.admin-modal[data-game="<id>"]` variables in the same game stylesheet so the Admin modal and all its sections match the active lobby; use a readable palette for both text and controls.
    - Game selection is a shared `<select>` dropdown in the Statistics modal, not one button per game.
 9. **Implement and verify every test-bot control:** the admin test-bot panel is shared UI outside `GameLobby`, but each game must support its full lifecycle:
    - The shared test-bot panel starts collapsed and uses an accessible expand/collapse toggle. Keep this behavior in `LobbyPage.tsx` for every game; do not create game-specific bot-panel open states.

@@ -61,22 +61,23 @@ const mirroredViews: Partial<Record<AvatarView, AvatarView>> = {
 };
 
 const cache = new Map<string, HTMLCanvasElement>();
+export type AvatarLayer = "body" | "face-top" | "face-hands" | "hat";
 
 // Resolves to a 300x450 canvas, or null if any artwork failed to load.
-export async function renderAvatar(avatar: Avatar, view: AvatarView): Promise<HTMLCanvasElement | null> {
-  const key = `${view}|${avatar.body}${avatar.bodyColor}|${avatar.face}${avatar.faceColor}|${avatar.hat}${avatar.hatColor}`;
+export async function renderAvatar(avatar: Avatar, view: AvatarView, selectedLayers: readonly AvatarLayer[] = ["body", "face-top", "face-hands", "hat"]): Promise<HTMLCanvasElement | null> {
+  const key = `${view}|${selectedLayers.join(",")}|${avatar.body}${avatar.bodyColor}|${avatar.face}${avatar.faceColor}|${avatar.hat}${avatar.hatColor}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
-  const layers: [string, string, string][] = [
-    ["bodies", avatar.body, avatar.bodyColor],
-    ["faces", avatar.face, avatar.faceColor],
-    ["hats", avatar.hat, avatar.hatColor]
+  const layers: [string, string, string, AvatarLayer, AvatarLayer?][] = [
+    ["bodies", avatar.body, avatar.bodyColor, "body"],
+    ["faces", avatar.face, avatar.faceColor, "face-top", "face-hands"],
+    ["hats", avatar.hat, avatar.hatColor, "hat"]
   ];
   const sourceView = mirroredViews[view] ?? view;
   const mirrored = sourceView !== view;
-  const loaded = await Promise.all(layers.map(async ([kind, id, color]) => ({
-    color, mask: await load(url(kind, id, sourceView, "mask")), outline: await load(url(kind, id, sourceView, "outline"))
+  const loaded = await Promise.all(layers.filter((layer) => selectedLayers.includes(layer[3]) || (layer[4] && selectedLayers.includes(layer[4]))).map(async ([kind, id, color, topLayer]) => ({
+    kind, layer: topLayer, color, mask: await load(url(kind, id, sourceView, "mask")), outline: await load(url(kind, id, sourceView, "outline"))
   })));
   if (loaded.some(layer => !layer.mask || !layer.outline)) return null;
 
@@ -89,8 +90,20 @@ export async function renderAvatar(avatar: Avatar, view: AvatarView): Promise<HT
     ctx.scale(-1, 1);
   }
   for (const layer of loaded) {
+    const splitFace = layer.kind === "faces" && !(selectedLayers.includes("face-top") && selectedLayers.includes("face-hands"));
+    if (splitFace) ctx.save();
+    if (splitFace && selectedLayers.includes("face-top")) {
+      ctx.beginPath();
+      ctx.rect(0, 0, SIZE.width, 330);
+      ctx.clip();
+    } else if (splitFace && selectedLayers.includes("face-hands")) {
+      ctx.beginPath();
+      ctx.rect(0, 330, SIZE.width, SIZE.height - 330);
+      ctx.clip();
+    }
     ctx.drawImage(tint(layer.mask!, layer.color), 0, 0);
     ctx.drawImage(layer.outline!, 0, 0, SIZE.width, SIZE.height);
+    if (splitFace) ctx.restore();
   }
   cache.set(key, out);
   if (cache.size > 200) cache.delete(cache.keys().next().value!);

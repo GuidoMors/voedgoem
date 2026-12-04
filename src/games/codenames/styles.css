@@ -17,6 +17,22 @@
   }
 }
 
+.modal.admin-modal[data-game="codenames"] {
+  --admin-surface: #e8dcc0;
+  --admin-panel: #fbf6e8;
+  --admin-input: #fffdf5;
+  --admin-edge: #a8956b;
+  --admin-text: #2b2118;
+  --admin-muted: #6b5b43;
+  --admin-accent: #7a1c1c;
+  --admin-error: #a51d1d;
+  --admin-success: #27623e;
+  --admin-radius: 5px;
+  --admin-scheme: light;
+  --font-big: 'Playfair Display', Georgia, serif;
+  --font-small: 'Libre Baskerville', Georgia, serif;
+}
+
 .modal.stats-modal[data-game="codenames"] {
   --stats-border-radius: 3px;
   --stats-edge: #a8956b;
@@ -52,17 +68,6 @@
 }
 
 body[data-game="codenames"] {
-
-  & .topbar nav a[href="#/chat"] {
-    color: #dc2626;
-    border-color: #7a1c1c;
-  }
-  & .topbar nav a[href="#/chat"]:hover,
-  & .topbar nav a[href="#/chat"]:focus-visible {
-    color: #1e293b;
-    border-color: #1e293b;
-    background: #e8dcc0;
-  }
 
   .cn-board {
     display: grid;
@@ -394,6 +399,7 @@ body[data-game="codenames"] {
   /* ===== Codenames: beige table, playing cards ===== */
   & {
     --neon-rgb: 122, 28, 28;
+    --neon: rgb(var(--neon-rgb));
     --neon-soft: #7a1c1c;
     --themeblack: #e8dcc0;
     --themelog: #fbf6e8;

@@ -101,10 +101,10 @@ export function HubPage({ user }: { user: User }) {
                   <span className="muted lobby-hosted-by">hosted by {lobby.hostName}</span>
                 </div>
                 <span className="row">
-                  <a className="button primary hub-join" href={`#/lobby/${lobby.id}`}>{user.isDisplay ? "Show" : lobby.memberIds.includes(user.id) ? "Reopen" : "Join"}</a>
+                  <a className="button primary hub-join" href={`#/lobby/${lobby.id}`}>{user.isDisplay ? "Show" : lobby.memberIds.includes(user.id) ? "Rejoin" : "Join"}</a>
                   {!user.isDisplay && lobby.memberIds.includes(user.id) && <button className="danger" onClick={() => void leave(lobby)}>Leave</button>}
+                  {(user.isAdmin || lobby.hostId === user.id) && <button className="danger" onClick={() => void close(lobby)}>Close</button>}
                 </span>
-                {(user.isAdmin || lobby.hostId === user.id) && <button className="danger" onClick={() => void close(lobby)}>Close</button>}
               </li>
             ))}
           </ul>

@@ -11,6 +11,22 @@
   --hub-text: #2b2117;
 }
 
+.modal.admin-modal[data-game="pass-time"] {
+  --admin-surface: #efe3c5;
+  --admin-panel: #f8f0db;
+  --admin-input: #fff8e6;
+  --admin-edge: #8d672f;
+  --admin-text: #332416;
+  --admin-muted: #67553c;
+  --admin-accent: #60431f;
+  --admin-error: #982c20;
+  --admin-success: #345f2d;
+  --admin-radius: 8px;
+  --admin-scheme: light;
+  --font-big: Georgia, "Times New Roman", serif;
+  --font-small: Georgia, "Times New Roman", serif;
+}
+
 .modal.stats-modal[data-game="pass-time"] {
   --stats-edge: #8d672f;
   --stats-glow: rgba(80, 51, 24, .12);
@@ -122,16 +138,6 @@
 
 body[data-game="pass-time"] {
 
-  & .topbar nav a[href="#/chat"] {
-    color: #402b1b;
-    border-color: #a77a31;
-  }
-  & .topbar nav a[href="#/chat"]:hover,
-  & .topbar nav a[href="#/chat"]:focus-visible {
-    color: #402b1b;
-    border-color: #402b1b;
-    background: #d9b866;
-  }
   & .modal.chat-modal[data-game="pass-time"] {
     --chat-surface: #e1d0a8;
     --chat-panel: #f5ebd0;

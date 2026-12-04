@@ -31,6 +31,8 @@ export default function App() {
   const [hasHistory, setHasHistory] = useState(false);
   const [lobbyGame, setLobbyGame] = useState<string | null>(null);
   const [kinStarted, setKinStarted] = useState(false);
+  const [cookaloorPlaying, setCookaloorPlaying] = useState(false);
+  const [endGameAction, setEndGameAction] = useState<(() => void) | null>(null);
   const [topbarCollapsed, setTopbarCollapsed] = useState(true);
   const [statsGame, setStatsGame] = useState<string | null>(null);
   const closeModal = useCallback(() => setModal(null), []);
@@ -45,14 +47,16 @@ export default function App() {
     window.addEventListener(RULEBOOK_EVENT, onJump);
     return () => window.removeEventListener(RULEBOOK_EVENT, onJump);
   }, []);
-  const updateLobbyGame = useCallback((game: string | null, started = false) => {
+  const updateLobbyGame = useCallback((game: string | null, playing = false, endGame: (() => void) | null = null) => {
     setLobbyGame(game);
-    setKinStarted(game === "kin" && started);
+    setKinStarted(game === "kin" && playing);
+    setCookaloorPlaying(game === "cookaloor" && playing);
+    setEndGameAction(() => endGame);
   }, []);
   useEffect(() => {
     setTopbarCollapsed(true);
     setMenuOpen(false);
-  }, [kinStarted]);
+  }, [kinStarted, cookaloorPlaying]);
 
   useEffect(() => {
     const onHash = () => { setRoute(readHash()); setMenuOpen(false); setModal(null); };
@@ -94,32 +98,44 @@ export default function App() {
     setMenuOpen(false);
   };
 
+  const endGameButton = endGameAction && <button type="button" className="cookaloor-end-game" onClick={() => { if (window.confirm("End this game early?")) endGameAction(); }}>End game</button>;
+  const replaceLeaveGame = inGame && cookaloorPlaying && user.isAdmin && endGameAction !== null;
+  const topbarToggle = (kinStarted || cookaloorPlaying) && <button type="button" className={kinStarted ? "kin-topbar-toggle" : "cookaloor-topbar-toggle"} aria-label={`${topbarCollapsed ? "Show" : "Hide"} site menu`} aria-expanded={!topbarCollapsed} aria-controls="site-topbar" onClick={() => setTopbarCollapsed(value => !value)}>{topbarCollapsed ? "▼" : "▲"}</button>;
+  const topbar = (
+    <header id="site-topbar" className={`topbar${kinStarted ? ` kin-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}${cookaloorPlaying ? ` cookaloor-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}`} inert={(kinStarted || cookaloorPlaying) && topbarCollapsed}>
+      <a className="brand" href="#/" onClick={event => inGame && event.preventDefault()}>voedgoem</a>
+      <div id="wordle-theme-slot" />
+      <button className="burger" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "✕" : "☰"}</button>
+      <div className={`menu ${menuOpen ? "open" : ""}`}>
+      <nav>
+        {!user.isDisplay && <a href="#/stats" onClick={event => openModal(event, "stats")}>Statistics</a>}
+        {hasHistory && <a href="#/history" onClick={event => openModal(event, "history")}>History</a>}
+        {!user.isDisplay && <a href="#/chat" onClick={event => openModal(event, "chat")}>Chat</a>}
+        {!user.isDisplay && inGame && lobbyGame === "thirtyone" && <a href="#/word-feedback" onClick={event => openModal(event, "wordFeedback")}>Words</a>}
+        {inGame && lobbyGame === "kin" && <a href="#/rulebook" onClick={event => openModal(event, "rulebook")}>Rulebook</a>}
+        {!replaceLeaveGame && endGameButton}
+        {user.isAdmin && <a href="#/admin" onClick={event => openModal(event, "admin")}>Admin</a>}
+        <div id="plenet-language-slot" />
+      </nav>
+      <div className="who">
+        {user.isDisplay
+          ? <span className="pill">display</span>
+          : <a className={`profile-link ${onProfile ? "active" : ""}`} href="#/profile" title="Edit profile" onClick={event => openModal(event, "profile")}><Avatar avatar={user.avatar ?? defaultAvatar(user.id)} size={34} />{user.username}</a>}
+        {replaceLeaveGame ? endGameButton : inGame ? <a className="button" href="#/">Leave game</a> : <button onClick={() => void logout()}>Sign out</button>}
+      </div>
+      </div>
+    </header>
+  );
+
   return (
     <div className="shell">
       {user.isDisplay && <DisplayQr url={window.location.href} />}
-      {kinStarted && <button type="button" className="kin-topbar-toggle" aria-label={`${topbarCollapsed ? "Show" : "Hide"} site menu`} aria-expanded={!topbarCollapsed} aria-controls="site-topbar" onClick={() => setTopbarCollapsed(value => !value)}>{topbarCollapsed ? "▼" : "▲"}</button>}
-      <header id="site-topbar" className={`topbar${kinStarted ? ` kin-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}`} inert={kinStarted && topbarCollapsed}>
-        <a className="brand" href="#/" onClick={event => inGame && event.preventDefault()}>voedgoem</a>
-        <div id="wordle-theme-slot" />
-        <button className="burger" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "✕" : "☰"}</button>
-        <div className={`menu ${menuOpen ? "open" : ""}`}>
-        <nav>
-          {!user.isDisplay && <a href="#/stats" onClick={event => openModal(event, "stats")}>Statistics</a>}
-          {hasHistory && <a href="#/history" onClick={event => openModal(event, "history")}>History</a>}
-          {!user.isDisplay && <a href="#/chat" onClick={event => openModal(event, "chat")}>Chat</a>}
-          {!user.isDisplay && inGame && lobbyGame === "thirtyone" && <a href="#/word-feedback" onClick={event => openModal(event, "wordFeedback")}>Words</a>}
-          {inGame && lobbyGame === "kin" && <a href="#/rulebook" onClick={event => openModal(event, "rulebook")}>Rulebook</a>}
-          {user.isAdmin && <a href="#/admin" onClick={event => openModal(event, "admin")}>Admin</a>}
-          <div id="plenet-language-slot" />
-        </nav>
-        <div className="who">
-          {user.isDisplay
-            ? <span className="pill">display</span>
-            : <a className={`profile-link ${onProfile ? "active" : ""}`} href="#/profile" title="Edit profile" onClick={event => openModal(event, "profile")}><Avatar avatar={user.avatar ?? defaultAvatar(user.id)} size={34} />{user.username}</a>}
-          {inGame ? <a className="button" href="#/">Leave game</a> : <button onClick={() => void logout()}>Sign out</button>}
+      {cookaloorPlaying ? (
+        <div className={`cookaloor-topbar-panel${topbarCollapsed ? " collapsed" : ""}`}>
+          {topbar}
+          {topbarToggle}
         </div>
-        </div>
-      </header>
+      ) : <>{topbarToggle}{topbar}</>}
       <main>
         <HistoryContext.Provider value={{ open: modal === "history", setAvailable: setHasHistory, close: closeModal }}>
         {onProfile && !user.isDisplay ? <ProfilePage user={user} onSaved={setUser} /> : lobbyMatch ? <LobbyPage key={lobbyMatch[1]} lobbyId={lobbyMatch[1]} user={user} onGameChange={updateLobbyGame} chatOpen={modal === "chat"} onChatClose={closeModal} /> : <HubPage user={user} />}
@@ -127,7 +143,7 @@ export default function App() {
       </main>
       {modal === "chat" && !inGame && !user.isDisplay && <HubChatModal onClose={closeModal} />}
       {modal === "stats" && !user.isDisplay && <Modal title="Statistics" onClose={closeModal} gameTheme={statsGame}><StatsPage userId={user.id} defaultGame={inGame ? lobbyGame : null} onGameChange={setStatsGame} /></Modal>}
-      {modal === "admin" && user.isAdmin && <Modal title="Admin" onClose={closeModal} className="admin-modal"><AdminPage /></Modal>}
+      {modal === "admin" && user.isAdmin && <Modal title="Admin" onClose={closeModal} themeGame={inGame ? lobbyGame : null} className="admin-modal"><AdminPage /></Modal>}
       {modal === "wordFeedback" && !user.isDisplay && inGame && lobbyGame === "thirtyone" && <Modal title="31 Seconds word feedback" onClose={closeModal} gameTheme="thirtyone"><WordFeedbackModal /></Modal>}
       {modal === "rulebook" && inGame && lobbyGame === "kin" && <Modal title="❖ Kin Rulebook" onClose={closeModal} wide themeGame="kin" className="rulebook-modal"><RulebookView jump={rulebookJump} /></Modal>}
       {modal === "profile" && !user.isDisplay && <Modal title="Your profile" onClose={closeModal}><ProfilePage user={user} onSaved={setUser} /></Modal>}
