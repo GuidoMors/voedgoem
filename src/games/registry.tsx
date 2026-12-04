@@ -14,7 +14,7 @@ import type { Send } from "./types";
 import type { ReactNode } from "react";
 
 // Keep each game's import and switch case on its own line to reduce merge overlap.
-export function GameLobby({ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls }: { snapshot: LobbySnapshot; userId: string; isHost: boolean; isAdmin: boolean; isDisplay?: boolean; send: Send; hostControls?: ReactNode }) {
+export function GameLobby({ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls, connected }: { snapshot: LobbySnapshot; userId: string; isHost: boolean; isAdmin: boolean; isDisplay?: boolean; send: Send; hostControls?: ReactNode; connected?: boolean }) {
   switch (snapshot.game) {
     case "blokus": return <BlokusLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
     case "codenames": return <CodenamesLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
@@ -26,6 +26,6 @@ export function GameLobby({ snapshot, userId, isHost, isAdmin, isDisplay, send, 
     case "thirtyone": return <ThirtyOneLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
     case "werewolves": return <WerewolvesLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
     case "wordle-pvp": return <WordlePvpLobby {...{ snapshot, userId, isHost, isAdmin, send }} />;
-    case "waar-ligt-dat-land": return <WaarLandLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
+    case "waar-ligt-dat-land": return <WaarLandLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, connected }} />;
   }
 }

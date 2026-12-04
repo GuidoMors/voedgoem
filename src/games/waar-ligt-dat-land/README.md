@@ -50,6 +50,10 @@ custom four-letter room code, or browser-local multiplayer protocol.
   fingers to zoom around the touched location. Use the wheel or zoom controls
   as alternatives, and click a country to guess. Keep the searchable country
   input and keyboard controls available for accessible input.
+- Display accounts follow the active player's rotation and zoom throughout
+  their turn and cannot manipulate their own globe. Other spectators and
+  inactive players retain independent globe controls. Resynchronize the
+  active player's current view on reconnect and turn changes.
 - Give immediate feedback for incorrect guesses, including the guessed
   country's name, approximate great-circle distance to the target, and
   remaining attempts. Mark incorrect guesses so they cannot be selected again

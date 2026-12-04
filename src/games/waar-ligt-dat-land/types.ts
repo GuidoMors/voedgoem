@@ -13,6 +13,7 @@ export interface WaarLandPlayer {
 
 export interface WaarLandSnapshot extends BaseSnapshot {
   game: "waar-ligt-dat-land";
+  globeView: { longitude: number; latitude: number; zoom: number };
   step: "draw" | "guess" | "trivia" | "answer" | "turnComplete";
   roundsPerPlayer: number;
   round: number;

@@ -175,6 +175,7 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }
             isHost={acting ? false : snapshot.host.id === user.id}
             isAdmin={!acting && user.isAdmin}
             isDisplay={user.isDisplay}
+            connected={status === "open"}
             send={user.isDisplay ? noop : acting ? sendAsBot : send}
             hostControls={snapshot.game === "kin" && !user.isDisplay && (snapshot.host.id === user.id || user.isAdmin) ? <>
               <section className="card host-controls-panel">
