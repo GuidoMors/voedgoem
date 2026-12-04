@@ -39,7 +39,7 @@ const TEXT = {
     displayGlobeLabel: "Wereldbolweergave van de speler die aan de beurt is.",
     zoomControls: "Bediening wereldbol", zoomIn: "Inzoomen", zoomOut: "Uitzoomen",
     resetGlobe: "Wereldbol herstellen", rotateHint: "Sleep om de bol te draaien · Knijp of spreid twee vingers om te zoomen op die plek · Scroll of gebruik +/−",
-    far: "Ver", close: "Dichtbij", guessInstructions: "Klik op een land op de wereldbol of zoek het hierboven.",
+    incorrectColor: "Fout", correctColor: "Goed", guessInstructions: "Klik op een land op de wereldbol of zoek het hierboven.",
     globeSearch: "Zoeken naar landen", true: "Waar", false: "Niet waar",
     sayAnswer: "Zeg je antwoord hardop; de beoordelaar ziet het antwoord al en kan je daarna beoordelen.",
     waitingForJudge: "Wachten tot de beoordelaar je antwoord beoordeelt.",
@@ -71,7 +71,7 @@ const TEXT = {
     displayGlobeLabel: "Globe view of the player whose turn it is.",
     zoomControls: "Globe controls", zoomIn: "Zoom in", zoomOut: "Zoom out",
     resetGlobe: "Reset globe view", rotateHint: "Drag to rotate · Pinch with two fingers to zoom around that spot · Scroll or use +/−",
-    far: "Far", close: "Close", guessInstructions: "Click a country on the globe or search its name above.",
+    incorrectColor: "Wrong", correctColor: "Correct", guessInstructions: "Click a country on the globe or search its name above.",
     globeSearch: "Search countries", true: "True", false: "False",
     sayAnswer: "Say your answer out loud; the reviewer can already see the answer and judge it afterwards.",
     waitingForJudge: "Waiting for the reviewer to judge your answer.",
@@ -98,15 +98,6 @@ const CATEGORY_NAMES_EN: Record<string, string> = {
   "Natuur & Dieren": "Nature & Wildlife",
   "Geografie & Weetjes": "Geography & Facts"
 };
-
-function heatClass(distanceKm: number): string {
-  if (distanceKm <= 250) return "heat-6";
-  if (distanceKm <= 1000) return "heat-5";
-  if (distanceKm <= 2500) return "heat-4";
-  if (distanceKm <= 5000) return "heat-3";
-  if (distanceKm <= 10000) return "heat-2";
-  return "heat-1";
-}
 
 function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
@@ -143,22 +134,22 @@ function localizedTurnMessage(snapshot: WaarLandSnapshot, language: Language): s
   return message;
 }
 
-function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, onViewChange, flushRef }: {
+function WorldMap({ snapshot, canGuess, followView, isActive, language, onGuess, onViewChange, flushRef }: {
   snapshot: WaarLandSnapshot;
   canGuess: boolean;
-  isDisplay: boolean;
+  followView: boolean;
   isActive: boolean;
   language: Language;
   onGuess: (countryId: string) => void;
   onViewChange: (view: GlobeView, commit: boolean) => void;
   flushRef: { current: () => void };
 }) {
-  const [view, setView] = useState<GlobeView>(() => isDisplay ? snapshot.globeView ?? DEFAULT_GLOBE_VIEW : { ...DEFAULT_GLOBE_VIEW });
+  const [view, setView] = useState<GlobeView>(() => followView ? snapshot.globeView ?? DEFAULT_GLOBE_VIEW : { ...DEFAULT_GLOBE_VIEW });
   const viewRef = useRef(view);
   const activeRef = useRef(isActive);
   activeRef.current = isActive;
-  const displayRef = useRef(isDisplay);
-  displayRef.current = isDisplay;
+  const followRef = useRef(followView);
+  followRef.current = followView;
   const onViewChangeRef = useRef(onViewChange);
   onViewChangeRef.current = onViewChange;
   const pendingView = useRef<GlobeView | null>(null);
@@ -182,7 +173,6 @@ function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, 
   } | null>(null);
   const inertiaFrame = useRef<number | null>(null);
   const wrong = new Set(snapshot.wrongGuesses);
-  const distances = new Map(snapshot.distanceFeedback.map(guess => [guess.countryId, guess.distanceKm]));
   const names = new Map(snapshot.countries.map(country => [country.id, countryName(country.id, country.name, language)]));
   const projection = useMemo(
     () => geoOrthographic()
@@ -229,12 +219,12 @@ function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, 
     }
   };
   const zoomBy = (factor: number) => {
-    if (displayRef.current) return;
+    if (followRef.current) return;
     stopInertia();
     setGlobeView({ ...viewRef.current, zoom: clampZoom(viewRef.current.zoom * factor) });
   };
   const resetView = () => {
-    if (displayRef.current) return;
+    if (followRef.current) return;
     stopInertia();
     setGlobeView({ ...DEFAULT_GLOBE_VIEW });
   };
@@ -243,7 +233,7 @@ function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, 
     const svg = svgRef.current;
     if (!svg) return;
     const zoomWithWheel = (event: WheelEvent) => {
-      if (displayRef.current) return;
+      if (followRef.current) return;
       event.preventDefault();
       zoomBy(event.deltaY < 0 ? 1.12 : 1 / 1.12);
     };
@@ -267,13 +257,16 @@ function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, 
   }, [isActive]);
 
   useEffect(() => {
-    if (!isDisplay || !snapshot.globeView) return;
+    if (!followView || !snapshot.globeView) return;
+    stopInertia();
+    activePointers.current.clear();
+    drag.current = null;
+    pinch.current = null;
     const next = snapshot.globeView;
     if (viewRef.current.longitude !== next.longitude || viewRef.current.latitude !== next.latitude || viewRef.current.zoom !== next.zoom) {
-      stopInertia();
       setGlobeView(next, false);
     }
-  }, [isDisplay, snapshot.globeView?.longitude, snapshot.globeView?.latitude, snapshot.globeView?.zoom]);
+  }, [followView, snapshot.globeView?.longitude, snapshot.globeView?.latitude, snapshot.globeView?.zoom]);
 
   useEffect(() => () => {
     if (syncTimer.current !== null) window.clearTimeout(syncTimer.current);
@@ -364,6 +357,7 @@ function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, 
   };
 
   const finishPointer = (event: ReactPointerEvent<SVGSVGElement>, cancelled: boolean) => {
+    if (followRef.current) return;
     const wasPinching = pinch.current !== null;
     activePointers.current.delete(event.pointerId);
     if (wasPinching) {
@@ -411,13 +405,13 @@ function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, 
       <div className="wld-globe-stage">
         <svg
           ref={svgRef}
-          className="wld-map"
+          className={`wld-map${followView ? " wld-map-follow" : ""}`}
           viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
           role="group"
-          tabIndex={isDisplay ? -1 : 0}
-          aria-label={isDisplay ? TEXT[language].displayGlobeLabel : TEXT[language].globeLabel}
+          tabIndex={followView ? -1 : 0}
+          aria-label={followView ? TEXT[language].displayGlobeLabel : TEXT[language].globeLabel}
           onKeyDown={event => {
-            if (isDisplay) return;
+            if (followView) return;
             if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "ArrowUp" || event.key === "ArrowDown") {
               event.preventDefault();
               const current = viewRef.current;
@@ -439,7 +433,7 @@ function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, 
             }
           }}
           onPointerDown={event => {
-            if (isDisplay) return;
+            if (followView) return;
             if (event.button !== 0) return;
             stopInertia();
             const [x, y] = svgCoordinates(event);
@@ -475,6 +469,7 @@ function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, 
             };
           }}
           onPointerMove={event => {
+            if (followView) return;
             if (!activePointers.current.has(event.pointerId)) return;
             const [x, y] = svgCoordinates(event);
             const pointer = activePointers.current.get(event.pointerId)!;
@@ -539,21 +534,19 @@ function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, 
           <path d={graticulePath} className="wld-graticule" />
           {COUNTRY_FEATURES.map(country => {
             const countryId = country.properties.id;
-            const distance = distances.get(countryId);
             const target = snapshot.revealedCountryId === countryId;
             return (
               <path
                 key={countryId}
                 d={path(country) ?? undefined}
                 data-country-id={countryId}
-                className={`wld-country${distance !== undefined ? ` ${heatClass(distance)}` : ""}${target ? " target" : ""}`}
+                className={`wld-country${wrong.has(countryId) ? " incorrect" : ""}${target ? " target" : ""}`}
                 aria-label={names.get(countryId) ?? country.properties.name}
               >
               </path>
             );
           })}
           {SMALL_COUNTRIES.map(country => {
-            const distance = distances.get(country.id);
             const target = snapshot.revealedCountryId === country.id;
             const name = names.get(country.id) ?? country.id;
             return (
@@ -561,7 +554,7 @@ function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, 
                 key={country.id}
                 d={pointPath({ type: "Point", coordinates: country.coordinates }) ?? undefined}
                 data-country-id={country.id}
-                className={`wld-country-point${distance !== undefined ? ` ${heatClass(distance)}` : ""}${target ? " target" : ""}`}
+                className={`wld-country-point${wrong.has(country.id) ? " incorrect" : ""}${target ? " target" : ""}`}
                 aria-label={name}
               >
               </path>
@@ -571,17 +564,15 @@ function WorldMap({ snapshot, canGuess, isDisplay, isActive, language, onGuess, 
           <path d={spherePath} className="wld-globe-outline" aria-hidden="true" />
         </svg>
         <div className="wld-map-zoom" aria-label={TEXT[language].zoomControls}>
-          <button type="button" aria-label={TEXT[language].zoomIn} disabled={isDisplay || view.zoom >= MAX_ZOOM} onClick={() => zoomBy(1.2)}>+</button>
-          <button type="button" aria-label={TEXT[language].zoomOut} disabled={isDisplay || view.zoom <= MIN_ZOOM} onClick={() => zoomBy(1 / 1.2)}>−</button>
-          <button type="button" aria-label={TEXT[language].resetGlobe} disabled={isDisplay || (view.longitude === 0 && view.latitude === 0 && view.zoom === 1)} onClick={resetView}>⌂</button>
+          <button type="button" aria-label={TEXT[language].zoomIn} disabled={followView || view.zoom >= MAX_ZOOM} onClick={() => zoomBy(1.2)}>+</button>
+          <button type="button" aria-label={TEXT[language].zoomOut} disabled={followView || view.zoom <= MIN_ZOOM} onClick={() => zoomBy(1 / 1.2)}>−</button>
+          <button type="button" aria-label={TEXT[language].resetGlobe} disabled={followView || (view.longitude === 0 && view.latitude === 0 && view.zoom === 1)} onClick={resetView}>⌂</button>
         </div>
       </div>
       {snapshot.distanceFeedback.length > 0 && (
-        <div className="wld-map-legend" aria-label="Guess distance colors">
-          <span>{TEXT[language].far}</span>
-          <i className="heat-1" /><i className="heat-2" /><i className="heat-3" />
-          <i className="heat-4" /><i className="heat-5" /><i className="heat-6" />
-          <span>{TEXT[language].close}</span>
+        <div className="wld-map-legend" aria-label={language === "nl" ? "Kleuren van de antwoorden" : "Guess colors"}>
+          <i className="incorrect" /><span>{TEXT[language].incorrectColor}</span>
+          <i className="target" /><span>{TEXT[language].correctColor}</span>
         </div>
       )}
       {canGuess && (
@@ -808,7 +799,7 @@ export function WaarLandLobby(props: GameLobbyProps<WaarLandSnapshot> & { connec
                         userId === snapshot.reviewerId ? (
                           <>
                             {snapshot.reviewerId === snapshot.activePlayerId && <p className="muted small">{text.noReviewer}</p>}
-                            <p className="muted small">{text.reviewingNow.replace("{name}", activePlayerName)}</p>
+                            <p className="wld-review-warning" role="status">{text.reviewingNow.replace("{name}", activePlayerName)}</p>
                             <p className="muted small">{text.reviewTrueFalseResponse}</p>
                             <div className="row">
                               <button type="button" onClick={() => send({ type: "grade", correct: true })}>{text.true}</button>
@@ -832,7 +823,7 @@ export function WaarLandLobby(props: GameLobbyProps<WaarLandSnapshot> & { connec
                       {userId === snapshot.reviewerId ? (
                         <>
                           {snapshot.reviewerId === snapshot.activePlayerId && <p className="muted small">{text.noReviewer}</p>}
-                          <p className="muted small">{text.reviewingNow.replace("{name}", activePlayerName)}</p>
+                          <p className="wld-review-warning" role="status">{text.reviewingNow.replace("{name}", activePlayerName)}</p>
                           <div className="row">
                             <button type="button" onClick={() => send({ type: "grade", correct: true })}>{text.approveAnswer}</button>
                             <button type="button" onClick={() => send({ type: "grade", correct: false })}>{text.rejectAnswer}</button>
@@ -869,7 +860,7 @@ export function WaarLandLobby(props: GameLobbyProps<WaarLandSnapshot> & { connec
             <WorldMap
               snapshot={snapshot}
               canGuess={canGuess}
-              isDisplay={!!props.isDisplay}
+              followView={!!props.isDisplay || !active}
               isActive={active && !props.isDisplay && props.connected !== false}
               language={language}
               onGuess={countryId => send({ type: "guess", countryId })}

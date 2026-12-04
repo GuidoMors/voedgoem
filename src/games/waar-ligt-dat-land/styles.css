@@ -192,6 +192,11 @@ body[data-game="waar-ligt-dat-land"] {
     cursor: grabbing;
   }
 
+  & .wld-map-follow {
+    cursor: default;
+    touch-action: pan-y pinch-zoom;
+  }
+
   & .wld-map:focus-visible {
     outline: 2px solid var(--neon);
     outline-offset: 3px;
@@ -232,40 +237,10 @@ body[data-game="waar-ligt-dat-land"] {
     stroke: #f4f3d9;
   }
 
-  & .wld-country.heat-1,
-  & .wld-country-point.heat-1 {
-    fill: #550404;
-    stroke: #741b1b;
-  }
-
-  & .wld-country.heat-2,
-  & .wld-country-point.heat-2 {
-    fill: #a10909;
-    stroke: #af2222;
-  }
-
-  & .wld-country.heat-3,
-  & .wld-country-point.heat-3 {
-    fill: #ec2d2d;
-    stroke: #fa6e6e;
-  }
-
-  & .wld-country.heat-4,
-  & .wld-country-point.heat-4 {
-    fill: #ed6543;
-    stroke: #ffba9a;
-  }
-
-  & .wld-country.heat-5,
-  & .wld-country-point.heat-5 {
-    fill: #ed8a43;
-    stroke: #ffd19a;
-  }
-
-  & .wld-country.heat-6,
-  & .wld-country-point.heat-6 {
-    fill: #dfd43b;
-    stroke: #d6cf6f;
+  & .wld-country.incorrect,
+  & .wld-country-point.incorrect {
+    fill: #e83c4b;
+    stroke: #ff9aa1;
   }
 
   & .wld-country.target,
@@ -383,17 +358,9 @@ body[data-game="waar-ligt-dat-land"] {
     border-radius: 999px;
   }
 
-  & .wld-map-legend .heat-1 { background: #550404; }
+  & .wld-map-legend .incorrect { background: #e83c4b; }
 
-  & .wld-map-legend .heat-2 { background: #a10909; }
-
-  & .wld-map-legend .heat-3 { background: #ec2d2d; }
-
-  & .wld-map-legend .heat-4 { background: #ed6543; }
-
-  & .wld-map-legend .heat-5 { background: #ed8a43; }
-
-  & .wld-map-legend .heat-6 { background: #dfd43b; }
+  & .wld-map-legend .target { background: #57d890; }
 
   & .wld-map-instructions {
     margin: 0;
@@ -686,6 +653,18 @@ body[data-game="waar-ligt-dat-land"] {
   & .wld-country:hover {
     fill: #fff0a5;
     stroke: #fff;
+  }
+
+  & .wld-country.incorrect,
+  & .wld-country-point.incorrect {
+    fill: #e83c4b;
+    stroke: #ff9aa1;
+  }
+
+  & .wld-country.target,
+  & .wld-country-point.target {
+    fill: #57d890;
+    stroke: #e0ffcf;
   }
 
   & .wld-map-zoom button,
