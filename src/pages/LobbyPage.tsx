@@ -152,7 +152,7 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }
                 ))}
               </ul>
             )}
-            {!supportsAutopilot && snapshot.bots.length > 0 && <p className="muted small">Autopilot is unavailable because answers to the trivia questions are self-graded.</p>}
+            {!supportsAutopilot && snapshot.bots.length > 0 && <p className="muted small">Autopilot is unavailable because trivia answers require a player to judge them.</p>}
           </div>}
         </section>
       );

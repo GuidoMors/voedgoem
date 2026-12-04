@@ -13,12 +13,15 @@ Coordinate wire-format and game-rule changes with the sibling server guide at
   third attempt. Three incorrect guesses score 0; reveal the target country.
 - Finding the country leads to one trivia question worth 1 additional point.
   Balance question selection between true/false and open-ended questions.
-  True/false questions are checked immediately by the game. For open-ended
-  questions, finding the country immediately shows the question to the active
-  player and the answer to the reviewer. The active player answers aloud; the
-  next connected reviewer judges it. After judgment, reveal the answer to all
-  players and display spectators. If no other player is connected, the active
-  player reviews their own answer.
+  For true/false questions, the active player answers aloud and the next
+  connected reviewer sees the correct answer and explanation, then records
+  whether the player said True or False. For open-ended questions, the reviewer
+  sees the answer while the active player answers aloud. Identify the active
+  player above the reviewer controls. Award the trivia point only when the
+  recorded true/false answer matches the key or the open-ended answer is
+  approved. After judgment, reveal the answer to all players and display
+  spectators. If no other player is connected, the active player reviews their
+  own answer.
 - After the turn's feedback, the active player advances to the next turn. The
   game ends after the configured number of rounds has been played by every
   participant. Rank by total score; equal scores are ties.
@@ -41,10 +44,11 @@ custom four-letter room code, or browser-local multiplayer protocol.
   bottom `HostControlsTab`. Disable Start until there is at least one seated
   participant and show clear readiness guidance.
 - Show participant names, scores, and the active-turn highlight throughout
-  play. Only the active participant can draw, select a country, answer a
-  question, or advance the turn.
-  Display spectators must not see an open-ended answer before the reviewer
-  judges it.
+  play. Only the active participant can draw, select a country, or advance the
+  turn. The active participant answers questions aloud; show true/false choice
+  buttons only to the reviewer, and show other viewers a waiting message.
+  Non-reviewers, including display spectators, must not see the answer or
+  explanation before the reviewer judges it.
 - Present the country clue on a card and a rotatable, zoomable SVG globe beside
   or below it. Drag with one pointer to rotate; on touch devices, pinch with two
   fingers to zoom around the touched location. Use the wheel or zoom controls
@@ -102,11 +106,10 @@ custom four-letter room code, or browser-local multiplayer protocol.
   snapshots before reveal/resolution. The clue country name is public. Use the
   server snapshot contract and verify spectator, active-player, and other-
   player views.
-- True/false questions are scored immediately by the server. Open-ended
-  answers are reviewed once by the next connected player in turn order; only
-  that reviewer sees the answer before grading. Reveal it to all viewers after
-  judgment. When no other player is connected, the active player reviews their
-  own answer.
+- True/false and open-ended answers are reviewed once by the next connected
+  player in turn order; only that reviewer sees the answer before grading.
+  Reveal it to all viewers after judgment. When no other player is connected,
+  the active player reviews their own answer.
 - Make active-player controls visibly disabled for spectators and other
   participants. Include keyboard-accessible country search, arrow-key globe
   rotation, plus/minus zoom, and a reset shortcut in addition to pointer input.
