@@ -49,11 +49,14 @@ custom four-letter room code, or browser-local multiplayer protocol.
   or below it. Drag with one pointer to rotate; on touch devices, pinch with two
   fingers to zoom around the touched location. Use the wheel or zoom controls
   as alternatives, and click a country to guess. Keep the searchable country
-  input and keyboard controls available for accessible input.
+  input and keyboard controls available for accessible input. During a search,
+  all spectators follow the active player's globe rotation and zoom; only the
+  active player can manipulate the globe.
 - Give immediate feedback for incorrect guesses, including the guessed
   country's name, approximate great-circle distance to the target, and
-  remaining attempts. Mark incorrect guesses so they cannot be selected again
-  during that turn.
+  remaining attempts. Show incorrect guesses in red and the revealed target in
+  green, and mark incorrect guesses so they cannot be selected again during
+  that turn.
 - On a correct guess or exhausted attempts, reveal and highlight the target
   country. On a correct guess, show the trivia card, category, answer controls,
   and scoring feedback. The clue country name is visible from the start, but
@@ -76,8 +79,8 @@ custom four-letter room code, or browser-local multiplayer protocol.
   Natural Earth 1:110m country paths in `map-data.ts` onto an interactive
   orthographic globe using `d3-geo`, plus point markers for small countries
   without a path; their clickable markers scale in direct proportion to globe
-  zoom. Incorrect guesses are shaded by distance to the target. Country IDs
-  are ISO-3166 alpha-3. The
+  zoom. Incorrect guesses are red regardless of distance to the target.
+  Country IDs are ISO-3166 alpha-3. The
   geometry is public domain from Natural Earth
   (https://www.naturalearthdata.com/); the supplied HTML's fallback points
   are used for microstates/islands. Bundle the map and its projection locally;

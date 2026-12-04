@@ -8,12 +8,8 @@ import type { GameLobbyProps } from "../types";
 import { COUNTRY_FEATURES, COUNTRY_NAMES_EN, SMALL_COUNTRIES } from "./globe-data";
 import type { WaarLandSnapshot } from "./types";
 
-interface GlobeView {
-  longitude: number;
-  latitude: number;
-  zoom: number;
-}
-
+type GlobeView = WaarLandSnapshot["globeView"];
+const DEFAULT_GLOBE_VIEW: GlobeView = { longitude: 0, latitude: 0, zoom: 1 };
 const MAP_WIDTH = 640;
 const MAP_HEIGHT = 440;
 const GLOBE_RADIUS = 190;
@@ -35,9 +31,10 @@ const TEXT = {
     selectCountry: "Kies het land op de wereldbol.", searchingCountry: "zoekt dit land.",
     searchCountry: "Zoek een land…", guess: "Raden", searchLabel: "Zoek een land om te raden",
     globeLabel: "Interactieve wereldbol. Sleep om te draaien; gebruik twee vingers om in en uit te zoomen en te richten; gebruik plus en min voor toegankelijk zoomen. Zoek een land om te raden.",
+    globeFollowLabel: "Wereldbolweergave van de actieve speler. De kaart beweegt mee; alleen de speler die aan de beurt is kan deze bedienen.",
     zoomControls: "Bediening wereldbol", zoomIn: "Inzoomen", zoomOut: "Uitzoomen",
     resetGlobe: "Wereldbol herstellen", rotateHint: "Sleep om de bol te draaien · Knijp of spreid twee vingers om te zoomen op die plek · Scroll of gebruik +/−",
-    far: "Ver", close: "Dichtbij", guessInstructions: "Klik op een land op de wereldbol of zoek het hierboven.",
+    incorrectColor: "Fout", correctColor: "Goed", guessInstructions: "Klik op een land op de wereldbol of zoek het hierboven.",
     globeSearch: "Zoeken naar landen", true: "Waar", false: "Niet waar",
     sayAnswer: "Zeg je antwoord hardop; de beoordelaar ziet het antwoord al en kan je daarna beoordelen.",
     waitingForJudge: "Zeg je antwoord hardop. De beoordelaar kan het antwoord nakijken.",
@@ -63,9 +60,10 @@ const TEXT = {
     selectCountry: "Select the country on the globe.", searchingCountry: "is looking for this country.",
     searchCountry: "Search countries…", guess: "Guess", searchLabel: "Search for a country to guess",
     globeLabel: "Interactive globe. Drag to rotate; use two fingers to zoom in or out around that spot; use plus and minus for accessible zoom. Search for a country to guess.",
+    globeFollowLabel: "Globe view of the active player. The map follows their movements; only the active player can control it.",
     zoomControls: "Globe controls", zoomIn: "Zoom in", zoomOut: "Zoom out",
     resetGlobe: "Reset globe view", rotateHint: "Drag to rotate · Pinch with two fingers to zoom around that spot · Scroll or use +/−",
-    far: "Far", close: "Close", guessInstructions: "Click a country on the globe or search its name above.",
+    incorrectColor: "Wrong", correctColor: "Correct", guessInstructions: "Click a country on the globe or search its name above.",
     globeSearch: "Search countries", true: "True", false: "False",
     sayAnswer: "Say your answer out loud; the reviewer can already see the answer and judge it afterwards.",
     waitingForJudge: "Say your answer out loud. The reviewer can judge it now.",
@@ -89,15 +87,6 @@ const CATEGORY_NAMES_EN: Record<string, string> = {
   "Natuur & Dieren": "Nature & Wildlife",
   "Geografie & Weetjes": "Geography & Facts"
 };
-
-function heatClass(distanceKm: number): string {
-  if (distanceKm <= 250) return "heat-6";
-  if (distanceKm <= 1000) return "heat-5";
-  if (distanceKm <= 2500) return "heat-4";
-  if (distanceKm <= 5000) return "heat-3";
-  if (distanceKm <= 10000) return "heat-2";
-  return "heat-1";
-}
 
 function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
@@ -134,14 +123,23 @@ function localizedTurnMessage(snapshot: WaarLandSnapshot, language: Language): s
   return message;
 }
 
-function WorldMap({ snapshot, canGuess, language, onGuess }: {
+function WorldMap({ snapshot, canGuess, language, onGuess, onViewChange }: {
   snapshot: WaarLandSnapshot;
   canGuess: boolean;
   language: Language;
   onGuess: (countryId: string) => void;
+  onViewChange: (view: GlobeView, commit: boolean) => void;
 }) {
-  const [view, setView] = useState<GlobeView>({ longitude: 0, latitude: 0, zoom: 1 });
+  const sharedView = snapshot.globeView ?? DEFAULT_GLOBE_VIEW;
+  const [view, setView] = useState<GlobeView>(() => ({ ...sharedView }));
   const viewRef = useRef(view);
+  const canGuessRef = useRef(canGuess);
+  canGuessRef.current = canGuess;
+  const onViewChangeRef = useRef(onViewChange);
+  onViewChangeRef.current = onViewChange;
+  const pendingGlobeView = useRef<GlobeView | null>(null);
+  const viewSyncTimer = useRef<number | null>(null);
+  const viewCommitTimer = useRef<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const activePointers = useRef(new Map<number, { point: [number, number]; type: string }>());
   const pinch = useRef<{ distance: number; midpoint: [number, number] } | null>(null);
@@ -160,7 +158,6 @@ function WorldMap({ snapshot, canGuess, language, onGuess }: {
   } | null>(null);
   const inertiaFrame = useRef<number | null>(null);
   const wrong = new Set(snapshot.wrongGuesses);
-  const distances = new Map(snapshot.distanceFeedback.map(guess => [guess.countryId, guess.distanceKm]));
   const names = new Map(snapshot.countries.map(country => [country.id, countryName(country.id, country.name, language)]));
   const projection = useMemo(
     () => geoOrthographic()
@@ -175,12 +172,34 @@ function WorldMap({ snapshot, canGuess, language, onGuess }: {
   const pointPath = useMemo(() => geoPath(projection).pointRadius(pointRadius), [pointRadius, projection]);
   const spherePath = path({ type: "Sphere" }) ?? "";
   const graticulePath = path(geoGraticule10()) ?? "";
-  const guess = (countryId: string) => {
-    if (canGuess && !wrong.has(countryId)) onGuess(countryId);
+  const flushGlobeView = (commit = false) => {
+    if (viewSyncTimer.current !== null) window.clearTimeout(viewSyncTimer.current);
+    viewSyncTimer.current = null;
+    const next = pendingGlobeView.current ?? (commit ? viewRef.current : null);
+    pendingGlobeView.current = null;
+    if (commit && viewCommitTimer.current !== null) window.clearTimeout(viewCommitTimer.current);
+    if (commit) viewCommitTimer.current = null;
+    if (next && canGuessRef.current) onViewChangeRef.current(next, commit);
   };
-  const setGlobeView = (next: GlobeView) => {
+  const guess = (countryId: string) => {
+    if (canGuess && !wrong.has(countryId)) {
+      flushGlobeView();
+      onGuess(countryId);
+    }
+  };
+  const setGlobeView = (next: GlobeView, broadcast = true) => {
     viewRef.current = next;
     setView(next);
+    if (!broadcast || !canGuessRef.current) return;
+    pendingGlobeView.current = next;
+    if (viewSyncTimer.current === null) {
+      viewSyncTimer.current = window.setTimeout(() => flushGlobeView(), 50);
+    }
+    if (viewCommitTimer.current !== null) window.clearTimeout(viewCommitTimer.current);
+    viewCommitTimer.current = window.setTimeout(() => {
+      viewCommitTimer.current = null;
+      flushGlobeView(true);
+    }, 300);
   };
   const stopInertia = () => {
     if (inertiaFrame.current !== null) {
@@ -189,18 +208,21 @@ function WorldMap({ snapshot, canGuess, language, onGuess }: {
     }
   };
   const zoomBy = (factor: number) => {
+    if (!canGuessRef.current) return;
     stopInertia();
     setGlobeView({ ...viewRef.current, zoom: clampZoom(viewRef.current.zoom * factor) });
   };
   const resetView = () => {
+    if (!canGuessRef.current) return;
     stopInertia();
-    setGlobeView({ longitude: 0, latitude: 0, zoom: 1 });
+    setGlobeView({ ...DEFAULT_GLOBE_VIEW });
   };
 
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const zoomWithWheel = (event: WheelEvent) => {
+      if (!canGuessRef.current) return;
       event.preventDefault();
       zoomBy(event.deltaY < 0 ? 1.12 : 1 / 1.12);
     };
@@ -209,6 +231,23 @@ function WorldMap({ snapshot, canGuess, language, onGuess }: {
       svg.removeEventListener("wheel", zoomWithWheel);
       if (inertiaFrame.current !== null) cancelAnimationFrame(inertiaFrame.current);
     };
+  }, []);
+
+  useEffect(() => {
+    if (canGuess) return;
+    stopInertia();
+    const current = viewRef.current;
+    if (
+      current.longitude === sharedView.longitude
+      && current.latitude === sharedView.latitude
+      && current.zoom === sharedView.zoom
+    ) return;
+    setGlobeView(sharedView, false);
+  }, [canGuess, sharedView.latitude, sharedView.longitude, sharedView.zoom]);
+
+  useEffect(() => () => {
+    if (viewSyncTimer.current !== null) window.clearTimeout(viewSyncTimer.current);
+    if (viewCommitTimer.current !== null) window.clearTimeout(viewCommitTimer.current);
   }, []);
 
   const svgCoordinates = (event: ReactPointerEvent<SVGSVGElement>): [number, number] => {
@@ -342,12 +381,13 @@ function WorldMap({ snapshot, canGuess, language, onGuess }: {
       <div className="wld-globe-stage">
         <svg
           ref={svgRef}
-          className="wld-map"
+          className={`wld-map${canGuess ? "" : " wld-map-follow"}`}
           viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
           role="group"
-          tabIndex={0}
-          aria-label={TEXT[language].globeLabel}
+          tabIndex={canGuess ? 0 : -1}
+          aria-label={canGuess ? TEXT[language].globeLabel : TEXT[language].globeFollowLabel}
           onKeyDown={event => {
+            if (!canGuessRef.current) return;
             if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "ArrowUp" || event.key === "ArrowDown") {
               event.preventDefault();
               const current = viewRef.current;
@@ -369,6 +409,7 @@ function WorldMap({ snapshot, canGuess, language, onGuess }: {
             }
           }}
           onPointerDown={event => {
+            if (!canGuessRef.current) return;
             if (event.button !== 0) return;
             stopInertia();
             const [x, y] = svgCoordinates(event);
@@ -468,21 +509,19 @@ function WorldMap({ snapshot, canGuess, language, onGuess }: {
           <path d={graticulePath} className="wld-graticule" />
           {COUNTRY_FEATURES.map(country => {
             const countryId = country.properties.id;
-            const distance = distances.get(countryId);
             const target = snapshot.revealedCountryId === countryId;
             return (
               <path
                 key={countryId}
                 d={path(country) ?? undefined}
                 data-country-id={countryId}
-                className={`wld-country${distance !== undefined ? ` ${heatClass(distance)}` : ""}${target ? " target" : ""}`}
+                className={`wld-country${wrong.has(countryId) ? " incorrect" : ""}${target ? " target" : ""}`}
                 aria-label={names.get(countryId) ?? country.properties.name}
               >
               </path>
             );
           })}
           {SMALL_COUNTRIES.map(country => {
-            const distance = distances.get(country.id);
             const target = snapshot.revealedCountryId === country.id;
             const name = names.get(country.id) ?? country.id;
             return (
@@ -490,7 +529,7 @@ function WorldMap({ snapshot, canGuess, language, onGuess }: {
                 key={country.id}
                 d={pointPath({ type: "Point", coordinates: country.coordinates }) ?? undefined}
                 data-country-id={country.id}
-                className={`wld-country-point${distance !== undefined ? ` ${heatClass(distance)}` : ""}${target ? " target" : ""}`}
+                className={`wld-country-point${wrong.has(country.id) ? " incorrect" : ""}${target ? " target" : ""}`}
                 aria-label={name}
               >
               </path>
@@ -500,17 +539,15 @@ function WorldMap({ snapshot, canGuess, language, onGuess }: {
           <path d={spherePath} className="wld-globe-outline" aria-hidden="true" />
         </svg>
         <div className="wld-map-zoom" aria-label={TEXT[language].zoomControls}>
-          <button type="button" aria-label={TEXT[language].zoomIn} disabled={view.zoom >= MAX_ZOOM} onClick={() => zoomBy(1.2)}>+</button>
-          <button type="button" aria-label={TEXT[language].zoomOut} disabled={view.zoom <= MIN_ZOOM} onClick={() => zoomBy(1 / 1.2)}>−</button>
-          <button type="button" aria-label={TEXT[language].resetGlobe} disabled={view.longitude === 0 && view.latitude === 0 && view.zoom === 1} onClick={resetView}>⌂</button>
+          <button type="button" aria-label={TEXT[language].zoomIn} disabled={!canGuess || view.zoom >= MAX_ZOOM} onClick={() => zoomBy(1.2)}>+</button>
+          <button type="button" aria-label={TEXT[language].zoomOut} disabled={!canGuess || view.zoom <= MIN_ZOOM} onClick={() => zoomBy(1 / 1.2)}>−</button>
+          <button type="button" aria-label={TEXT[language].resetGlobe} disabled={!canGuess || (view.longitude === 0 && view.latitude === 0 && view.zoom === 1)} onClick={resetView}>⌂</button>
         </div>
       </div>
-      {snapshot.distanceFeedback.length > 0 && (
-        <div className="wld-map-legend" aria-label="Guess distance colors">
-          <span>{TEXT[language].far}</span>
-          <i className="heat-1" /><i className="heat-2" /><i className="heat-3" />
-          <i className="heat-4" /><i className="heat-5" /><i className="heat-6" />
-          <span>{TEXT[language].close}</span>
+      {(snapshot.distanceFeedback.length > 0 || snapshot.revealedCountryId) && (
+        <div className="wld-map-legend" aria-label={language === "nl" ? "Kleuren van de uitkomst" : "Guess result colors"}>
+          <span>{TEXT[language].incorrectColor}</span><i className="incorrect" />
+          <span>{TEXT[language].correctColor}</span><i className="target" />
         </div>
       )}
       {canGuess && (
@@ -773,7 +810,13 @@ export function WaarLandLobby(props: GameLobbyProps<WaarLandSnapshot>) {
                 </>
               )}
             </section>
-            <WorldMap snapshot={snapshot} canGuess={canGuess} language={language} onGuess={countryId => send({ type: "guess", countryId })} />
+            <WorldMap
+              snapshot={snapshot}
+              canGuess={canGuess}
+              language={language}
+              onGuess={countryId => send({ type: "guess", countryId })}
+              onViewChange={(view, commit) => send({ type: "globeView", ...view, commit })}
+            />
           </div>
           {ownPlayer && <p className="muted small">{text.yourScore}: {ownPlayer.score} · {text.countriesFound}: {ownPlayer.countriesFound}</p>}
           {isHost && <HostControlsTab>
