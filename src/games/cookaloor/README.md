@@ -82,6 +82,8 @@
 - Held and ground stacks share `ItemStack.tsx`, preserving all ingredients,
   duplicates and larger tools. Ground placement uses the original floor/counter
   height difference and scales artwork/stack spacing with the board cell.
+- An empty held plate collects ingredients from a tool on a tile, leaving the
+  tool behind.
 - Placing ingredients on a chopping board starts server-owned manual processing.
   The original eight knife frames loop only while `processingActive` is
   true. Movement interrupts chopping, retains partial progress and hides the
