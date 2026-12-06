@@ -85,6 +85,6 @@ export interface CookaloorSnapshot extends BaseSnapshot {
   canBan: boolean;
   yourBanMenuOpen: boolean;
   yourBanUsed: boolean;
-  trayMeals: { id: number; x: number; y: number; ingredients: string[]; tool: string | null }[];
+  trayMeals: { id: number; x: number; y: number; ingredients: string[]; tool: string | null; completed?: boolean }[];
   you: string | null;
 }

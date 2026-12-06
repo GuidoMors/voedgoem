@@ -54,6 +54,8 @@
 .cookaloor-cell > .cookaloor-floor-tile { left: 0; top: 33.333%; height: 100%; }
 .cookaloor-black-floor { position: absolute; left: 0; top: 33.333%; width: 100%; height: 100%; background: #000; }
 .cookaloor-cell > .cookaloor-blocking-tile { left: 0; top: 0; height: 133.333%; }
+.cookaloor-tile-items { position: absolute; pointer-events: none; }
+.cookaloor-tray-completed { position: absolute; left: 15%; top: -30%; width: 70%; z-index: 3; pointer-events: none; }
 .cookaloor-ground-stack { position: absolute; z-index: 2; pointer-events: none; }
 .cookaloor-dispenser-stack { position: absolute; z-index: 4; pointer-events: none; }
 .cookaloor-dispenser-charge { position: absolute; z-index: 4; right: 7%; bottom: 8%; padding: 0 3px; border-radius: 3px; background: #111b; color: #fff; font-weight: 700; font-size: clamp(10px, 1.4vw, 18px); pointer-events: none; }

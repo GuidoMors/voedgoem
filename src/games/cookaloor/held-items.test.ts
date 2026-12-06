@@ -191,7 +191,7 @@ test("display accounts and banned Impasta chefs see the whole kitchen while acti
       ...snapshot,
       grid: snapshot.grid.map((row, y) => row.map((tile, x) => x === 0 && y === 0 ? "servingtray" : tile)),
       recipes: [{ id: "recipe", name: "Test recipe", team: 1, ingredients: ["bun"], points: 10, difficulty: 1, timer: 90 }],
-      trayMeals: [{ id: 1, x: 0, y: 0, ingredients: ["bun"], tool: "plate" }],
+      trayMeals: [{ id: 1, x: 0, y: 0, ingredients: ["bun"], tool: "plate", completed: true }],
       yourRole: "regular"
     };
     const sidebar = renderToStaticMarkup(createElement(CookaloorLobby, {
@@ -202,6 +202,13 @@ test("display accounts and banned Impasta chefs see the whole kitchen while acti
     assert.ok(sidebar.includes("Good Chef"));
     assert.ok(sidebar.includes("Sent from the kitchen"));
     assert.ok(sidebar.includes('class="cookaloor-ground-stack"'));
+    assert.ok(sidebar.includes('class="cookaloor-tray-completed"'));
+    assert.ok(sidebar.includes('alt="Recipe completed"'));
+    const unfinished = renderToStaticMarkup(createElement(CookaloorLobby, {
+      snapshot: { ...sidebarSnapshot, trayMeals: [{ ...sidebarSnapshot.trayMeals[0], completed: false }] },
+      userId: "chef", isHost: false, isAdmin: false, send: () => {}
+    }));
+    assert.ok(!unfinished.includes('class="cookaloor-tray-completed"'));
     assert.ok(!sidebar.includes("cookaloor-tray-board-stack"));
     assert.ok(!sidebar.includes("<h2>Serving tray"));
     assert.ok(!sidebar.includes("<h2>How to play"));

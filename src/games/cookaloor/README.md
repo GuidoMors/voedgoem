@@ -81,7 +81,8 @@
   server-provided duration. Carried stacks retain progress but never advance.
 - Held and ground stacks share `ItemStack.tsx`, preserving all ingredients,
   duplicates and larger tools. Ground placement uses the original floor/counter
-  height difference and scales artwork/stack spacing with the board cell.
+  height difference and scales artwork/stack spacing with the board cell. Items
+  on rows below a chef render in front of the whole chef; same-row items stay behind.
 - Placing ingredients on a chopping board starts server-owned manual processing.
   The original eight knife frames loop only while `processingActive` is
   true. Movement interrupts chopping, retains partial progress and hides the
@@ -127,6 +128,8 @@
   banner is hidden on desktop so it does not reveal the role without a click.
 - Take a clean plate from a serving tray, complete and plate each order, then
   return each meal to its own serving tray.
+- A correctly plated, still-needed order shows a persistent thumbs-up and locks
+  its tray against pickup or additional items. Incorrect meals remain editable.
 - Good Chefs win automatically when the trays contain exactly the required
   plated meals. Incorrect or incomplete meals can be corrected; imposters win
   if time expires first.

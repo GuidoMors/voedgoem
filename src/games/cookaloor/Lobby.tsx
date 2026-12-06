@@ -5,7 +5,7 @@ import { HostControlsTab } from "../../components/HostControlsTab";
 import { KickButton } from "../../components/KickButton";
 import type { GameLobbyProps } from "../types";
 import type { CookaloorCardinalDirection, CookaloorDirection, CookaloorSnapshot } from "./types";
-import { avatarBlockClip, isBlockingTile } from "./depth";
+import { avatarBlockClip, isBlockingTile, itemLayerDepth, playerLayerDepth } from "./depth";
 import { HeldItems } from "./HeldItems";
 import { GroundStack } from "./GroundStack";
 import { DispenserStack } from "./DispenserStack";
@@ -364,7 +364,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
     : 0;
   const playerDepths = new Map([...renderedPlayers.current]
     .sort((a, b) => a[1].y - b[1].y || a[0].localeCompare(b[0]))
-    .map(([id], rank) => [id, snapshot.height * 1000 + rank]));
+    .map(([id, position], rank) => [id, playerLayerDepth(position.y, snapshot.height, rank)]));
   useEffect(() => {
     let frame = 0;
     const animate = (now: number) => {
@@ -382,7 +382,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
         const avatarWidth = Math.max(18, cell * 0.82 * 1.05) * 1.1;
         const avatarHeight = avatarWidth * 1.5;
         elements.group.style.transform = `translate3d(${(rendered.x + 0.5) * cell - avatarWidth / 2}px, ${(rendered.y + 0.5) * cell - avatarHeight * 0.5}px, 0)`;
-        elements.group.style.zIndex = String(snapshot.height * 1000 + rank);
+        elements.group.style.zIndex = String(playerLayerDepth(rendered.y, snapshot.height, rank));
         const clip = avatarBlockClip(snapshot.grid, rendered.x, rendered.y, cell, avatarWidth, avatarHeight);
         if (elements.body) elements.body.style.clipPath = clip;
       }
@@ -512,20 +512,28 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
         } as CSSProperties}>
           {snapshot.grid.map((row, y) => row.map((tile, x) => {
             const image = tileImage(tile);
-            const item = snapshot.items.find(candidate => candidate.x === x && candidate.y === y);
             const dispenser = snapshot.dispensers.find(candidate => candidate.x === x && candidate.y === y);
-            const trayMeal = tile === "servingtray"
-              ? snapshot.trayMeals.find(meal => meal.x === x && meal.y === y)
-              : null;
             const blocking = isBlockingTile(tile);
             return <div className={`cookaloor-cell${blocking ? " blocking" : " floor"}`} key={`${x}-${y}`} style={{ width: cell, height: cell, zIndex: blocking ? y * 1000 : 0 }}>
               {tile === "floorblack" && <div className="cookaloor-black-floor" />}
               {image && <img className={blocking ? "cookaloor-blocking-tile" : "cookaloor-floor-tile"} src={image} alt="" />}
-              {trayMeal && <GroundStack item={trayMeal} cell={cell} blocking={blocking} />}
-              {item && <GroundStack item={item} cell={cell} blocking={blocking} />}
               {dispenser && dispenser.charges >= 0 && (tile === "platedispenser1"
                 ? <DispenserStack charges={dispenser.charges} cell={cell} />
                 : <span className="cookaloor-dispenser-charge" aria-label={`${dispenser.charges} dishes available`}>{dispenser.charges}</span>)}
+            </div>;
+          }))}
+          {snapshot.grid.map((row, y) => row.map((tile, x) => {
+            const item = snapshot.items.find(candidate => candidate.x === x && candidate.y === y);
+            const trayMeal = tile === "servingtray"
+              ? snapshot.trayMeals.find(meal => meal.x === x && meal.y === y)
+              : null;
+            if (!item && !trayMeal) return null;
+            const blocking = isBlockingTile(tile);
+            return <div className="cookaloor-tile-items" key={`${x}-${y}`}
+              style={{ left: x * cell, top: y * cell, width: cell, height: cell, zIndex: itemLayerDepth(y, snapshot.height) }}>
+              {trayMeal && <GroundStack item={trayMeal} cell={cell} blocking={blocking} />}
+              {item && <GroundStack item={item} cell={cell} blocking={blocking} />}
+              {trayMeal?.completed && <img className="cookaloor-tray-completed" src="/cookaloor/effects/submit/submitgood.png" alt="Recipe completed" />}
             </div>;
           }))}
           {snapshot.players.filter(player => !player.banned).map(player => {
@@ -551,7 +559,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
                   playerElements.current.set(player.id, refs);
                 }}
                 className="cookaloor-player-group"
-                style={{ ...style, zIndex: playerDepths.get(player.id) ?? snapshot.height * 1000 }}
+                style={{ ...style, zIndex: playerDepths.get(player.id) ?? playerLayerDepth(rendered.y, snapshot.height, 0) }}
               >
                 <div className="cookaloor-player-art" style={{ transform: `rotate(${slipTilt}deg)` }}>
                 <div
@@ -597,7 +605,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
               </div>
             );
           })}
-          <div className="cookaloor-submissions" style={{ zIndex: (snapshot.height + 1) * 1000 }}>
+          <div className="cookaloor-submissions" style={{ zIndex: (snapshot.height * 2 + 3) * 1000 }}>
             {snapshot.submissions.map(submission => <SubmissionEffect key={submission.id} submission={submission} cell={cell} />)}
           </div>
         </div>
