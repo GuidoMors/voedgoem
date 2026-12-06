@@ -127,6 +127,7 @@
   banner is hidden on desktop so it does not reveal the role without a click.
 - Take a clean plate from a serving tray, complete and plate each order, then
   return each meal to its own serving tray.
+- Completed-tray thumbs-up indicators are small and slightly transparent.
 - Good Chefs win automatically when the trays contain exactly the required
   plated meals. Incorrect or incomplete meals can be corrected; imposters win
   if time expires first.

@@ -66,6 +66,7 @@
 .cookaloor-player-body.team-2::after { background: rgba(62,115,207,.28); }
 .cookaloor-held-stack { position: absolute; pointer-events: none; }
 .cookaloor-stack-image { position: absolute; object-fit: contain; pointer-events: none; }
+.cookaloor-tray-completed { left: 27.5%; width: 45%; opacity: .8; }
 .cookaloor-processing-progress { position: absolute; z-index: 4; box-sizing: content-box; border: 2px solid #111; border-radius: 999px; overflow: hidden; background: #111; pointer-events: none; }
 .cookaloor-processing-progress > span { display: block; height: 100%; border-radius: inherit; background: #f3d34e; }
 .cookaloor-processing-progress[data-action="cook"] > span { background: #d85128; }
