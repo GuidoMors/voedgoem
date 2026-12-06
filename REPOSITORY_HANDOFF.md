@@ -1,5 +1,14 @@
 # Repository Handoff
 
+## Session close: Werewolves and Cookaloor
+
+- Updated the Werewolves mobile layout and mayor nomination defaults.
+- Improved Cookaloor Impasta kitchens, recipes, player rendering and tray
+  indicators, and added cooperative map high scores to the lobby.
+- Focused game tests, the frontend build and desktop/mobile browser checks
+  passed during development. The server requires migration 0017 before deploy.
+- No deployment or remote migration was performed during this close.
+
 ## 2026-12-06 Impasta refinement session close
 
 - Merged frontend `4727569` and server `a753eaf` to `main`: automatic wins,

@@ -8,6 +8,9 @@ apply it retroactively; later steps are replayed and old date-specific effects
 do not leak into a later day. Private acknowledgement, pretend and determined
 lynch steps remain non-editable.
 
+Mayor nominations start with No selected for every eligible player. Players
+and the GM can change those selections before the GM confirms the step.
+
 Private results and prompts are visible only to the intended player and GM.
 Where a step requires acknowledgement, the player or GM can record the
 response and the GM cannot continue until it is confirmed. Undrafted roles
@@ -54,17 +57,20 @@ Use isolated fixtures rather than taking actions in a live game.
 
 ## Mobile layout
 
-Game styles live in `styles.css`. At widths up to 760px, the village uses
-a two-column grid in seat order, with visible seat numbers instead of an
-overlapping circle. Desktop keeps the circular table. Role visibility and
-the lover, imitation and throat-cut indicators use the same server snapshot
-and conditions in both layouts.
+Game styles live in `styles.css`. At widths up to 760px, the village seats
+form an oval that fits the screen and grows down the page as seats are added.
+There is no horizontal or nested village scrolling. Role visibility
+and the lover, imitation and throat-cut indicators use the same server snapshot
+and conditions in both layouts; a player can also see their own role on the
+mobile table while their secret role is shown. At hamburger-menu widths, the
+rules button is an accessible info icon beside the menu.
 
 Mobile setup uses a compact two-column role picker, with single-column
 settings and rules descriptions. Connected/offline pills appear below player
 names in the mobile lobby. Buttons and text inputs have at least 44px
 touch targets; text inputs use 16px type to avoid focus zoom. GM choices wrap
 within the screen, and the confirmation summary appears before its button.
-Upcoming steps and public events stack below the village and scroll within
-bounded panels. Check 320px, 390px and 760px layouts with long names and a full
+The GM's current-step controls appear below the village, followed by upcoming
+steps and public events. Upcoming steps start collapsed and expand without a
+height limit. Check 320px, 390px and 760px layouts with long names and a full
 village, including GM, player and display views.

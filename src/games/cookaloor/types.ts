@@ -81,10 +81,11 @@ export interface CookaloorSnapshot extends BaseSnapshot {
   impastaWinner: ImpastaRole | null;
   impastaDurationSeconds: number;
   impastaRemainingSeconds: number;
+  impastaResultRemainingSeconds: number | null;
   yourRole: ImpastaRole | null;
   canBan: boolean;
   yourBanMenuOpen: boolean;
   yourBanUsed: boolean;
-  trayMeals: { id: number; x: number; y: number; ingredients: string[]; tool: string | null }[];
+  trayMeals: { id: number; x: number; y: number; ingredients: string[]; tool: string | null; completed?: boolean; completedRecipeId?: string | null }[];
   you: string | null;
 }

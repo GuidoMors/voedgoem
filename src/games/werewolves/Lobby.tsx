@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { Person } from "../../avatar/Avatar";
 import { Modal } from "../../components/Modal";
 import { HostControlsTab } from "../../components/HostControlsTab";
@@ -61,13 +62,25 @@ function Rules({ snapshot }: { snapshot: WerewolvesSnapshot }) {
   );
 }
 
+function RulesButton({ snapshot }: { snapshot: WerewolvesSnapshot }) {
+  const [open, setOpen] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById("werewolves-rules-slot")); }, []);
+  return <>
+    <button className="werewolves-rules-desktop" type="button" onClick={() => setOpen(true)}>Rules &amp; roles</button>
+    {slot && createPortal(<button className="werewolves-rules-mobile" type="button" aria-label="Rules and roles" title="Rules and roles" onClick={() => setOpen(true)}>
+      <span aria-hidden="true">ⓘ</span>
+    </button>, slot)}
+    {open && <Modal title="Werewolves rules and roles" onClose={() => setOpen(false)} wide><Rules snapshot={snapshot} /></Modal>}
+  </>;
+}
+
 function Lobby({ snapshot, userId, isAdmin, isDisplay, send }: GameLobbyProps<WerewolvesSnapshot>) {
   const [rolePool, setRolePool] = useState(snapshot.settings.rolePool);
   const [wolfCount, setWolfCount] = useState(snapshot.settings.wolfCount);
   const [skipLynch, setSkipLynch] = useState(snapshot.settings.skipLynch);
   const [moonCards, setMoonCards] = useState(snapshot.settings.moonCards);
   const [gmId, setGmId] = useState(snapshot.gm?.id ?? "");
-  const [showRules, setShowRules] = useState(false);
 
   const settingsKey = JSON.stringify(snapshot.settings);
   useEffect(() => {
@@ -111,7 +124,7 @@ function Lobby({ snapshot, userId, isAdmin, isDisplay, send }: GameLobbyProps<We
     <>
       <div className="werewolves-heading">
         <div><p className="eyebrow">A social deduction game</p><h2>{snapshot.townName || "Werewolves"}</h2></div>
-        <button type="button" onClick={() => setShowRules(true)}>Rules &amp; roles</button>
+        <RulesButton snapshot={snapshot} />
       </div>
       <div className="werewolves-lobby-grid">
         <section className="card">
@@ -173,7 +186,6 @@ function Lobby({ snapshot, userId, isAdmin, isDisplay, send }: GameLobbyProps<We
         {snapshot.settings.rolePool.length < snapshot.villageCount && <p className="error">Add roles to the pool before starting.</p>}
         {snapshot.settings.wolfCount > snapshot.villageCount && <p className="error">The Werewolf count exceeds village seats.</p>}
       </HostControlsTab>}
-      {showRules && <Modal title="Werewolves rules and roles" onClose={() => setShowRules(false)} wide><Rules snapshot={snapshot} /></Modal>}
     </>
   );
 }
@@ -414,26 +426,33 @@ function ActionForm({ snapshot, step, actorId, title, submitLabel, initialAction
   </form>;
 }
 
-function Circle({ snapshot, userId, showLovers, showImitation, showThroatCut }: { snapshot: WerewolvesSnapshot; userId: string; showLovers: boolean; showImitation: boolean; showThroatCut: boolean }) {
+function Circle({ snapshot, userId, showLovers, showImitation, showThroatCut, showSecret }: { snapshot: WerewolvesSnapshot; userId: string; showLovers: boolean; showImitation: boolean; showThroatCut: boolean; showSecret: boolean }) {
   const seats = snapshot.seats;
   const sparedIds = new Set(snapshot.sparedPlayerIds);
   const currentVoterId = snapshot.publicStep?.voterId;
   const lynchTargetId = snapshot.publicStep?.lynchTargetId;
   const imitationTargetId = showImitation ? snapshot.wolfchildTarget : null;
   if (!seats.length) return <p className="muted">No village seats.</p>;
-  return <div className="werewolves-circle-wrap"><div className="werewolves-circle">
+  const rightCount = Math.ceil(seats.length / 2);
+  return <div className="werewolves-circle-wrap" role="region" aria-label="Village seating"><div className="werewolves-circle" style={{ "--werewolves-seat-rows": rightCount } as CSSProperties}>
     <div className="werewolves-circle-table"><strong>{snapshot.townName || "The village"}</strong><span>Day {snapshot.day || 0}</span></div>
     {seats.map((player, index) => {
       const angle = (2 * Math.PI * index / seats.length) - Math.PI / 2;
       const x = 50 + Math.cos(angle) * 42;
       const y = 50 + Math.sin(angle) * 42;
+      const onRight = index < rightCount;
+      const sideCount = onRight ? rightCount : seats.length - rightCount;
+      const sideIndex = onRight ? index : index - rightCount;
+      const vertical = sideCount === 1 ? 0 : (onRight ? -0.8 : 0.8) * (1 - 2 * sideIndex / (sideCount - 1));
+      const mobileX = 50 + (onRight ? 1 : -1) * 32 * Math.sqrt(1 - vertical * vertical);
+      const mobileY = 50 + vertical * 35;
       const isViewer = player.id === userId;
       const isSpared = sparedIds.has(player.id);
       const isCurrentVoter = player.id === currentVoterId;
       const isLynchTarget = player.id === lynchTargetId;
       const showRole = snapshot.isGM || player.publiclyRevealed || player.packRevealed || (snapshot.phase === "results" && player.role);
       const faction = player.faction ?? (player.role === "wolfchild" ? "villager" : snapshot.roleCatalog.find(role => role.id === player.role)?.faction);
-      return <div key={player.id} className={`werewolves-circle-seat ${player.alive ? "" : "dead"} ${player.mayor ? "mayor" : ""} ${isViewer ? "self" : ""} ${isSpared ? "spared" : ""} ${isCurrentVoter ? "current-voter" : ""} ${isLynchTarget ? "lynch-target" : ""} ${player.id === imitationTargetId ? "imitated" : ""} ${showLovers && snapshot.lovers?.includes(player.id) ? "lover" : ""} ${showThroatCut && player.throatCut ? "throat-cut" : ""}`} style={{ left: `${x}%`, top: `${y}%` }}>
+      return <div key={player.id} className={`werewolves-circle-seat ${player.alive ? "" : "dead"} ${player.mayor ? "mayor" : ""} ${isViewer ? "self" : ""} ${isSpared ? "spared" : ""} ${isCurrentVoter ? "current-voter" : ""} ${isLynchTarget ? "lynch-target" : ""} ${player.id === imitationTargetId ? "imitated" : ""} ${showLovers && snapshot.lovers?.includes(player.id) ? "lover" : ""} ${showThroatCut && player.throatCut ? "throat-cut" : ""}`} style={{ left: `${x}%`, top: `${y}%`, "--seat-mobile-x": `${mobileX}%`, "--seat-mobile-y": `${mobileY}%` } as CSSProperties}>
         <span className="werewolves-circle-seat-number" aria-label={`Seat ${index + 1}`}>{index + 1}</span>
         <Person id={player.id} name={player.username} size={23} />
         {player.mayor && <span className="pill">Mayor</span>}
@@ -444,6 +463,7 @@ function Circle({ snapshot, userId, showLovers, showImitation, showThroatCut }: 
         {player.inactive && <span className="pill">Won · Out of play</span>}
         {!player.alive && !player.inactive && <span className="werewolves-dead-mark" title="Dead">†</span>}
         {showRole && player.role && <span className={`werewolves-seat-role ${faction ?? ""}`}><RoleIcon snapshot={snapshot} role={player.role} size={25} />{roleName(snapshot, player.role)}</span>}
+        {!showRole && isViewer && showSecret && player.role && <span className={`werewolves-seat-role werewolves-own-role-mobile ${faction ?? ""}`}><RoleIcon snapshot={snapshot} role={player.role} size={25} />{roleName(snapshot, player.role)}</span>}
       </div>;
     })}
   </div></div>;
@@ -832,7 +852,7 @@ function GMControls({ snapshot, userId, send }: Pick<GameLobbyProps<WerewolvesSn
 
 function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick<GameLobbyProps<WerewolvesSnapshot>, "snapshot" | "userId" | "isHost" | "isAdmin" | "isDisplay" | "send">) {
   const [showSecret, setShowSecret] = useState(false);
-  const [showRules, setShowRules] = useState(false);
+  const [upcomingOpen, setUpcomingOpen] = useState(false);
   const viewer = snapshot.viewer;
   const role = viewer?.role ? snapshot.roleCatalog.find(item => item.id === viewer.role) : undefined;
   const gm = snapshot.isGM;
@@ -846,7 +866,7 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
       <div><p className="eyebrow">{snapshot.publicStep?.phase ?? snapshot.phase} · Day {snapshot.day || 0}</p><h2>{snapshot.townName || "The village"}</h2></div>
       <div className="row">
         {!isDisplay && !gm && <button className="werewolves-secret-button" aria-pressed={showSecret} onClick={() => setShowSecret(value => !value)}>{showSecret ? "Hide secret role" : "Show secret role"}</button>}
-        <button onClick={() => setShowRules(true)}>Rules &amp; roles</button>
+        <RulesButton snapshot={snapshot} />
       </div>
     </div>
     {role && privateDataVisible && <div className={`werewolves-private-role ${role.faction}`}>
@@ -854,9 +874,14 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
     </div>}
     {gm && <p className="werewolves-gm-banner"><strong>You are the Game Master.</strong> Private roles and game actions are shown only on your GM view.</p>}
     <div className="werewolves-public-step"><span className="pill">{snapshot.publicStep?.phase ?? "game"}</span><strong>{snapshot.publicStep?.prompt ?? "The game is in progress."}</strong></div>
+    <div className="werewolves-game-content">
     <div className="werewolves-village-layout">
       {gm && !isDisplay && <aside className="card werewolves-upcoming" aria-label="GM upcoming steps">
-        <h2>Upcoming steps</h2>
+        <h2 className="werewolves-upcoming-heading">Upcoming steps</h2>
+        <button type="button" className="werewolves-upcoming-toggle" aria-expanded={upcomingOpen} aria-controls="werewolves-upcoming-content" onClick={() => setUpcomingOpen(open => !open)}>
+          Upcoming steps <span aria-hidden="true">{upcomingOpen ? "▲" : "▼"}</span>
+        </button>
+        <div id="werewolves-upcoming-content" className={upcomingOpen ? "werewolves-upcoming-content open" : "werewolves-upcoming-content"}>
         {snapshot.stepsRemaining?.some((item, index) => index > 0 && item.phase === snapshot.currentStep?.phase) && <details className="werewolves-step-list" open>
           <summary>Upcoming steps this phase</summary>
           <ol>{snapshot.stepsRemaining.slice(1).filter(item => item.phase === snapshot.currentStep?.phase).map(item => <li key={item.id}>{item.prompt}</li>)}</ol>
@@ -864,11 +889,12 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
         {snapshot.upcomingSteps?.map((group, index) => <details className="werewolves-step-list" key={index} open>
           <summary>{group.current ? "Upcoming steps this" : "Next"} {group.phase}</summary><ol>{group.steps.map(item => <li key={`${index}-${item}`}>{item}</li>)}</ol>
         </details>)}
+        </div>
       </aside>}
       <Circle snapshot={snapshot} userId={userId}
         showLovers={!isDisplay && (privateDataVisible || snapshot.privatePrompt?.kind === "lovers-meet" || snapshot.currentStep?.kind === "lovers-meet")}
         showImitation={!isDisplay && (privateDataVisible || snapshot.privatePrompt?.kind === "feeling-watched")}
-        showThroatCut={privateDataVisible} />
+        showThroatCut={privateDataVisible} showSecret={!isDisplay && showSecret} />
       <section className="card werewolves-events">
         <h2>Village events</h2>
         {snapshot.events.length ? <ol>{[...snapshot.events].reverse().map((event, index) => <li key={`${event}-${index}`}>{event}</li>)}</ol> : <p className="muted">No public events yet.</p>}
@@ -884,6 +910,7 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
       {Object.entries(snapshot.privateResults).map(([key, value]) => <p key={key}><strong>{key.replaceAll("-", " ")}:</strong> {isRecord(value) ? JSON.stringify(value) : String(value)}</p>)}
     </section>}
     <GMControls {...{ snapshot, userId, send }} />
+    </div>
 
     {snapshot.isGM && <section className="card werewolves-gm-seats">
       <h2>Private role list</h2>
@@ -908,7 +935,6 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
     {isHost && !isDisplay && snapshot.phase === "playing" && <HostControlsTab>
       <button className="danger" onClick={() => window.confirm("Exit this game and return everyone to the lobby? The current game will be discarded.") && send({ type: "abort" })}>Exit game</button>
     </HostControlsTab>}
-    {showRules && <Modal title="Werewolves rules and roles" onClose={() => setShowRules(false)} wide><Rules snapshot={snapshot} /></Modal>}
   </>;
 }
 

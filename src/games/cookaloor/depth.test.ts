@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { avatarBlockClip, isBlockingTile } from "./depth";
+import { avatarBlockClip, isBlockingTile, itemLayerDepth, playerLayerDepth } from "./depth";
 
 function visible(clip: string, x: number, y: number) {
   const rectangles = [...clip.matchAll(/M([-\d.e]+) ([-\d.e]+)H([-\d.e]+)V([-\d.e]+)H[-\d.e]+Z/g)];
@@ -11,6 +11,16 @@ test("Impasta's physical controls and serving tray render as blocking foreground
   for (const tile of ["servingtray", "banbutton"]) assert.equal(isBlockingTile(tile), true);
   assert.equal(isBlockingTile("floor1"), false);
   assert.equal(isBlockingTile("floorblack"), false);
+});
+
+test("tile items below a moving chef render in front while same-row items stay behind", () => {
+  for (const y of [2, 2.49, 2.5, 2.9]) {
+    const row = Math.floor(y + 0.5);
+    const player = playerLayerDepth(y, 13, 1);
+    assert.ok(itemLayerDepth(row, 13) < player);
+    assert.ok(itemLayerDepth(row + 1, 13) > player);
+    assert.ok(playerLayerDepth(y, 13, 0) < player);
+  }
 });
 
 test("foreground block masks follow actual sprite bounds, including a block two anchor rows below", () => {

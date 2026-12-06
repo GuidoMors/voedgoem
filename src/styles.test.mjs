@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
+test("the Impasta countdown role banner is not hidden on desktop", async () => {
+  const css = await readFile(new URL("./games/cookaloor/styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /\.cookaloor-start-role\s*\{[^}]*display\s*:\s*none/);
+});
+
 test("leave game preserves the player seat and the hub offers rejoin", async () => {
   const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
   const profile = await readFile(new URL("./pages/ProfilePage.tsx", import.meta.url), "utf8");
@@ -42,7 +47,7 @@ test("leave game preserves the player seat and the hub offers rejoin", async () 
   assert.ok(shared.includes("height: 44px"), "Every hub lobby action needs the same height");
 });
 
-test("Cookaloor admins can switch between active bots from the topbar", async () => {
+test("Cookaloor admins can switch between seated bots from the topbar", async () => {
   const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
   const lobbyPage = await readFile(new URL("./pages/LobbyPage.tsx", import.meta.url), "utf8");
   const shared = await readFile(new URL("./styles.css", import.meta.url), "utf8");
@@ -51,7 +56,7 @@ test("Cookaloor admins can switch between active bots from the topbar", async ()
   assert.ok(adminIndex >= 0 && selectorIndex > adminIndex, "the bot selector belongs beside Admin in the top navigation");
   assert.ok(app.includes('lobbyGame === "cookaloor" && cookaloorPlaying && user.isAdmin'), "only Cookaloor admins see the in-game selector");
   assert.ok(app.includes("controlledBotId={controlledBotId}"), "the topbar choice reaches LobbyPage");
-  assert.ok(lobbyPage.includes("snapshot.players.some(player => player.id === bot.id && !player.banned)"), "only bots still in the kitchen can be selected");
+  assert.ok(lobbyPage.includes("snapshot.players.some(player => player.id === bot.id)"), "seated bots, including banned chefs, can be selected");
   assert.ok(lobbyPage.includes('type: "bot:act", botId: controlledBotId'), "game actions are sent as the selected bot");
   assert.ok(shared.includes(".topbar-bot-control"), "the selector has shared topbar styling");
   assert.ok(shared.includes(".topbar-bot-control select"), "the selector remains usable in the collapsed mobile menu");

@@ -78,7 +78,7 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   useEffect(() => {
     if (!snapshot) return;
     const bots = user.isAdmin && snapshot.game === "cookaloor" && snapshot.phase === "playing"
-      ? snapshot.bots.filter(bot => snapshot.players.some(player => player.id === bot.id && !player.banned))
+      ? snapshot.bots.filter(bot => snapshot.players.some(player => player.id === bot.id))
       : [];
     onBotControlOptionsChange(bots.map(({ id, username }) => ({ id, username })));
   }, [snapshot, user.isAdmin, onBotControlOptionsChange]);

@@ -44,14 +44,18 @@
 - Movement is interpolated over the 100 ms snapshot interval without extrapolation.
 - Black walkable kitchen tiles render as black floor, including where they
   overlap the floor artwork from the preceding row.
-- Display accounts see a centered overview fitted to the whole kitchen, including
-  every active chef. During Impasta, banned chefs switch to the same read-only
-  overview until the round ends. Active players retain their following camera.
+- Display accounts and Impasta spectators see a centered overview fitted to the whole kitchen, including
+  every chef. Players, including banned Impasta chefs, retain their following camera.
   The overview resizes with the viewport and leaves room for the display QR code.
   Avatar canvases redraw when their pixel dimensions change.
+- Impasta's following camera renders the kitchen and characters 25% larger than
+  the other modes. Its centered viewport is clipped to at most eight tile widths
+  by eight tile heights, including for banned chefs; smaller screens can show less.
+  Display-account and spectator overviews remain fitted to the whole kitchen.
 - In every mode, floor stacks can make a moving player slip. The server slides
-  and locks them for one second; the whole character and held stack tilt and
+  and locks them for two seconds; the whole character and held stack tilt and
   return upright in sync with the remaining slip time for players and spectators.
+  The counter body mask is disabled while slipping so the entire body stays visible.
 - Character models and held items are 10% larger than the previous rendering
   (115.5% of the original game scale), including the minimum avatar size.
   Collision sizes and ground-item artwork are unchanged.
@@ -81,7 +85,10 @@
   server-provided duration. Carried stacks retain progress but never advance.
 - Held and ground stacks share `ItemStack.tsx`, preserving all ingredients,
   duplicates and larger tools. Ground placement uses the original floor/counter
-  height difference and scales artwork/stack spacing with the board cell.
+  height difference and scales artwork/stack spacing with the board cell. Items
+  on rows below a chef render in front of the whole chef; same-row items stay behind.
+- An empty held plate collects ingredients from a tool on a tile, leaving that
+  tool behind. Using a clean plate on trash turns it into a dirty plate.
 - Placing ingredients on a chopping board starts server-owned manual processing.
   The original eight knife frames loop only while `processingActive` is
   true. Movement interrupts chopping, retains partial progress and hides the
@@ -93,6 +100,8 @@
   Furnaces cook unattended, repeatedly applying JSON transitions every eleven
   seconds until failed/burned contents become `poop`. The three original fire
   images animate behind cooking stacks. Pickup pauses every type of processing.
+- The lobby Game tab shows the selected cooperative kitchen's global high score
+  and starting team. It refreshes while visible; bot-assisted games are excluded.
 - Plate dispensers start with one dirty dish. Plated submissions consume their
   stack and queue a dirty dish at rotating dispensers; each queued return adds
   one dispenser charge after ten seconds. Each available charge draws a dirty
@@ -110,35 +119,40 @@
 
 - Hosts can select Impasta in the lobby and enter a whole-minute timer from 1
   to 30 (6 minutes by default). Impasta supports 3–12 chefs.
-- Impasta uses its own kitchen layout. It has exactly one
-  serving tray per order, each starting with a clean plate; unused tray spots
-  are ordinary tables. The old submission counter and team gates are removed,
-  and a red ban button replaces one of the middle plate dispensers.
-- All chefs see the same shared recipe list but only their own role. The list
-  has one recipe per chef up to seven; each additional chef upgrades a random
-  non-6 recipe to difficulty 6, until all seven are difficulty 6 with 12 chefs.
-  Duplicates are possible. The sidebar shows the role above the remaining time
-  without the player's name, followed by the recipes and any banned chefs.
+- The host can choose Hell's Kitchen (default) or Cubicles. Each has one serving
+  tray per order, starting with a clean plate; unused tray spots are tables.
+  Both have a ban button; Cubicles has no trash.
+- All chefs see the same six shared recipes, one of each difficulty from 1 to 6,
+  regardless of player count. The sidebar shows the viewer's role above the
+  remaining time without their name, followed by the recipes and banned chefs'
+  names without their roles.
   On desktop the role starts hidden and the eye button reveals or hides it;
   mobile keeps the role visible in the drawer. Meals on serving trays use the
   usual full-sized counter stack artwork.
-- During the start countdown on mobile, a banner identifies each player's own
-  role as GOOD CHEF or IMPASTA; spectators do not receive a role banner. The
-  banner is hidden on desktop so it does not reveal the role without a click.
+- During the start countdown on mobile and desktop, a banner identifies each
+  player's own role as GOOD CHEF or IMPASTA regardless of the eye button;
+  spectators do not receive a role banner.
 - Take a clean plate from a serving tray, complete and plate each order, then
   return each meal to its own serving tray.
+- A correctly plated, still-needed order shows a small, slightly transparent
+  persistent thumbs-up and locks its tray against pickup or additional items.
+  The matching recipe in the sidebar also shows a thumbs-up; duplicate orders
+  are marked individually. Incorrect meals remain editable.
 - Good Chefs win automatically when the trays contain exactly the required
   plated meals. Incorrect or incomplete meals can be corrected; imposters win
   if time expires first.
 - Good Chefs can ban one chef each using the physical kitchen-ban button;
   imposters cannot ban. Opening or canceling the selection does not consume
-  the ban; only a successful ban does. Banned chefs leave the round and their
-  roles are revealed. Their held items drop on the nearest
+  the ban; only a successful ban does. Banned chefs remain visible and walk 15% slower,
+  but cannot pick up, hold or use items or interact with stations; their roles are
+  revealed. Admins can still select banned bots to control their movement.
+  Their held items drop on the nearest
   empty floor or ordinary counter not occupied by another chef; a ban is
   rejected if no such tile is available. Every order stays required, even if
   its chef is banned; removing all imposters does not end the round.
-- Results reveal all roles and orders, and name the chef who banned each banned
-  player. Older rounds without that information show an unknown chef.
+- Results show the Good Chefs' remaining time, reveal all roles and orders, and
+  name the chef who banned each banned player. Older rounds without recorded
+  remaining time show it as unavailable; missing ban attribution is unknown.
 
 Validate with `npm test`, `npm run build`, and the focused depth tests:
 

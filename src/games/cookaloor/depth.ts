@@ -8,6 +8,11 @@ const BLOCKING_TILES = new Set([
 
 export const isBlockingTile = (tile: string | undefined) => tile !== undefined && BLOCKING_TILES.has(tile);
 
+// Leave space between rows for all chefs, above the tile backgrounds.
+export const itemLayerDepth = (row: number, height: number) => (height + row + 2) * 1000;
+export const playerLayerDepth = (y: number, height: number, rank: number) =>
+  itemLayerDepth(Math.floor(y + 0.5), height) + rank + 1;
+
 // Cut foreground counters out of the body, not the head, hat or skin hands. Entire
 // characters can then stack in exact Y order without interleaving their layers.
 export function avatarBlockClip(grid: string[][], x: number, y: number, cell: number, width: number, height: number): string {

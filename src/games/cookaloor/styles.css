@@ -25,6 +25,7 @@
 }
 .cookaloor-game { position: relative; width: 100%; height: 100vh; overflow: hidden; background: #000; }
 .cookaloor-board-card { position: absolute; inset: 0; width: 80%; overflow: hidden; background: #000; border: 0; border-radius: 0; margin: 0; padding: 0; }
+.cookaloor-board-viewport { position: absolute; inset: 0; margin: auto; overflow: hidden; }
 .cookaloor-board-overview { width: min(80%, calc(100% - 220px)); }
 .cookaloor-status { display: grid; gap: 8px; margin: 0 0 16px; padding: 10px; font-weight: 700; }
 .cookaloor-status-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -54,6 +55,8 @@
 .cookaloor-cell > .cookaloor-floor-tile { left: 0; top: 33.333%; height: 100%; }
 .cookaloor-black-floor { position: absolute; left: 0; top: 33.333%; width: 100%; height: 100%; background: #000; }
 .cookaloor-cell > .cookaloor-blocking-tile { left: 0; top: 0; height: 133.333%; }
+.cookaloor-tile-items { position: absolute; pointer-events: none; }
+.cookaloor-tray-completed { position: absolute; left: 27.5%; top: -30%; width: 45%; opacity: .8; z-index: 3; pointer-events: none; }
 .cookaloor-ground-stack { position: absolute; z-index: 2; pointer-events: none; }
 .cookaloor-dispenser-stack { position: absolute; z-index: 4; pointer-events: none; }
 .cookaloor-dispenser-charge { position: absolute; z-index: 4; right: 7%; bottom: 8%; padding: 0 3px; border-radius: 3px; background: #111b; color: #fff; font-weight: 700; font-size: clamp(10px, 1.4vw, 18px); pointer-events: none; }
@@ -90,6 +93,7 @@
 .cookaloor-recipe-name { font-size: .8em; font-style: italic; font-weight: normal; }
 .cookaloor-recipe > span { float: right; }
 .cookaloor-recipe img { width: 34px; height: 34px; object-fit: contain; }
+.cookaloor-recipe .cookaloor-recipe-completed { width: 28px; height: 28px; margin-left: 6px; vertical-align: middle; }
 .cookaloor-recipe-ingredients {
   position: relative;
   width: 34px;
@@ -118,9 +122,6 @@
 .cookaloor-ban-dialog label { display: grid; gap: 6px; margin: 16px 0; }
 .cookaloor-ban-dialog select { width: 100%; }
 .cookaloor-ban-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-@media (min-width: 901px) {
-  .cookaloor-start-role { display: none; }
-}
 @media (max-width: 900px) {
   body.cookaloor-playing { overflow: hidden; height: 100dvh; }
   body.cookaloor-playing main { height: 100dvh; padding: 0; max-width: none; }
