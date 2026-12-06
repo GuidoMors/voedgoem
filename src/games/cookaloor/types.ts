@@ -81,6 +81,7 @@ export interface CookaloorSnapshot extends BaseSnapshot {
   impastaWinner: ImpastaRole | null;
   impastaDurationSeconds: number;
   impastaRemainingSeconds: number;
+  impastaResultRemainingSeconds: number | null;
   yourRole: ImpastaRole | null;
   canBan: boolean;
   yourBanMenuOpen: boolean;

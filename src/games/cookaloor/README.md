@@ -114,11 +114,10 @@
   serving tray per order, each starting with a clean plate; unused tray spots
   are ordinary tables. The old submission counter and team gates are removed,
   and a red ban button replaces one of the middle plate dispensers.
-- All chefs see the same shared recipe list but only their own role. The list
-  has one recipe per chef up to seven; each additional chef upgrades a random
-  non-6 recipe to difficulty 6, until all seven are difficulty 6 with 12 chefs.
-  Duplicates are possible. The sidebar shows the role above the remaining time
-  without the player's name, followed by the recipes and any banned chefs.
+- All chefs see the same six shared recipes, one of each difficulty from 1 to 6,
+  regardless of player count. The sidebar shows the viewer's role above the
+  remaining time without their name, followed by the recipes and banned chefs'
+  names without their roles.
   On desktop the role starts hidden and the eye button reveals or hides it;
   mobile keeps the role visible in the drawer. Meals on serving trays use the
   usual full-sized counter stack artwork.
@@ -137,8 +136,9 @@
   empty floor or ordinary counter not occupied by another chef; a ban is
   rejected if no such tile is available. Every order stays required, even if
   its chef is banned; removing all imposters does not end the round.
-- Results reveal all roles and orders, and name the chef who banned each banned
-  player. Older rounds without that information show an unknown chef.
+- Results show the Good Chefs' remaining time, reveal all roles and orders, and
+  name the chef who banned each banned player. Older rounds without recorded
+  remaining time show it as unavailable; missing ban attribution is unknown.
 
 Validate with `npm test`, `npm run build`, and the focused depth tests:
 

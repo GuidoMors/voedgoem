@@ -629,7 +629,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
           <section className="cookaloor-banned">
             <h2>Sent from the kitchen</h2>
             {snapshot.players.filter(player => player.banned).map(player =>
-              <p key={player.id}>{player.username} · {player.isImposter ? "Imposter" : "Good Chef"}</p>
+              <p key={player.id}>{player.username}</p>
             )}
           </section>}
       </aside>
@@ -664,6 +664,9 @@ function Results({ snapshot, isHost, send }: GameLobbyProps<CookaloorSnapshot>) 
       <p>{snapshot.impastaWinner === "regular"
         ? "Every order matched the serving tray."
         : "The Good Chefs did not complete and serve every order in time."}</p>
+      <p>Good Chefs' time remaining: {snapshot.impastaResultRemainingSeconds == null
+        ? "Unavailable"
+        : <time dateTime={`PT${snapshot.impastaResultRemainingSeconds}S`}>{Math.floor(snapshot.impastaResultRemainingSeconds / 60)}:{String(snapshot.impastaResultRemainingSeconds % 60).padStart(2, "0")}</time>}</p>
       <h3>Chefs</h3>
       <ul className="names">{snapshot.players.map(player =>
         <li key={player.id}>{player.username} · {player.isImposter ? "Imposter" : "Good Chef"}{player.banned ? ` · Banned by ${player.bannedBy ?? "unknown chef"}` : ""}</li>

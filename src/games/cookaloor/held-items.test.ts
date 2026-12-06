@@ -82,7 +82,7 @@ test("versus shows team avatars and prioritizes the current player's recipes", (
     ] as const).map(([id, name, team]) => ({ id, name, team, ingredients: ["bun"], points: 10, difficulty: 1, timer: 90 })),
     elapsed: 0, countdownSeconds: 0, difficulty: 1, lives: { 1: 3, 2: 2 },
     scores: { 1: 0, 2: 0 }, completed: { 1: 0, 2: 0 }, failed: { 1: 0, 2: 0 },
-    winner: null, impastaWinner: null, impastaDurationSeconds: 360, impastaRemainingSeconds: 0,
+    winner: null, impastaWinner: null, impastaDurationSeconds: 360, impastaRemainingSeconds: 0, impastaResultRemainingSeconds: null,
     yourRole: null, canBan: false,
     yourBanMenuOpen: false, yourBanUsed: false, trayMeals: [], you: null
   };
@@ -181,7 +181,7 @@ test("display accounts and banned Impasta chefs see the whole kitchen while acti
     items: [], submissions: [], dispensers: [], recipes: [],
     elapsed: 0, countdownSeconds: 0, difficulty: 1, lives: { 1: 3, 2: 3 },
     scores: { 1: 0, 2: 0 }, completed: { 1: 0, 2: 0 }, failed: { 1: 0, 2: 0 },
-    winner: null, impastaWinner: null, impastaDurationSeconds: 360, impastaRemainingSeconds: 300,
+    winner: null, impastaWinner: null, impastaDurationSeconds: 360, impastaRemainingSeconds: 300, impastaResultRemainingSeconds: null,
     yourRole: null, canBan: false, yourBanMenuOpen: false, yourBanUsed: false, trayMeals: [], you: null
   };
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -262,7 +262,7 @@ test("Impasta lobby shows the host a whole-minute timer input with the current d
     items: [], submissions: [], dispensers: [], recipes: [],
     elapsed: 0, countdownSeconds: 0, difficulty: 1, lives: { 1: 3, 2: 3 },
     scores: { 1: 0, 2: 0 }, completed: { 1: 0, 2: 0 }, failed: { 1: 0, 2: 0 },
-    winner: null, impastaWinner: null, impastaDurationSeconds: 420, impastaRemainingSeconds: 0,
+    winner: null, impastaWinner: null, impastaDurationSeconds: 420, impastaRemainingSeconds: 0, impastaResultRemainingSeconds: null,
     yourRole: null, canBan: false,
     yourBanMenuOpen: false, yourBanUsed: false, trayMeals: [], you: null
   };
@@ -289,7 +289,7 @@ test("Impasta displays every shared recipe", () => {
     })),
     elapsed: 0, countdownSeconds: 0, difficulty: 1, lives: { 1: 3, 2: 3 },
     scores: { 1: 0, 2: 0 }, completed: { 1: 0, 2: 0 }, failed: { 1: 0, 2: 0 },
-    winner: null, impastaWinner: null, impastaDurationSeconds: 360, impastaRemainingSeconds: 300,
+    winner: null, impastaWinner: null, impastaDurationSeconds: 360, impastaRemainingSeconds: 300, impastaResultRemainingSeconds: null,
     yourRole: null, canBan: false,
     yourBanMenuOpen: false, yourBanUsed: false, trayMeals: [], you: null
   };
@@ -315,16 +315,23 @@ test("Impasta displays every shared recipe", () => {
       snapshot: { ...snapshot, players: [banned], ...overrides },
       userId: "spectator", isHost: false, isAdmin: false, send: () => {}
     }));
-    assert.ok(renderRole({}).includes("Ada · Good Chef"));
+    for (const isImposter of [false, true, null]) {
+      const sidebar = renderRole({ players: [{ ...banned, isImposter }] });
+      assert.ok(sidebar.includes("<p>Ada</p>"));
+      assert.ok(!sidebar.includes("Ada ·"));
+    }
     assert.ok(renderRole({ yourBanMenuOpen: true }).includes("You can cancel without using it."));
-    const goodWin = renderRole({ phase: "results", impastaWinner: "regular" });
+    const goodWin = renderRole({ phase: "results", impastaWinner: "regular", impastaResultRemainingSeconds: 126 });
     assert.ok(goodWin.includes("Good Chefs win!"));
     assert.ok(goodWin.includes("Ada · Good Chef"));
     assert.ok(goodWin.includes("Ada · Good Chef · Banned by Morgan"));
+    assert.ok(goodWin.includes('Good Chefs&#x27; time remaining: <time dateTime="PT126S">2:06</time>'));
     const legacyWin = renderRole({ phase: "results", impastaWinner: "regular", players: [{ ...banned, bannedBy: null }] });
     assert.ok(legacyWin.includes("Ada · Good Chef · Banned by unknown chef"));
+    assert.ok(legacyWin.includes("time remaining: Unavailable"));
     assert.ok(goodWin.includes('<em class="cookaloor-recipe-name">Meal 1</em>'));
     assert.ok(renderRole({ phase: "results", impastaWinner: "imposter" }).includes("The Good Chefs did not complete"));
+    assert.ok(renderRole({ phase: "results", impastaWinner: "imposter", impastaResultRemainingSeconds: 0 }).includes('dateTime="PT0S">0:00</time>'));
     for (const [mode, seconds, role, expected] of [
       ["impasta", 4.5, "regular", "GOOD CHEF"],
       ["impasta", 0.1, "imposter", "IMPASTA"],
