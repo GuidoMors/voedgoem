@@ -93,6 +93,7 @@
   Furnaces cook unattended, repeatedly applying JSON transitions every eleven
   seconds until failed/burned contents become `poop`. The three original fire
   images animate behind cooking stacks. Pickup pauses every type of processing.
+- Using a clean plate on trash turns it into a dirty plate.
 - Plate dispensers start with one dirty dish. Plated submissions consume their
   stack and queue a dirty dish at rotating dispensers; each queued return adds
   one dispenser charge after ten seconds. Each available charge draws a dirty
