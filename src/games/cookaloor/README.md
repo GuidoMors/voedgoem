@@ -44,9 +44,10 @@
 - Movement is interpolated over the 100 ms snapshot interval without extrapolation.
 - Black walkable kitchen tiles render as black floor, including where they
   overlap the floor artwork from the preceding row.
-- Display accounts see a centered overview fitted to the whole kitchen, including
-  every active chef. During Impasta, banned chefs switch to the same read-only
-  overview until the round ends. Active players retain their following camera.
+- Display accounts and Impasta spectators see a centered overview fitted to the
+  whole kitchen. Impasta chefs, including banned chefs, retain their following
+  camera, clipped to at most eight tile widths by eight tile heights; smaller
+  screens can show less.
   The overview resizes with the viewport and leaves room for the display QR code.
   Avatar canvases redraw when their pixel dimensions change.
 - In every mode, floor stacks can make a moving player slip. The server slides

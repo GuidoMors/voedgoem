@@ -25,6 +25,7 @@
 }
 .cookaloor-game { position: relative; width: 100%; height: 100vh; overflow: hidden; background: #000; }
 .cookaloor-board-card { position: absolute; inset: 0; width: 80%; overflow: hidden; background: #000; border: 0; border-radius: 0; margin: 0; padding: 0; }
+.cookaloor-board-viewport { position: absolute; inset: 0; margin: auto; overflow: hidden; }
 .cookaloor-board-overview { width: min(80%, calc(100% - 220px)); }
 .cookaloor-status { display: grid; gap: 8px; margin: 0 0 16px; padding: 10px; font-weight: 700; }
 .cookaloor-status-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
