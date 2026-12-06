@@ -1,5 +1,13 @@
 # Repository Handoff
 
+## 2026-12-06 Impasta and favored words release
+
+- Merged frontend `29f8383` and server `f65eddc` to `main`, removed merged
+  branches, applied D1 migrations 0014–0016, and deployed both Workers.
+- Focused game tests, frontend build, server typecheck and Worker dry-run passed.
+  An older full frontend stylesheet test expects the previous Impasta UI.
+- Production API health returned OK; both frontend hosts served the new build.
+
 ## 2026-12-04 Plenet merge
 
 - Merged shared globe views, wrong/correct colors, and reviewer-controlled
