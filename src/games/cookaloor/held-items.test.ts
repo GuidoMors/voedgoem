@@ -276,6 +276,47 @@ test("Impasta lobby shows the host a whole-minute timer input with the current d
   assert.ok(!guest.includes("Round timer (minutes)"));
 });
 
+test("Impasta marks only the specific completed recipe in the sidebar", () => {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const snapshot: CookaloorSnapshot = {
+    type: "snapshot", game: "cookaloor", name: "Test", host: { id: "host", name: "Host" },
+    maxPlayers: 12, spectators: [], bots: [], phase: "playing", mode: "impasta",
+    kitchenId: "impasta-small-kitchen", kitchenName: "Kitchen", kitchens: [],
+    grid: [["floor1"]], width: 1, height: 1, players: [], seats: [], order: [],
+    items: [], submissions: [], dispensers: [],
+    recipes: ["First", "Second", "Third"].map((name, index) => ({
+      id: `r${index}`, name, ingredients: ["bun"], points: 0, difficulty: 1, team: 1, timer: 0
+    })),
+    elapsed: 0, countdownSeconds: 0, difficulty: 1, lives: { 1: 3, 2: 3 },
+    scores: { 1: 0, 2: 0 }, completed: { 1: 0, 2: 0 }, failed: { 1: 0, 2: 0 },
+    winner: null, impastaWinner: null, impastaDurationSeconds: 360, impastaRemainingSeconds: 300,
+    yourRole: null, canBan: false, yourBanMenuOpen: false, yourBanUsed: false,
+    trayMeals: [
+      { id: 1, x: 0, y: 0, ingredients: ["bun"], tool: "plate", completedRecipeId: "r1" },
+      { id: 2, x: 0, y: 0, ingredients: ["bun"], tool: "pan", completedRecipeId: null }
+    ],
+    you: null
+  };
+  try {
+    for (const width of [1440, 390]) {
+      Object.defineProperty(globalThis, "window", { value: { innerWidth: width, innerHeight: 800 }, configurable: true });
+      const render = (overrides: Partial<CookaloorSnapshot>) => renderToStaticMarkup(createElement(CookaloorLobby, {
+        snapshot: { ...snapshot, ...overrides }, userId: "spectator", isHost: false, isAdmin: false, send: () => {}
+      }));
+      const html = render({});
+      assert.match(html, /First<\/em><div class="cookaloor-recipe-ingredients"/);
+      assert.match(html, /Second<\/em><img class="cookaloor-recipe-completed"[^>]*alt="Recipe completed"/);
+      assert.match(html, /Third<\/em><div class="cookaloor-recipe-ingredients"/);
+      assert.equal((html.match(/class="cookaloor-recipe-completed"/g) ?? []).length, 1);
+      assert.ok(!render({ trayMeals: [] }).includes("cookaloor-recipe-completed"));
+      assert.ok(!render({ mode: "cooperative" }).includes("cookaloor-recipe-completed"));
+    }
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});
+
 test("Impasta displays every shared recipe", () => {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   const snapshot: CookaloorSnapshot = {

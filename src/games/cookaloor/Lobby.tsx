@@ -178,6 +178,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
   const recipes = snapshot.mode === "versus" && me
     ? [...snapshot.recipes.filter(recipe => recipe.team === me.team), ...snapshot.recipes.filter(recipe => recipe.team !== me.team)]
     : snapshot.recipes;
+  const completedRecipeIds = new Set(snapshot.trayMeals.flatMap(meal => meal.completedRecipeId ? [meal.completedRecipeId] : []));
   const renderedPlayers = useRef(new Map(snapshot.players.map(player => [player.id, { x: player.x, y: player.y }])));
   const playerTargets = useRef(new Map(snapshot.players.map(player => [player.id, {
     x: player.x, y: player.y, fromX: player.x, fromY: player.y, startedAt: performance.now()
@@ -622,6 +623,8 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
         {recipes.length === 0 ? <p className="muted">No recipes.</p> : recipes.map(recipe =>
           <div className={`cookaloor-recipe${snapshot.mode === "versus" ? ` team-${recipe.team}` : ""}`} key={recipe.id}>
             <em className="cookaloor-recipe-name">{recipe.name}</em>{snapshot.mode !== "impasta" && <span>{recipe.timer}s</span>}
+            {snapshot.mode === "impasta" && completedRecipeIds.has(recipe.id) &&
+              <img className="cookaloor-recipe-completed" src="/cookaloor/effects/submit/submitgood.png" alt="Recipe completed" />}
             <RecipeStack ingredients={recipe.ingredients} />
           </div>
         )}

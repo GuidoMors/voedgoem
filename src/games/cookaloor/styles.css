@@ -90,6 +90,7 @@
 .cookaloor-recipe-name { font-size: .8em; font-style: italic; font-weight: normal; }
 .cookaloor-recipe > span { float: right; }
 .cookaloor-recipe img { width: 34px; height: 34px; object-fit: contain; }
+.cookaloor-recipe .cookaloor-recipe-completed { width: 28px; height: 28px; margin-left: 6px; vertical-align: middle; }
 .cookaloor-recipe-ingredients {
   position: relative;
   width: 34px;
