@@ -257,7 +257,10 @@ test("Impasta lobby shows the host a whole-minute timer input with the current d
   const snapshot: CookaloorSnapshot = {
     type: "snapshot", game: "cookaloor", name: "Test", host: { id: "host", name: "Host" },
     maxPlayers: 12, spectators: [], bots: [], phase: "lobby", mode: "impasta",
-    kitchenId: "impasta-small-kitchen", kitchenName: "Kitchen", kitchens: [],
+    kitchenId: "impasta-cubicles", kitchenName: "Cubicles", kitchens: [
+      { id: "impasta-small-kitchen", name: "Hell's Kitchen", teamsize: 12 },
+      { id: "impasta-cubicles", name: "Cubicles", teamsize: 12 }
+    ],
     grid: [], width: 0, height: 0, players: [], seats: [], order: [],
     items: [], submissions: [], dispensers: [], recipes: [],
     elapsed: 0, countdownSeconds: 0, difficulty: 1, lives: { 1: 3, 2: 3 },
@@ -270,6 +273,8 @@ test("Impasta lobby shows the host a whole-minute timer input with the current d
     snapshot, userId: "host", isHost: true, isAdmin: false, send: () => {}
   }));
   assert.match(html, /Round timer \(minutes\) <input[^>]*class="cookaloor-timer-input"[^>]*type="number"[^>]*min="1"[^>]*max="30"[^>]*step="1"[^>]*value="7"/);
+  assert.match(html, /<option value="impasta-small-kitchen">Hell&#x27;s Kitchen<\/option>/);
+  assert.match(html, /<option value="impasta-cubicles" selected="">Cubicles<\/option>/);
   const guest = renderToStaticMarkup(createElement(CookaloorLobby, {
     snapshot, userId: "guest", isHost: false, isAdmin: false, send: () => {}
   }));

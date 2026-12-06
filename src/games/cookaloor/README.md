@@ -110,10 +110,9 @@
 
 - Hosts can select Impasta in the lobby and enter a whole-minute timer from 1
   to 30 (6 minutes by default). Impasta supports 3–12 chefs.
-- Impasta uses its own kitchen layout. It has exactly one
-  serving tray per order, each starting with a clean plate; unused tray spots
-  are ordinary tables. The old submission counter and team gates are removed,
-  and a red ban button replaces one of the middle plate dispensers.
+- The host can choose Hell's Kitchen (default) or Cubicles. Each has one serving
+  tray per order, starting with a clean plate; unused tray spots are tables.
+  Both have a ban button; Cubicles has no trash.
 - All chefs see the same shared recipe list but only their own role. The list
   has one recipe per chef up to seven; each additional chef upgrades a random
   non-6 recipe to difficulty 6, until all seven are difficulty 6 with 12 chefs.
