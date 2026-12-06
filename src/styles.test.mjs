@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
+test("the Impasta countdown role banner is not hidden on desktop", async () => {
+  const css = await readFile(new URL("./games/cookaloor/styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /\.cookaloor-start-role\s*\{[^}]*display\s*:\s*none/);
+});
+
 test("leave game preserves the player seat and the hub offers rejoin", async () => {
   const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
   const profile = await readFile(new URL("./pages/ProfilePage.tsx", import.meta.url), "utf8");

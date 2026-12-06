@@ -115,16 +115,18 @@
   are ordinary tables. The old submission counter and team gates are removed,
   and a red ban button replaces one of the middle plate dispensers.
 - All chefs see the same shared recipe list but only their own role. The list
-  has one recipe per chef up to seven; each additional chef upgrades a random
-  non-6 recipe to difficulty 6, until all seven are difficulty 6 with 12 chefs.
+  has one recipe per chef up to seven. For 3, 4, and 5 chefs respectively,
+  the difficulties are 1/3/6, 1/3/5/6, and 1/2/4/5/6. Each chef above
+  seven upgrades a random non-6 recipe to difficulty 6, until all seven are
+  difficulty 6 with 12 chefs.
   Duplicates are possible. The sidebar shows the role above the remaining time
   without the player's name, followed by the recipes and any banned chefs.
   On desktop the role starts hidden and the eye button reveals or hides it;
   mobile keeps the role visible in the drawer. Meals on serving trays use the
   usual full-sized counter stack artwork.
-- During the start countdown on mobile, a banner identifies each player's own
-  role as GOOD CHEF or IMPASTA; spectators do not receive a role banner. The
-  banner is hidden on desktop so it does not reveal the role without a click.
+- During the start countdown on mobile and desktop, a banner identifies each
+  player's own role as GOOD CHEF or IMPASTA regardless of the eye button;
+  spectators do not receive a role banner.
 - Take a clean plate from a serving tray, complete and plate each order, then
   return each meal to its own serving tray.
 - Good Chefs win automatically when the trays contain exactly the required

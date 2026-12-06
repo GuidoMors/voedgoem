@@ -325,22 +325,26 @@ test("Impasta displays every shared recipe", () => {
     assert.ok(legacyWin.includes("Ada · Good Chef · Banned by unknown chef"));
     assert.ok(goodWin.includes('<em class="cookaloor-recipe-name">Meal 1</em>'));
     assert.ok(renderRole({ phase: "results", impastaWinner: "imposter" }).includes("The Good Chefs did not complete"));
-    for (const [mode, seconds, role, expected] of [
-      ["impasta", 4.5, "regular", "GOOD CHEF"],
-      ["impasta", 0.1, "imposter", "IMPASTA"],
-      ["impasta", 0, "regular", null],
-      ["impasta", 4.5, null, null],
-      ["cooperative", 4.5, "regular", null]
-    ] as const) {
-      const html = renderToStaticMarkup(createElement(CookaloorLobby, {
-        snapshot: { ...snapshot, mode, countdownSeconds: seconds, yourRole: role },
-        userId: "viewer", isHost: false, isAdmin: false, send: () => {}
-      }));
-      if (expected) {
-        assert.ok(html.includes(`Your role: <strong>${expected}</strong>`));
-        assert.ok(html.includes(`cookaloor-start-role-${role}`));
-      } else {
-        assert.ok(!html.includes("cookaloor-start-role"));
+    for (const width of [1440, 390]) {
+      Object.defineProperty(globalThis, "window", { value: { innerWidth: width, innerHeight: 800 }, configurable: true });
+      for (const [mode, seconds, role, expected] of [
+        ["impasta", 4.5, "regular", "GOOD CHEF"],
+        ["impasta", 0.1, "imposter", "IMPASTA"],
+        ["impasta", 0, "regular", null],
+        ["impasta", 4.5, null, null],
+        ["cooperative", 4.5, "regular", null]
+      ] as const) {
+        const html = renderToStaticMarkup(createElement(CookaloorLobby, {
+          snapshot: { ...snapshot, mode, countdownSeconds: seconds, yourRole: role },
+          userId: "viewer", isHost: false, isAdmin: false, send: () => {}
+        }));
+        if (expected) {
+          assert.ok(html.includes(`Your role: <strong>${expected}</strong>`));
+          assert.ok(html.includes(`cookaloor-start-role-${role}`));
+          assert.ok(html.includes('aria-label="Show role" aria-pressed="false"'));
+        } else {
+          assert.ok(!html.includes("cookaloor-start-role"));
+        }
       }
     }
   } finally {
