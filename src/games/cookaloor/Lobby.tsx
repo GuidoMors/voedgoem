@@ -28,6 +28,7 @@ const AVATAR_HAND_LAYERS = ["face-hands"] as const;
 
 type CookaloorMovement = Record<CookaloorCardinalDirection, boolean>;
 const SNAPSHOT_INTERVAL_MS = 100;
+const SLIP_DURATION_TICKS = 56;
 
 export function boardDirection(dx: number, dy: number): CookaloorDirection | null {
   if (dx === 0 && dy === 0) return null;
@@ -174,7 +175,8 @@ function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<Coo
 function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSnapshot>) {
   const starting = snapshot.countdownSeconds > 0;
   const me = snapshot.players.find(player => player.id === userId);
-  const overview = !!isDisplay || (snapshot.mode === "impasta" && !!me?.banned);
+  const overview = !!isDisplay;
+  const banMenuOpen = snapshot.yourBanMenuOpen && !me?.banned;
   const recipes = snapshot.mode === "versus" && me
     ? [...snapshot.recipes.filter(recipe => recipe.team === me.team), ...snapshot.recipes.filter(recipe => recipe.team !== me.team)]
     : snapshot.recipes;
@@ -243,9 +245,8 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
   }, []);
   useEffect(() => {
     const now = performance.now();
-    const activePlayers = snapshot.players.filter(player => !player.banned);
-    const activeIds = new Set(activePlayers.map(player => player.id));
-    for (const player of activePlayers) {
+    const activeIds = new Set(snapshot.players.map(player => player.id));
+    for (const player of snapshot.players) {
       const rendered = renderedPlayers.current.get(player.id) ?? { x: player.x, y: player.y };
       playerTargets.current.set(player.id, {
         x: player.x,
@@ -282,7 +283,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.matches("input, textarea, [contenteditable='true']")) return;
-      if (!me || overview || snapshot.yourBanMenuOpen) return;
+      if (!me || overview || banMenuOpen) return;
       const direction = directions[keyName(event)];
       if (direction) {
         event.preventDefault();
@@ -290,13 +291,16 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
         heldKeyboardKeys.current.add(keyName(event));
         sendMovementState(direction);
       }
-      if (event.key === " " || event.key === "Enter") { event.preventDefault(); send({ type: "act", direction: me?.direction }); }
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        if (!me.banned) send({ type: "act", direction: me.direction });
+      }
     };
     const onKeyUp = (event: KeyboardEvent) => {
       const key = keyName(event);
       if (!directions[key]) return;
       heldKeyboardKeys.current.delete(key);
-      if (!me || overview || snapshot.yourBanMenuOpen) return;
+      if (!me || overview || banMenuOpen) return;
       const remainingValues = [...heldKeyboardKeys.current].map(heldKey => directions[heldKey]);
       sendMovementState(remainingValues[remainingValues.length - 1]);
     };
@@ -312,7 +316,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };
-  }, [send, me?.id, me?.direction, overview, snapshot.yourBanMenuOpen, starting]);
+  }, [send, me?.id, me?.direction, me?.banned, overview, banMenuOpen, starting]);
   const stopMovement = () => {
     if (movementTimer.current !== null) {
       window.clearInterval(movementTimer.current);
@@ -321,7 +325,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
     if (me && !overview) send({ type: "stop" });
   };
   useEffect(() => {
-    if (!snapshot.yourBanMenuOpen || overview) return;
+    if (!banMenuOpen || overview) return;
     heldKeyboardKeys.current.clear();
     boardPointerActive.current = false;
     boardHeld.current = false;
@@ -330,7 +334,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
       movementTimer.current = null;
     }
     send({ type: "stop" });
-  }, [snapshot.yourBanMenuOpen, overview, send]);
+  }, [banMenuOpen, overview, send]);
   useEffect(() => {
     if (!overview) return;
     heldKeyboardKeys.current.clear();
@@ -409,7 +413,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
     send({ type: "move", direction, movement: boardMovement(direction) });
   };
   const moveTowardsBoardTarget = () => {
-    if (!boardPointerActive.current || !boardTarget.current || !meRef.current || meRef.current.banned) return;
+    if (!boardPointerActive.current || !boardTarget.current || !meRef.current) return;
     const direction = boardDirection(boardTarget.current.x - meRef.current.x, boardTarget.current.y - meRef.current.y);
     if (direction) sendBoardMovement(direction);
     else stopMovement();
@@ -450,7 +454,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
     stopMovement();
     const held = boardHeld.current;
     boardHeld.current = false;
-    if (held) return;
+    if (held || me?.banned) return;
     const direction = directionFromBoardPoint(event);
     if (!direction) return;
     const now = Date.now();
@@ -499,7 +503,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
             const rect = event.currentTarget.getBoundingClientRect();
             const x = Math.floor((event.clientX - rect.left) / cell);
             const y = Math.floor((event.clientY - rect.top) / cell);
-            if (!me || overview) return;
+            if (!me || overview || me.banned) return;
             const direction = boardDirection(x - me.x, y - me.y);
             if (direction) send({ type: "act", direction });
           }}
@@ -528,12 +532,12 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
                 : <span className="cookaloor-dispenser-charge" aria-label={`${dispenser.charges} dishes available`}>{dispenser.charges}</span>)}
             </div>;
           }))}
-          {snapshot.players.filter(player => !player.banned).map(player => {
+          {snapshot.players.map(player => {
             const rendered = renderedPlayers.current.get(player.id) ?? player;
             const avatarWidth = Math.max(18, cell * 0.82 * 1.05) * 1.1;
             const avatarHeight = avatarWidth * 1.5;
             const clipPath = avatarBlockClip(snapshot.grid, rendered.x, rendered.y, cell, avatarWidth, avatarHeight);
-            const slipProgress = 1 - (player.slipTicks ?? 0) / 28;
+            const slipProgress = 1 - (player.slipTicks ?? 0) / SLIP_DURATION_TICKS;
             const slipTilt = player.slipTicks > 0
               ? Math.min(1, slipProgress / 0.2, (1 - slipProgress) / 0.35) * (player.direction.includes("left") ? -55 : 55)
               : 0;
@@ -627,16 +631,16 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
         )}
         {snapshot.mode === "impasta" && snapshot.players.some(player => player.banned) &&
           <section className="cookaloor-banned">
-            <h2>Sent from the kitchen</h2>
+            <h2>Banned chefs</h2>
             {snapshot.players.filter(player => player.banned).map(player =>
               <p key={player.id}>{player.username} · {player.isImposter ? "Imposter" : "Good Chef"}</p>
             )}
           </section>}
       </aside>
-      {snapshot.yourBanMenuOpen && !overview && <div className="cookaloor-ban-backdrop" onPointerDown={event => event.stopPropagation()}>
+      {banMenuOpen && !overview && <div className="cookaloor-ban-backdrop" onPointerDown={event => event.stopPropagation()}>
         <section className="cookaloor-ban-dialog" role="dialog" aria-modal="true" aria-labelledby="cookaloor-ban-title">
-          <h2 id="cookaloor-ban-title">Send a chef from the kitchen?</h2>
-          <p>They cannot play this round. Their role will be revealed.</p>
+          <h2 id="cookaloor-ban-title">Ban a chef?</h2>
+          <p>They can walk, but cannot interact. Their role will be revealed.</p>
           <p className="muted small">Your ban is used only when you confirm. You can cancel without using it.</p>
           {eligibleBanTargets.length === 0
             ? <p className="muted">There are no other chefs left to ban.</p>

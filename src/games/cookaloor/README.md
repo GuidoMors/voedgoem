@@ -45,12 +45,11 @@
 - Black walkable kitchen tiles render as black floor, including where they
   overlap the floor artwork from the preceding row.
 - Display accounts see a centered overview fitted to the whole kitchen, including
-  every active chef. During Impasta, banned chefs switch to the same read-only
-  overview until the round ends. Active players retain their following camera.
+  every chef. Players, including banned Impasta chefs, retain their following camera.
   The overview resizes with the viewport and leaves room for the display QR code.
   Avatar canvases redraw when their pixel dimensions change.
 - In every mode, floor stacks can make a moving player slip. The server slides
-  and locks them for one second; the whole character and held stack tilt and
+  and locks them for two seconds; the whole character and held stack tilt and
   return upright in sync with the remaining slip time for players and spectators.
 - Character models and held items are 10% larger than the previous rendering
   (115.5% of the original game scale), including the minimum avatar size.
@@ -132,8 +131,10 @@
   if time expires first.
 - Good Chefs can ban one chef each using the physical kitchen-ban button;
   imposters cannot ban. Opening or canceling the selection does not consume
-  the ban; only a successful ban does. Banned chefs leave the round and their
-  roles are revealed. Their held items drop on the nearest
+  the ban; only a successful ban does. Banned chefs remain visible and can walk,
+  but cannot pick up, hold or use items or interact with stations; their roles are
+  revealed. Admins can still select banned bots to control their movement.
+  Their held items drop on the nearest
   empty floor or ordinary counter not occupied by another chef; a ban is
   rejected if no such tile is available. Every order stays required, even if
   its chef is banned; removing all imposters does not end the round.
