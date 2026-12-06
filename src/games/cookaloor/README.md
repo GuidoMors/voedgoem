@@ -49,6 +49,8 @@
   overview until the round ends. Active players retain their following camera.
   The overview resizes with the viewport and leaves room for the display QR code.
   Avatar canvases redraw when their pixel dimensions change.
+- Impasta's following camera renders the kitchen and characters 25% larger than
+  the other modes. Display-account overviews remain fitted to the whole kitchen.
 - In every mode, floor stacks can make a moving player slip. The server slides
   and locks them for one second; the whole character and held stack tilt and
   return upright in sync with the remaining slip time for players and spectators.

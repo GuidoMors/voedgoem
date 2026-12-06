@@ -352,7 +352,8 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
   const boardViewportHeight = overview ? Math.max(1, viewportHeight - displayQrHeight) : viewportHeight;
   const cell = overview
     ? Math.max(0.1, Math.min((boardViewportWidth - 32) / snapshot.width, (boardViewportHeight - 40) / (snapshot.height + 1 / 3)))
-    : Math.ceil((viewportHeight / snapshot.height) * 1.2);
+    : Math.ceil((viewportHeight / snapshot.height) * 1.2) * (snapshot.mode === "impasta" ? 1.25 : 1);
+  const avatarMinWidth = 18 * (!overview && snapshot.mode === "impasta" ? 1.25 : 1);
   const boardWidth = snapshot.width * cell;
   const boardHeight = snapshot.height * cell;
   const renderedMe = me ? renderedPlayers.current.get(me.id) : undefined;
@@ -379,7 +380,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
       for (const [rank, [id, rendered]] of depthOrder.entries()) {
         const elements = playerElements.current.get(id);
         if (!elements?.group || !Number.isFinite(rendered.y)) continue;
-        const avatarWidth = Math.max(18, cell * 0.82 * 1.05) * 1.1;
+        const avatarWidth = Math.max(avatarMinWidth, cell * 0.82 * 1.05) * 1.1;
         const avatarHeight = avatarWidth * 1.5;
         elements.group.style.transform = `translate3d(${(rendered.x + 0.5) * cell - avatarWidth / 2}px, ${(rendered.y + 0.5) * cell - avatarHeight * 0.5}px, 0)`;
         elements.group.style.zIndex = String(snapshot.height * 1000 + rank);
@@ -396,7 +397,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
     };
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
-  }, [cell, boardViewportWidth, boardViewportHeight, me?.id, overview, snapshot.grid, snapshot.height]);
+  }, [cell, avatarMinWidth, boardViewportWidth, boardViewportHeight, me?.id, overview, snapshot.grid, snapshot.height]);
   const directionFromBoardPoint = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!me) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -530,7 +531,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
           }))}
           {snapshot.players.filter(player => !player.banned).map(player => {
             const rendered = renderedPlayers.current.get(player.id) ?? player;
-            const avatarWidth = Math.max(18, cell * 0.82 * 1.05) * 1.1;
+            const avatarWidth = Math.max(avatarMinWidth, cell * 0.82 * 1.05) * 1.1;
             const avatarHeight = avatarWidth * 1.5;
             const clipPath = avatarBlockClip(snapshot.grid, rendered.x, rendered.y, cell, avatarWidth, avatarHeight);
             const slipProgress = 1 - (player.slipTicks ?? 0) / 28;

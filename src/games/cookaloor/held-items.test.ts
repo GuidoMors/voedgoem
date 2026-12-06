@@ -205,7 +205,7 @@ test("display accounts and banned Impasta chefs see the whole kitchen while acti
     assert.ok(!sidebar.includes("cookaloor-tray-board-stack"));
     assert.ok(!sidebar.includes("<h2>Serving tray"));
     assert.ok(!sidebar.includes("<h2>How to play"));
-    for (const [width, height] of [[1440, 800], [1000, 700], [390, 844], [844, 390]]) {
+    for (const [width, height] of [[1440, 800], [1000, 700], [390, 844], [844, 390], [320, 180]]) {
       Object.defineProperty(globalThis, "window", { value: { innerWidth: width, innerHeight: height }, configurable: true });
       for (const [userId, isDisplay] of [["display", true], ["banned", false]] as const) {
         const html = renderToStaticMarkup(createElement(CookaloorLobby, {
@@ -231,6 +231,24 @@ test("display accounts and banned Impasta chefs see the whole kitchen while acti
         snapshot, userId: "chef", isHost: false, isAdmin: false, send: () => {}
       }));
       assert.ok(!active.includes("cookaloor-board-overview"));
+      const boardWidth = (html: string) => {
+        const style = html.match(/class="cookaloor-board" style="([^"]+)"/)?.[1];
+        assert.ok(style);
+        const widthMatch = style.match(/(?:^|;)width:([\d.]+)px/);
+        assert.ok(widthMatch);
+        return Number(widthMatch[1]);
+      };
+      const unzoomedWidth = snapshot.width * Math.ceil(height / snapshot.height * 1.2);
+      assert.equal(boardWidth(active), unzoomedWidth * 1.25);
+      const avatarWidth = Number(active.match(/class="cookaloor-player-group" style="[^"]*width:([\d.]+)px/)?.[1]);
+      const unzoomedAvatarWidth = Math.max(18, unzoomedWidth / snapshot.width * 0.82 * 1.05) * 1.1;
+      assert.ok(Math.abs(avatarWidth - unzoomedAvatarWidth * 1.25) < 0.000001);
+      for (const mode of ["cooperative", "versus"] as const) {
+        const html = renderToStaticMarkup(createElement(CookaloorLobby, {
+          snapshot: { ...snapshot, mode }, userId: "chef", isHost: false, isAdmin: false, send: () => {}
+        }));
+        assert.equal(boardWidth(html), unzoomedWidth);
+      }
       const bannedWithMenu = renderToStaticMarkup(createElement(CookaloorLobby, {
         snapshot: { ...snapshot, yourBanMenuOpen: true }, userId: "banned",
         isHost: false, isAdmin: false, send: () => {}
