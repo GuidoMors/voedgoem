@@ -205,6 +205,21 @@ test("display accounts and banned Impasta chefs see the whole kitchen while acti
     assert.ok(!sidebar.includes("cookaloor-tray-board-stack"));
     assert.ok(!sidebar.includes("<h2>Serving tray"));
     assert.ok(!sidebar.includes("<h2>How to play"));
+    const counterGrid = snapshot.grid.map((row, y) => row.map((tile, x) => x === 1 && y === 2 ? "table1" : tile));
+    for (const mode of ["cooperative", "versus", "impasta"] as const) {
+      for (const slipTicks of [0, 1, 14]) {
+        const html = renderToStaticMarkup(createElement(CookaloorLobby, {
+          snapshot: { ...snapshot, mode, grid: counterGrid,
+            players: [{ ...snapshot.players[0], slipTicks }] },
+          userId: "chef", isHost: false, isAdmin: false, send: () => {}
+        }));
+        const body = html.match(/data-slipping="(true|false)" class="cookaloor-player cookaloor-player-body team-1 me" style="([^"]+)"/);
+        assert.ok(body);
+        assert.equal(body[1], String(slipTicks > 0));
+        if (slipTicks > 0) assert.ok(body[2].includes("clip-path:none"));
+        else assert.ok((body[2].match(/M[-\d.]+ /g) ?? []).length > 1, "standing body still has a counter cutout");
+      }
+    }
     for (const [width, height] of [[1440, 800], [1000, 700], [390, 844], [844, 390]]) {
       Object.defineProperty(globalThis, "window", { value: { innerWidth: width, innerHeight: height }, configurable: true });
       for (const [userId, isDisplay] of [["display", true], ["banned", false]] as const) {

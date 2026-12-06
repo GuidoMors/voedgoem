@@ -52,6 +52,7 @@
 - In every mode, floor stacks can make a moving player slip. The server slides
   and locks them for one second; the whole character and held stack tilt and
   return upright in sync with the remaining slip time for players and spectators.
+  The counter body mask is disabled while slipping so the entire body stays visible.
 - Character models and held items are 10% larger than the previous rendering
   (115.5% of the original game scale), including the minimum avatar size.
   Collision sizes and ground-item artwork are unchanged.

@@ -383,8 +383,11 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
         const avatarHeight = avatarWidth * 1.5;
         elements.group.style.transform = `translate3d(${(rendered.x + 0.5) * cell - avatarWidth / 2}px, ${(rendered.y + 0.5) * cell - avatarHeight * 0.5}px, 0)`;
         elements.group.style.zIndex = String(snapshot.height * 1000 + rank);
-        const clip = avatarBlockClip(snapshot.grid, rendered.x, rendered.y, cell, avatarWidth, avatarHeight);
-        if (elements.body) elements.body.style.clipPath = clip;
+        if (elements.body) {
+          elements.body.style.clipPath = elements.body.dataset.slipping === "true"
+            ? "none"
+            : avatarBlockClip(snapshot.grid, rendered.x, rendered.y, cell, avatarWidth, avatarHeight);
+        }
       }
       const local = !overview && me ? renderedPlayers.current.get(me.id) : undefined;
       if (local && boardElement.current) {
@@ -532,7 +535,9 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
             const rendered = renderedPlayers.current.get(player.id) ?? player;
             const avatarWidth = Math.max(18, cell * 0.82 * 1.05) * 1.1;
             const avatarHeight = avatarWidth * 1.5;
-            const clipPath = avatarBlockClip(snapshot.grid, rendered.x, rendered.y, cell, avatarWidth, avatarHeight);
+            const clipPath = player.slipTicks > 0
+              ? "none"
+              : avatarBlockClip(snapshot.grid, rendered.x, rendered.y, cell, avatarWidth, avatarHeight);
             const slipProgress = 1 - (player.slipTicks ?? 0) / 28;
             const slipTilt = player.slipTicks > 0
               ? Math.min(1, slipProgress / 0.2, (1 - slipProgress) / 0.35) * (player.direction.includes("left") ? -55 : 55)
@@ -560,6 +565,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
                     refs.body = element ?? undefined;
                     playerElements.current.set(player.id, refs);
                   }}
+                  data-slipping={player.slipTicks > 0}
                   className={`cookaloor-player cookaloor-player-body team-${player.team}${player.id === userId ? " me" : ""}`}
                   style={{ clipPath, zIndex: 0 }}
                 >
