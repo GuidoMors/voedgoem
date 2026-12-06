@@ -8,8 +8,9 @@ function visible(clip: string, x: number, y: number) {
 }
 
 test("Impasta's physical controls and serving tray render as blocking foreground tiles", () => {
-  for (const tile of ["servingtray", "bell", "banbutton"]) assert.equal(isBlockingTile(tile), true);
+  for (const tile of ["servingtray", "banbutton"]) assert.equal(isBlockingTile(tile), true);
   assert.equal(isBlockingTile("floor1"), false);
+  assert.equal(isBlockingTile("floorblack"), false);
 });
 
 test("foreground block masks follow actual sprite bounds, including a block two anchor rows below", () => {
@@ -35,4 +36,15 @@ test("floor tiles and blocks above the player do not hide the avatar", () => {
   const clip = avatarBlockClip(grid, 0, 1.2, 100, 86.1, 129.15);
   assert.equal(visible(clip, 43, 0), true);
   assert.equal(visible(clip, 43, 120), true);
+});
+
+test("the player's center row stays in front of counters while the next row masks the body", () => {
+  const grid = Array.from({ length: 5 }, () => ["floor1", "floor1", "floor1"]);
+  grid[2][1] = "table1";
+  grid[3][1] = "table1";
+  const clip = avatarBlockClip(grid, 1, 1.6, 100, 86.1, 129.15);
+  // The player's center is in row 2 even though their anchor is still in row 1.
+  const top = 210 - 129.15 / 2;
+  assert.equal(visible(clip, 43, 220 - top), true);
+  assert.equal(visible(clip, 43, 310 - top), false);
 });

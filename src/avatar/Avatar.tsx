@@ -16,6 +16,9 @@ interface AvatarProps {
 export const Avatar = memo(function Avatar({ avatar, view = "front", size = 36, resolutionScale = 1, className, layers }: AvatarProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { body, bodyColor, face, faceColor, hat, hatColor } = avatar;
+  const ratio = Math.min((window.devicePixelRatio || 1) * 1.3, 3) * resolutionScale;
+  const width = Math.round(size * ratio);
+  const height = Math.round(size * 1.5 * ratio);
 
   useEffect(() => {
     let stale = false;
@@ -27,11 +30,8 @@ export const Avatar = memo(function Avatar({ avatar, view = "front", size = 36, 
       ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
     });
     return () => { stale = true; };
-  }, [body, bodyColor, face, faceColor, hat, hatColor, view, layers]);
+  }, [body, bodyColor, face, faceColor, hat, hatColor, view, layers, width, height]);
 
-  const ratio = Math.min((window.devicePixelRatio || 1) * 1.3, 3) * resolutionScale;
-  const width = Math.round(size * ratio);
-  const height = Math.round(size * 1.5 * ratio);
   return <canvas ref={ref} className={`avatar ${className ?? ""}`} width={width} height={height} style={{ width: size, height: size * 1.5 }} />;
 });
 

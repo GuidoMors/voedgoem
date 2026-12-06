@@ -1,5 +1,4 @@
 .cookaloor-logo { max-width: 220px; height: auto; display: block; margin: 8px auto 16px; }
-.cookaloor-timer-input { color: #000; color-scheme: light; }
 .cookaloor-teams { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .cookaloor-team { border: 2px solid #999; border-radius: 10px; padding: 10px; }
 .cookaloor-team.team-1 { border-color: #dc4a4a; }
@@ -26,6 +25,7 @@
 }
 .cookaloor-game { position: relative; width: 100%; height: 100vh; overflow: hidden; background: #000; }
 .cookaloor-board-card { position: absolute; inset: 0; width: 80%; overflow: hidden; background: #000; border: 0; border-radius: 0; margin: 0; padding: 0; }
+.cookaloor-board-overview { width: min(80%, calc(100% - 220px)); }
 .cookaloor-status { display: grid; gap: 8px; margin: 0 0 16px; padding: 10px; font-weight: 700; }
 .cookaloor-status-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cookaloor-team-status { flex-wrap: wrap; row-gap: 0; }
@@ -52,10 +52,9 @@
 .cookaloor-cell { position: relative; box-sizing: border-box; overflow: visible; }
 .cookaloor-cell > img { position: absolute; width: 100%; object-fit: fill; }
 .cookaloor-cell > .cookaloor-floor-tile { left: 0; top: 33.333%; height: 100%; }
+.cookaloor-black-floor { position: absolute; left: 0; top: 33.333%; width: 100%; height: 100%; background: #000; }
 .cookaloor-cell > .cookaloor-blocking-tile { left: 0; top: 0; height: 133.333%; }
 .cookaloor-ground-stack { position: absolute; z-index: 2; pointer-events: none; }
-.cookaloor-tray-board-stack { position: absolute; z-index: 5; left: 50%; top: 38%; width: 24px; height: 25px; transform: translate(-50%, -50%); pointer-events: none; }
-.cookaloor-tray-board-stack > span { position: absolute; z-index: 10; right: -12px; top: -8px; min-width: 16px; padding: 1px 3px; border: 1px solid #402919; border-radius: 10px; background: #f3d34e; color: #402919; font-size: 10px; line-height: 1.2; text-align: center; }
 .cookaloor-dispenser-stack { position: absolute; z-index: 4; pointer-events: none; }
 .cookaloor-dispenser-charge { position: absolute; z-index: 4; right: 7%; bottom: 8%; padding: 0 3px; border-radius: 3px; background: #111b; color: #fff; font-weight: 700; font-size: clamp(10px, 1.4vw, 18px); pointer-events: none; }
 .cookaloor-player-group { --cookaloor-avatar-offset: -10px; position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
@@ -108,28 +107,27 @@
 }
 .cookaloor-role { display: grid; gap: 2px; padding: 8px; border: 2px solid #7a3a20; border-radius: 8px; background: #fff7df; }
 .cookaloor-role-imposter { border-color: #a5221b; background: #f8d7ce; }
-.cookaloor-bell-warning { margin: 0; font-size: .9em; }
-.cookaloor-bell-warning { padding: 8px; border-radius: 6px; background: #f3d34e; color: #402919; }
-.cookaloor-tray, .cookaloor-banned, .cookaloor-impasta-rules { margin-top: 20px; padding-top: 12px; border-top: 2px solid #7a3a20; }
-.cookaloor-tray h2, .cookaloor-banned h2, .cookaloor-impasta-rules h2 { font-size: 1.1em; }
-.cookaloor-tray-count { float: right; font-size: .82em; }
-.cookaloor-tray-meal { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; margin: 6px 0; border: 1px solid #7a3a20; border-radius: 8px; background: #fff7df; }
-.cookaloor-tray-meal-label { display: grid; flex: 1; min-width: 0; gap: 4px; overflow-wrap: anywhere; font-size: .82em; }
-.cookaloor-tray-meal-label > span { color: #70533a; }
-.cookaloor-tray-stack { position: relative; width: 42px; height: 42px; }
-.cookaloor-tray-stack .cookaloor-stack-image { width: 26px !important; height: 27px !important; }
-.cookaloor-impasta-rules ul { display: grid; gap: 8px; margin: 8px 0 0; padding-left: 20px; font-size: .88em; font-weight: 400; line-height: 1.4; }
+.cookaloor-role-mobile { display: none; }
+.cookaloor-role-desktop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cookaloor-role-toggle { display: grid; place-items: center; padding: 3px; color: #402919; line-height: 1; }
+.cookaloor-banned { margin-top: 20px; padding-top: 12px; border-top: 2px solid #7a3a20; }
+.cookaloor-banned h2 { font-size: 1.1em; }
 .cookaloor-ban-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.68); }
 .cookaloor-ban-dialog { width: min(440px, 100%); box-sizing: border-box; padding: 20px; border: 4px solid #7a3a20; border-radius: 14px; background: #fff7df; color: #402919; box-shadow: 0 8px 0 #b58b50; }
 .cookaloor-ban-dialog h2 { margin-top: 0; }
 .cookaloor-ban-dialog label { display: grid; gap: 6px; margin: 16px 0; }
 .cookaloor-ban-dialog select { width: 100%; }
 .cookaloor-ban-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+@media (min-width: 901px) {
+  .cookaloor-start-role { display: none; }
+}
 @media (max-width: 900px) {
   body.cookaloor-playing { overflow: hidden; height: 100dvh; }
   body.cookaloor-playing main { height: 100dvh; padding: 0; max-width: none; }
   .cookaloor-game { height: 100dvh; background: #000; }
   .cookaloor-board-card { width: 100%; height: 100dvh; }
+  .cookaloor-role-mobile { display: grid; }
+  .cookaloor-role-desktop { display: none; }
   .cookaloor-side { top: 0; bottom: 0; width: 300px; min-width: 300px; padding: 54px 10px 10px; transform: translateX(100%); transition: transform .18s ease; }
   .cookaloor-side.open { transform: translateX(0); }
   .cookaloor-drawer-toggle {
@@ -541,6 +539,27 @@ body[data-game="cookaloor"] {
   border-radius: 12px;
   background: rgba(255,247,223,.96);
   box-shadow: 0 4px 0 #b58b50, inset 0 0 0 2px #fff;
+}
+
+body[data-game="cookaloor"] :is(.host-actions, .cookaloor-game, .topbar-bot-control, .profile-parts) :is(input, select, textarea, option),
+.modal.admin-modal[data-game="cookaloor"] .admin-page :is(input, select, textarea, option),
+.modal.stats-modal[data-game="cookaloor"] .stats-page :is(.stats-game-picker select, .stats-player-tools input, input, select, textarea, option),
+.modal.chat-modal[data-game="cookaloor"] .chat-compose input {
+  color: #000 !important;
+  color-scheme: light;
+}
+
+body[data-game="cookaloor"] :is(.cookaloor-game, .topbar-bot-control) :is(select, option),
+.modal.stats-modal[data-game="cookaloor"] .stats-page option {
+  background: #fff7df;
+}
+
+body[data-game="cookaloor"] :is(.host-actions, .cookaloor-game, .topbar-bot-control, .profile-parts) :is(input, textarea)::placeholder,
+.modal.admin-modal[data-game="cookaloor"] .admin-page :is(input, textarea)::placeholder,
+.modal.stats-modal[data-game="cookaloor"] .stats-page :is(.stats-player-tools input, input, textarea)::placeholder,
+.modal.chat-modal[data-game="cookaloor"] .chat-compose input::placeholder {
+  color: #000 !important;
+  opacity: .7;
 }
 
 .cookaloor-drawer-toggle,

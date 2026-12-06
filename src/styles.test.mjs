@@ -63,24 +63,6 @@ test("generic bot controls retain the selected bot outside Cookaloor", async () 
   assert.ok(app.includes("if (game === null || game === \"cookaloor\") setControlledBotId(null)"), "other games keep bot-panel selection during phase updates");
 });
 
-test("Impasta sidebar shows the private order, serving-tray contents and game rules", async () => {
-  const lobby = await readFile(new URL("./games/cookaloor/Lobby.tsx", import.meta.url), "utf8");
-  const styles = await readFile(new URL("./games/cookaloor/styles.css", import.meta.url), "utf8");
-  assert.ok(lobby.includes('snapshot.mode === "impasta" ? "Your order" : "Recipes"'));
-  assert.ok(lobby.includes("snapshot.trayMeals.find(meal => meal.x === x && meal.y === y)"));
-  assert.ok(lobby.includes("snapshot.trayMeals.length} meal"));
-  assert.ok(lobby.includes("Tray {index + 1}"));
-  assert.ok(lobby.includes('meal.tool === "plate" ? "Plated" : "Unplated"'));
-  assert.ok(lobby.includes('meal.ingredients.map(ingredient => ingredient.replace(/_/g, " ")).join(" + ")'));
-  for (const explanation of [
-    "Your role and order are private.",
-    "The tray cannot be changed while it is ringing.",
-    "Missing, extra, or incorrect meals mean an imposter win",
-    "their order is still required."
-  ]) assert.ok(lobby.includes(explanation), `the Impasta guide explains ${explanation}`);
-  assert.ok(styles.includes(".cookaloor-impasta-rules ul"), "the game guide is readable in the sidebar");
-});
-
 test("admin sections use an accessible dropdown instead of tab buttons", async () => {
   const admin = await readFile(new URL("./pages/AdminPage.tsx", import.meta.url), "utf8");
   const shared = await readFile(new URL("./styles.css", import.meta.url), "utf8");
@@ -308,7 +290,7 @@ test("game styles are loaded globally and keep each game's themes together", asy
     assert.ok(css.includes(`.modal.chat-modal[data-game="${game}"]`), `${game} chat modal theme is missing`);
     const brandFontOverride = [...css.matchAll(/(?:\.topbar\s+)?\.brand\s*\{[^}]*font-family:/g)];
     assert.equal(brandFontOverride.length, 0, `${game} must not override the voedgoem brand font`);
-    const wrapperCount = css.match(new RegExp(`body\\[data-game=["']${game}["']\\]`, "g"))?.length ?? 0;
+    const wrapperCount = css.match(new RegExp(`body\\[data-game=["']${game}["']\\]\\s*\\{`, "g"))?.length ?? 0;
     assert.equal(wrapperCount, 1, `${game} stylesheet must have exactly one body[data-game] wrapper`);
     for (const match of css.matchAll(/\[data-(?:tab-)?game=["']([^"']+)["']\]/g)) {
       assert.equal(match[1], game, `${game} stylesheet contains another game's theme`);

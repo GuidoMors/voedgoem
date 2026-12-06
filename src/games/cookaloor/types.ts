@@ -10,6 +10,7 @@ export interface CookaloorPlayer {
   username: string;
   team: 1 | 2;
   banned: boolean;
+  bannedBy: string | null;
   isImposter: boolean | null;
   x: number;
   y: number;
@@ -80,8 +81,6 @@ export interface CookaloorSnapshot extends BaseSnapshot {
   impastaWinner: ImpastaRole | null;
   impastaDurationSeconds: number;
   impastaRemainingSeconds: number;
-  bellRemainingSeconds: number;
-  bellRungBy: string | null;
   yourRole: ImpastaRole | null;
   canBan: boolean;
   yourBanMenuOpen: boolean;

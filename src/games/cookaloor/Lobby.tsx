@@ -8,7 +8,6 @@ import type { CookaloorCardinalDirection, CookaloorDirection, CookaloorSnapshot 
 import { avatarBlockClip, isBlockingTile } from "./depth";
 import { HeldItems } from "./HeldItems";
 import { GroundStack } from "./GroundStack";
-import { ItemStack } from "./ItemStack";
 import { DispenserStack } from "./DispenserStack";
 import { RecipeStack } from "./RecipeStack";
 import { StartCountdown } from "./StartCountdown";
@@ -18,7 +17,7 @@ import { SubmissionEffect } from "./SubmissionEffect";
 const TILE_IMAGES: Record<string, string> = {
   floor1: "floor_1.jpg", floorred: "floor_red_1.jpg", floorblue: "floor_blue_1.jpg", flooryellow: "floor_yellow_1.jpg",
   table1: "table_1.jpg", cuttingboard1: "cuttingboard_1.jpg", submitcounter1: "submitcounter_1.jpg",
-  servingtray: "serving_tray.png", bell: "bell.png", banbutton: "button.png",
+  servingtray: "serving_tray.png", banbutton: "button.png",
   trash1: "trash_1.jpg", furnace1: "furnace_1.jpg", sink_bottom_1: "sink_bottom_1.jpg",
   sink_left_1: "sink_left_1.jpg", sink_right_1: "sink_right_1.jpg", sink_top_1: "sink_top_1.jpg"
 };
@@ -122,7 +121,7 @@ function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<Coo
                 ? "Cooperative: work together to cook as many recipes as you can!"
                 : snapshot.mode === "versus"
                   ? "Versus: See which team of chefs can complete recipes the fastest!"
-                  : "Impasta: One of the chefs is an impasta."}</p>
+                  : "Impasta: Any one of the chefs can be an impasta."}</p>
               {!isHost && <p className="muted small">Waiting for {snapshot.host.name} to start the game.</p>}
             </>
           ) : (
@@ -172,9 +171,10 @@ function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<Coo
   );
 }
 
-function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
+function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSnapshot>) {
   const starting = snapshot.countdownSeconds > 0;
   const me = snapshot.players.find(player => player.id === userId);
+  const overview = !!isDisplay || (snapshot.mode === "impasta" && !!me?.banned);
   const recipes = snapshot.mode === "versus" && me
     ? [...snapshot.recipes.filter(recipe => recipe.team === me.team), ...snapshot.recipes.filter(recipe => recipe.team !== me.team)]
     : snapshot.recipes;
@@ -197,6 +197,7 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
   const heldKeyboardKeys = useRef(new Set<string>());
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight);
+  const [displayQrHeight, setDisplayQrHeight] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [banTarget, setBanTarget] = useState("");
   const eligibleBanTargets = snapshot.players.filter(player => player.id !== userId && !player.banned);
@@ -219,6 +220,23 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
+  useEffect(() => {
+    if (!isDisplay || viewportWidth > 900) {
+      setDisplayQrHeight(0);
+      return;
+    }
+    const qr = document.querySelector<HTMLElement>(".display-qr");
+    if (!qr) return;
+    const update = () => setDisplayQrHeight(Math.max(0, window.innerHeight - qr.getBoundingClientRect().top));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(qr);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [isDisplay, viewportWidth]);
   useEffect(() => () => {
     if (movementTimer.current !== null) window.clearInterval(movementTimer.current);
     if (boardHoldTimer.current !== null) window.clearTimeout(boardHoldTimer.current);
@@ -264,7 +282,7 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.matches("input, textarea, [contenteditable='true']")) return;
-      if (!me || me.banned || snapshot.yourBanMenuOpen) return;
+      if (!me || overview || snapshot.yourBanMenuOpen) return;
       const direction = directions[keyName(event)];
       if (direction) {
         event.preventDefault();
@@ -278,13 +296,13 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
       const key = keyName(event);
       if (!directions[key]) return;
       heldKeyboardKeys.current.delete(key);
-      if (!me || me.banned || snapshot.yourBanMenuOpen) return;
+      if (!me || overview || snapshot.yourBanMenuOpen) return;
       const remainingValues = [...heldKeyboardKeys.current].map(heldKey => directions[heldKey]);
       sendMovementState(remainingValues[remainingValues.length - 1]);
     };
     const onBlur = () => {
       heldKeyboardKeys.current.clear();
-      send({ type: "stop" });
+      if (me && !overview) send({ type: "stop" });
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKeyUp);
@@ -294,16 +312,16 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };
-  }, [send, me?.banned, me?.direction, snapshot.yourBanMenuOpen, starting]);
+  }, [send, me?.id, me?.direction, overview, snapshot.yourBanMenuOpen, starting]);
   const stopMovement = () => {
     if (movementTimer.current !== null) {
       window.clearInterval(movementTimer.current);
       movementTimer.current = null;
     }
-    send({ type: "stop" });
+    if (me && !overview) send({ type: "stop" });
   };
   useEffect(() => {
-    if (!snapshot.yourBanMenuOpen) return;
+    if (!snapshot.yourBanMenuOpen || overview) return;
     heldKeyboardKeys.current.clear();
     boardPointerActive.current = false;
     boardHeld.current = false;
@@ -312,18 +330,36 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
       movementTimer.current = null;
     }
     send({ type: "stop" });
-  }, [snapshot.yourBanMenuOpen, send]);
+  }, [snapshot.yourBanMenuOpen, overview, send]);
+  useEffect(() => {
+    if (!overview) return;
+    heldKeyboardKeys.current.clear();
+    boardPointerActive.current = false;
+    boardHeld.current = false;
+    if (movementTimer.current !== null) {
+      window.clearInterval(movementTimer.current);
+      movementTimer.current = null;
+    }
+    if (boardHoldTimer.current !== null) {
+      window.clearTimeout(boardHoldTimer.current);
+      boardHoldTimer.current = null;
+    }
+  }, [overview]);
   const isMobile = viewportWidth <= 900;
-  const cell = Math.ceil((viewportHeight / snapshot.height) * 1.2);
+  const boardViewportWidth = isMobile ? viewportWidth : overview
+    ? Math.min(viewportWidth * 0.8, viewportWidth - 220)
+    : viewportWidth * 0.8;
+  const boardViewportHeight = overview ? Math.max(1, viewportHeight - displayQrHeight) : viewportHeight;
+  const cell = overview
+    ? Math.max(0.1, Math.min((boardViewportWidth - 32) / snapshot.width, (boardViewportHeight - 40) / (snapshot.height + 1 / 3)))
+    : Math.ceil((viewportHeight / snapshot.height) * 1.2);
   const boardWidth = snapshot.width * cell;
   const boardHeight = snapshot.height * cell;
   const renderedMe = me ? renderedPlayers.current.get(me.id) : undefined;
-  const boardViewportWidth = isMobile ? viewportWidth : viewportWidth * 0.8;
-  const boardViewportHeight = viewportHeight;
-  const offsetX = renderedMe
+  const offsetX = overview ? (boardViewportWidth - boardWidth) / 2 : renderedMe
     ? (boardViewportWidth / 2) - (renderedMe.x + 0.5) * cell
     : 0;
-  const offsetY = renderedMe
+  const offsetY = overview ? (boardViewportHeight - boardHeight - cell / 3) / 2 : renderedMe
     ? (boardViewportHeight / 2) - (renderedMe.y + 0.5) * cell
     : 0;
   const playerDepths = new Map([...renderedPlayers.current]
@@ -350,7 +386,7 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
         const clip = avatarBlockClip(snapshot.grid, rendered.x, rendered.y, cell, avatarWidth, avatarHeight);
         if (elements.body) elements.body.style.clipPath = clip;
       }
-      const local = me ? renderedPlayers.current.get(me.id) : undefined;
+      const local = !overview && me ? renderedPlayers.current.get(me.id) : undefined;
       if (local && boardElement.current) {
         const x = (boardViewportWidth / 2) - (local.x + 0.5) * cell;
         const y = (boardViewportHeight / 2) - (local.y + 0.5) * cell;
@@ -360,7 +396,7 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
     };
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
-  }, [cell, boardViewportWidth, boardViewportHeight, me?.id, snapshot.grid, snapshot.height]);
+  }, [cell, boardViewportWidth, boardViewportHeight, me?.id, overview, snapshot.grid, snapshot.height]);
   const directionFromBoardPoint = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!me) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -373,19 +409,19 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
     send({ type: "move", direction, movement: boardMovement(direction) });
   };
   const moveTowardsBoardTarget = () => {
-    if (!boardPointerActive.current || !boardTarget.current || !meRef.current) return;
+    if (!boardPointerActive.current || !boardTarget.current || !meRef.current || meRef.current.banned) return;
     const direction = boardDirection(boardTarget.current.x - meRef.current.x, boardTarget.current.y - meRef.current.y);
     if (direction) sendBoardMovement(direction);
     else stopMovement();
   };
   const startBoardWalk = () => {
-    if (!me || me.banned) return;
+    if (!me || overview) return;
     boardHeld.current = true;
     movementTimer.current = window.setInterval(moveTowardsBoardTarget, 140);
     moveTowardsBoardTarget();
   };
   const boardPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!me || me.banned || event.button !== 0) return;
+    if (!me || overview || event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     boardPointerActive.current = true;
@@ -450,7 +486,7 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
     <div className="cookaloor-game">
       <link rel="preload" as="image" href="/cookaloor/effects/submit/submitgood.png" />
       <link rel="preload" as="image" href="/cookaloor/effects/submit/submitbad.png" />
-      <section className="cookaloor-board-card">
+      <section className={`cookaloor-board-card${overview ? " cookaloor-board-overview" : ""}`}>
         <div
           ref={boardElement}
           className="cookaloor-board"
@@ -463,7 +499,7 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
             const rect = event.currentTarget.getBoundingClientRect();
             const x = Math.floor((event.clientX - rect.left) / cell);
             const y = Math.floor((event.clientY - rect.top) / cell);
-            if (!me || me.banned) return;
+            if (!me || overview) return;
             const direction = boardDirection(x - me.x, y - me.y);
             if (direction) send({ type: "act", direction });
           }}
@@ -483,11 +519,9 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
               : null;
             const blocking = isBlockingTile(tile);
             return <div className={`cookaloor-cell${blocking ? " blocking" : " floor"}`} key={`${x}-${y}`} style={{ width: cell, height: cell, zIndex: blocking ? y * 1000 : 0 }}>
+              {tile === "floorblack" && <div className="cookaloor-black-floor" />}
               {image && <img className={blocking ? "cookaloor-blocking-tile" : "cookaloor-floor-tile"} src={image} alt="" />}
-              {trayMeal && <div className="cookaloor-tray-board-stack">
-                <ItemStack hands={trayMeal} scale={cell / 64 * 0.6} />
-                <span aria-label="Meal on serving tray">1</span>
-              </div>}
+              {trayMeal && <GroundStack item={trayMeal} cell={cell} blocking={blocking} />}
               {item && <GroundStack item={item} cell={cell} blocking={blocking} />}
               {dispenser && dispenser.charges >= 0 && (tile === "platedispenser1"
                 ? <DispenserStack charges={dispenser.charges} cell={cell} />
@@ -591,46 +625,19 @@ function Board({ snapshot, userId, send }: GameLobbyProps<CookaloorSnapshot>) {
             <RecipeStack ingredients={recipe.ingredients} />
           </div>
         )}
-        {snapshot.mode === "impasta" && <>
-          <section className="cookaloor-tray">
-            <h2>Serving tray <span className="cookaloor-tray-count">{snapshot.trayMeals.length} meal{snapshot.trayMeals.length === 1 ? "" : "s"}</span></h2>
-            {snapshot.trayMeals.length === 0 ? <p className="muted small">No meals served yet.</p> : snapshot.trayMeals.map((meal, index) =>
-              <div className="cookaloor-tray-meal" key={meal.id}>
-                <div className="cookaloor-tray-meal-label">
-                  <strong>Tray {index + 1} · {meal.tool === "plate" ? "Plated" : "Unplated"}</strong>
-                  <span>{meal.ingredients.length
-                    ? meal.ingredients.map(ingredient => ingredient.replace(/_/g, " ")).join(" + ")
-                    : "No ingredients"}</span>
-                </div>
-                <div className="cookaloor-tray-stack">
-                  <ItemStack hands={meal} scale={0.65} />
-                </div>
-              </div>
-            )}
-          </section>
-          <section className="cookaloor-impasta-rules">
-            <h2>How to play</h2>
-            <ul>
-              <li>Your role is private. All chefs see the same shared recipe list.</li>
-              <li>Prepare every order and serve each finished, plated meal on the tray.</li>
-              <li>Any chef can ring the bell. After 10 seconds, the tray is checked. Good Chefs can ring it again to cancel; imposters cannot. The tray cannot be changed while it is ringing.</li>
-              <li>Good Chefs win only when the tray has exactly one correct, plated meal for every order. Missing, extra, or incorrect meals mean an imposter win; imposters also win if time runs out.</li>
-              <li>Each Good Chef can use the kitchen-ban button once. A banned chef leaves and their role is revealed, but all recipes are still required.</li>
-            </ul>
-          </section>
-          {snapshot.players.some(player => player.banned) && <section className="cookaloor-banned">
+        {snapshot.mode === "impasta" && snapshot.players.some(player => player.banned) &&
+          <section className="cookaloor-banned">
             <h2>Sent from the kitchen</h2>
             {snapshot.players.filter(player => player.banned).map(player =>
               <p key={player.id}>{player.username} · {player.isImposter ? "Imposter" : "Good Chef"}</p>
             )}
           </section>}
-        </>}
       </aside>
-      {snapshot.yourBanMenuOpen && <div className="cookaloor-ban-backdrop" onPointerDown={event => event.stopPropagation()}>
+      {snapshot.yourBanMenuOpen && !overview && <div className="cookaloor-ban-backdrop" onPointerDown={event => event.stopPropagation()}>
         <section className="cookaloor-ban-dialog" role="dialog" aria-modal="true" aria-labelledby="cookaloor-ban-title">
           <h2 id="cookaloor-ban-title">Send a chef from the kitchen?</h2>
           <p>They cannot play this round. Their role will be revealed.</p>
-          <p className="muted small">Opening this selection uses your one kitchen-ban activation, even if you cancel.</p>
+          <p className="muted small">Your ban is used only when you confirm. You can cancel without using it.</p>
           {eligibleBanTargets.length === 0
             ? <p className="muted">There are no other chefs left to ban.</p>
             : <label>Chef
@@ -659,7 +666,7 @@ function Results({ snapshot, isHost, send }: GameLobbyProps<CookaloorSnapshot>) 
         : "The Good Chefs did not complete and serve every order in time."}</p>
       <h3>Chefs</h3>
       <ul className="names">{snapshot.players.map(player =>
-        <li key={player.id}>{player.username} · {player.isImposter ? "Imposter" : "Good Chef"}{player.banned ? " · Banned" : ""}</li>
+        <li key={player.id}>{player.username} · {player.isImposter ? "Imposter" : "Good Chef"}{player.banned ? ` · Banned by ${player.bannedBy ?? "unknown chef"}` : ""}</li>
       )}</ul>
       <h3>Orders</h3>
       {snapshot.recipes.map(recipe =>

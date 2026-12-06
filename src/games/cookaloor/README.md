@@ -23,6 +23,8 @@
   There are no bottom-left movement/interaction buttons. Arrow keys/WASD,
   Space/Enter, and direct board mouse/touch controls remain available. Board
   controls support all eight movement and interaction directions.
+- Cookaloor form controls use black text and light native controls so lobby
+  settings, the kitchen-ban selector, and themed forms remain readable.
 - Refreshing or reopening a running game reconnects without ending it. The
   site's End game callback is stored using a state-updater wrapper, not invoked
   when it is registered; only confirming the End game button sends `abort`.
@@ -40,6 +42,13 @@
   feedback. Artwork preloads when the board mounts; local CSS expiry also hides
   a badge if updates stop. Refreshing shows only still-active feedback.
 - Movement is interpolated over the 100 ms snapshot interval without extrapolation.
+- Black walkable kitchen tiles render as black floor, including where they
+  overlap the floor artwork from the preceding row.
+- Display accounts see a centered overview fitted to the whole kitchen, including
+  every active chef. During Impasta, banned chefs switch to the same read-only
+  overview until the round ends. Active players retain their following camera.
+  The overview resizes with the viewport and leaves room for the display QR code.
+  Avatar canvases redraw when their pixel dimensions change.
 - In every mode, floor stacks can make a moving player slip. The server slides
   and locks them for one second; the whole character and held stack tilt and
   return upright in sync with the remaining slip time for players and spectators.
@@ -50,7 +59,8 @@
   Groups are ordered by current interpolated Y (then player ID to break ties),
   so every visible part of a lower character covers an upper character.
 - Floor and counter tiles render behind character groups. Foreground counter
-  rectangles are cut out of the body layer only. Heads, hats and skin hands
+  rectangles below the player's center row are cut out of the body layer only;
+  counters in the center row stay behind the body. Heads, hats and skin hands
   always render over blocks without promoting the torso or escaping
   whole-character Y ordering.
   Counter cutouts use the same 4/3 tile height as the displayed images and
@@ -103,30 +113,32 @@
 - Impasta uses its own kitchen layout. It has exactly one
   serving tray per order, each starting with a clean plate; unused tray spots
   are ordinary tables. The old submission counter and team gates are removed,
-  and the red ban button and bell replace the middle plate dispensers.
+  and a red ban button replaces one of the middle plate dispensers.
 - All chefs see the same shared recipe list but only their own role. The list
   has one recipe per chef up to seven; each additional chef upgrades a random
   non-6 recipe to difficulty 6, until all seven are difficulty 6 with 12 chefs.
   Duplicates are possible. The sidebar shows the role above the remaining time
-  and active bell warning, without the player's name. The serving-tray section
-  shows the total meal count, each meal's ingredients, and whether it is plated.
-- During the start countdown, a banner identifies each player's own role as
-  GOOD CHEF or IMPASTA; spectators do not receive a role banner.
-- The sidebar's "How to play" guide explains the hidden roles and orders,
-  serving every meal, the 10-second bell window and tray lock, exact-match win
-  conditions, the round timer, and one-use kitchen bans. All orders remain
-  required even after a chef is banned.
+  without the player's name, followed by the recipes and any banned chefs.
+  On desktop the role starts hidden and the eye button reveals or hides it;
+  mobile keeps the role visible in the drawer. Meals on serving trays use the
+  usual full-sized counter stack artwork.
+- During the start countdown on mobile, a banner identifies each player's own
+  role as GOOD CHEF or IMPASTA; spectators do not receive a role banner. The
+  banner is hidden on desktop so it does not reveal the role without a click.
 - Take a clean plate from a serving tray, complete and plate each order, then
-  return each meal to its own serving tray. Interact with the physical bell to
-  start its 10-second countdown. A Good Chef can interact with it again to
-  cancel; imposters cannot cancel. Trays are locked while the bell is pending.
-- Good Chefs win when the uncancelled bell checks a tray containing exactly
-  the required meals. Imposters win if the tray is wrong or time expires.
-- Good Chefs can use the physical kitchen-ban button once each. Banned chefs
-  leave the round, and their roles are revealed. Opening the target selection
-  spends that activation, even if canceled. Every order stays required, even if
+  return each meal to its own serving tray.
+- Good Chefs win automatically when the trays contain exactly the required
+  plated meals. Incorrect or incomplete meals can be corrected; imposters win
+  if time expires first.
+- Good Chefs can ban one chef each using the physical kitchen-ban button;
+  imposters cannot ban. Opening or canceling the selection does not consume
+  the ban; only a successful ban does. Banned chefs leave the round and their
+  roles are revealed. Their held items drop on the nearest
+  empty floor or ordinary counter not occupied by another chef; a ban is
+  rejected if no such tile is available. Every order stays required, even if
   its chef is banned; removing all imposters does not end the round.
-- Results reveal all roles and orders.
+- Results reveal all roles and orders, and name the chef who banned each banned
+  player. Older rounds without that information show an unknown chef.
 
 Validate with `npm test`, `npm run build`, and the focused depth tests:
 

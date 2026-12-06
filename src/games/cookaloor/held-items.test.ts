@@ -66,7 +66,7 @@ test("versus sidebar status presents both teams' hearts without introducing vers
 
 test("versus shows team avatars and prioritizes the current player's recipes", () => {
   const player = (id: string, username: string, team: 1 | 2): CookaloorPlayer => ({
-    id, username, team, banned: false, isImposter: null, x: 0, y: 0, direction: "down", slipTicks: 0,
+    id, username, team, banned: false, bannedBy: null, isImposter: null, x: 0, y: 0, direction: "down", slipTicks: 0,
     hands: { ingredients: [], tool: null, progress: 0, progressType: "", progressMax: 0 }, connected: true
   });
   const snapshot: CookaloorSnapshot = {
@@ -83,7 +83,7 @@ test("versus shows team avatars and prioritizes the current player's recipes", (
     elapsed: 0, countdownSeconds: 0, difficulty: 1, lives: { 1: 3, 2: 2 },
     scores: { 1: 0, 2: 0 }, completed: { 1: 0, 2: 0 }, failed: { 1: 0, 2: 0 },
     winner: null, impastaWinner: null, impastaDurationSeconds: 360, impastaRemainingSeconds: 0,
-    bellRemainingSeconds: 0, bellRungBy: null, yourRole: null, canBan: false,
+    yourRole: null, canBan: false,
     yourBanMenuOpen: false, yourBanUsed: false, trayMeals: [], you: null
   };
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -120,12 +120,13 @@ test("versus shows team avatars and prioritizes the current player's recipes", (
   }
 });
 
-test("Impasta status shows the private role, round timer and bell deadline", () => {
+test("Impasta status shows the private role and round timer", () => {
   const player: CookaloorPlayer = {
     id: "u1",
     username: "Ada",
     team: 1,
     banned: false,
+    bannedBy: null,
     isImposter: true,
     x: 0,
     y: 0,
@@ -142,29 +143,104 @@ test("Impasta status shows the private role, round timer and bell deadline", () 
       scores: { 1: 0, 2: 0 },
       impastaRemainingSeconds: 367,
       yourRole: "imposter",
-      bellRemainingSeconds: 4,
-      bellRungBy: "Eve",
       players: [player]
     }
   }));
   assert.ok(html.includes('dateTime="PT367S">6:07</time>'));
-  assert.ok(html.includes("Eve"));
+  assert.ok(html.includes('aria-label="Show role" aria-pressed="false"'));
+  assert.ok(html.includes("Role hidden"));
+  assert.ok(html.includes("cookaloor-role-mobile cookaloor-role-imposter"));
   assert.ok(!html.includes("Ada"));
   assert.ok(html.indexOf("Imposter chef") >= 0 && html.indexOf("Imposter chef") < html.indexOf("Time left"));
-  assert.ok(html.includes("4s to check"));
   assert.ok(!html.includes("cookaloor-status-hint"));
   assert.ok(!html.includes("/effects/lives.png"));
   const noBell = renderToStaticMarkup(createElement(GameStatus, {
     snapshot: {
       mode: "impasta", elapsed: 0, lives: { 1: 3, 2: 3 }, scores: { 1: 0, 2: 0 },
-      impastaRemainingSeconds: 100, yourRole: "regular", bellRemainingSeconds: 0,
-      bellRungBy: null, players: [player]
+      impastaRemainingSeconds: 100, yourRole: "regular", players: [player]
     }
   }));
   assert.ok(!noBell.includes("cookaloor-status-hint"));
   assert.ok(!noBell.includes("cookaloor-bell-warning"));
   assert.ok(noBell.indexOf("Good Chef") >= 0 && noBell.indexOf("Good Chef") < noBell.indexOf("Time left"));
   assert.ok(!noBell.includes("Ada"));
+});
+
+test("display accounts and banned Impasta chefs see the whole kitchen while active chefs keep their camera", () => {
+  const player = (id: string, banned: boolean, x: number, y: number): CookaloorPlayer => ({
+    id, username: id, team: 1, banned, bannedBy: null, isImposter: null, x, y, direction: "down", slipTicks: 0,
+    hands: { ingredients: [], tool: null, progress: 0, progressType: "", progressMax: 0 }, connected: true
+  });
+  const snapshot: CookaloorSnapshot = {
+    type: "snapshot", game: "cookaloor", name: "Test", host: { id: "host", name: "Host" },
+    maxPlayers: 12, spectators: [], bots: [], phase: "playing", mode: "impasta",
+    kitchenId: "impasta-small-kitchen", kitchenName: "Kitchen", kitchens: [],
+    grid: Array.from({ length: 13 }, (_, y) => Array.from({ length: 25 }, (_, x) => x === 12 && y === 6 ? "floorblack" : "floor1")),
+    width: 25, height: 13, players: [player("chef", false, 1, 1), player("banned", true, 12, 6), player("other", false, 23, 11)],
+    seats: ["chef", "banned", "other"], order: ["chef", "banned", "other"],
+    items: [], submissions: [], dispensers: [], recipes: [],
+    elapsed: 0, countdownSeconds: 0, difficulty: 1, lives: { 1: 3, 2: 3 },
+    scores: { 1: 0, 2: 0 }, completed: { 1: 0, 2: 0 }, failed: { 1: 0, 2: 0 },
+    winner: null, impastaWinner: null, impastaDurationSeconds: 360, impastaRemainingSeconds: 300,
+    yourRole: null, canBan: false, yourBanMenuOpen: false, yourBanUsed: false, trayMeals: [], you: null
+  };
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  try {
+    Object.defineProperty(globalThis, "window", { value: { innerWidth: 1440, innerHeight: 800 }, configurable: true });
+    const sidebarSnapshot: CookaloorSnapshot = {
+      ...snapshot,
+      grid: snapshot.grid.map((row, y) => row.map((tile, x) => x === 0 && y === 0 ? "servingtray" : tile)),
+      recipes: [{ id: "recipe", name: "Test recipe", team: 1, ingredients: ["bun"], points: 10, difficulty: 1, timer: 90 }],
+      trayMeals: [{ id: 1, x: 0, y: 0, ingredients: ["bun"], tool: "plate" }],
+      yourRole: "regular"
+    };
+    const sidebar = renderToStaticMarkup(createElement(CookaloorLobby, {
+      snapshot: sidebarSnapshot, userId: "chef", isHost: false, isAdmin: false, send: () => {}
+    }));
+    assert.ok(sidebar.includes("Test recipe"));
+    assert.ok(sidebar.includes("Time left"));
+    assert.ok(sidebar.includes("Good Chef"));
+    assert.ok(sidebar.includes("Sent from the kitchen"));
+    assert.ok(sidebar.includes('class="cookaloor-ground-stack"'));
+    assert.ok(!sidebar.includes("cookaloor-tray-board-stack"));
+    assert.ok(!sidebar.includes("<h2>Serving tray"));
+    assert.ok(!sidebar.includes("<h2>How to play"));
+    for (const [width, height] of [[1440, 800], [1000, 700], [390, 844], [844, 390]]) {
+      Object.defineProperty(globalThis, "window", { value: { innerWidth: width, innerHeight: height }, configurable: true });
+      for (const [userId, isDisplay] of [["display", true], ["banned", false]] as const) {
+        const html = renderToStaticMarkup(createElement(CookaloorLobby, {
+          snapshot, userId, isDisplay, isHost: false, isAdmin: false, send: () => {}
+        }));
+        assert.ok(html.includes('class="cookaloor-board-card cookaloor-board-overview"'));
+        assert.equal((html.match(/class="cookaloor-cell floor"/g) ?? []).length, 325);
+        assert.ok(html.includes('class="cookaloor-black-floor"'));
+        assert.equal((html.match(/class="cookaloor-player-group"/g) ?? []).length, 2);
+        const style = html.match(/class="cookaloor-board" style="([^"]+)"/)?.[1];
+        assert.ok(style);
+        const boardWidth = Number(style.match(/(?:^|;)width:([\d.]+)px/)?.[1]);
+        const boardHeight = Number(style.match(/(?:^|;)height:([\d.]+)px/)?.[1]);
+        const transform = style.match(/translate3d\(([-\d.]+)px, ([-\d.]+)px, 0\)/);
+        assert.ok(transform);
+        const x = Number(transform[1]);
+        const y = Number(transform[2]);
+        const availableWidth = width <= 900 ? width : Math.min(width * 0.8, width - 220);
+        assert.ok(x >= 0 && x + boardWidth <= availableWidth);
+        assert.ok(y >= 0 && y + boardHeight + boardHeight / 13 / 3 <= height);
+      }
+      const active = renderToStaticMarkup(createElement(CookaloorLobby, {
+        snapshot, userId: "chef", isHost: false, isAdmin: false, send: () => {}
+      }));
+      assert.ok(!active.includes("cookaloor-board-overview"));
+      const bannedWithMenu = renderToStaticMarkup(createElement(CookaloorLobby, {
+        snapshot: { ...snapshot, yourBanMenuOpen: true }, userId: "banned",
+        isHost: false, isAdmin: false, send: () => {}
+      }));
+      assert.ok(!bannedWithMenu.includes('role="dialog"'));
+    }
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
 });
 
 test("board movement and interaction target all eight directions", () => {
@@ -187,7 +263,7 @@ test("Impasta lobby shows the host a whole-minute timer input with the current d
     elapsed: 0, countdownSeconds: 0, difficulty: 1, lives: { 1: 3, 2: 3 },
     scores: { 1: 0, 2: 0 }, completed: { 1: 0, 2: 0 }, failed: { 1: 0, 2: 0 },
     winner: null, impastaWinner: null, impastaDurationSeconds: 420, impastaRemainingSeconds: 0,
-    bellRemainingSeconds: 0, bellRungBy: null, yourRole: null, canBan: false,
+    yourRole: null, canBan: false,
     yourBanMenuOpen: false, yourBanUsed: false, trayMeals: [], you: null
   };
   const html = renderToStaticMarkup(createElement(CookaloorLobby, {
@@ -200,7 +276,7 @@ test("Impasta lobby shows the host a whole-minute timer input with the current d
   assert.ok(!guest.includes("Round timer (minutes)"));
 });
 
-test("Impasta displays every shared recipe and explains shared orders", () => {
+test("Impasta displays every shared recipe", () => {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   const snapshot: CookaloorSnapshot = {
     type: "snapshot", game: "cookaloor", name: "Test", host: { id: "host", name: "Host" },
@@ -214,7 +290,7 @@ test("Impasta displays every shared recipe and explains shared orders", () => {
     elapsed: 0, countdownSeconds: 0, difficulty: 1, lives: { 1: 3, 2: 3 },
     scores: { 1: 0, 2: 0 }, completed: { 1: 0, 2: 0 }, failed: { 1: 0, 2: 0 },
     winner: null, impastaWinner: null, impastaDurationSeconds: 360, impastaRemainingSeconds: 300,
-    bellRemainingSeconds: 0, bellRungBy: null, yourRole: null, canBan: false,
+    yourRole: null, canBan: false,
     yourBanMenuOpen: false, yourBanUsed: false, trayMeals: [], you: null
   };
   try {
@@ -225,13 +301,13 @@ test("Impasta displays every shared recipe and explains shared orders", () => {
       }));
       assert.ok(html.includes("<h2>Recipes</h2>"));
       for (let index = 1; index <= 7; index++) assert.ok(html.includes(`<em class="cookaloor-recipe-name">Meal ${index}</em>`));
-      assert.ok(html.includes("All chefs see the same shared recipe list."));
-      assert.ok(html.includes("Good Chefs can ring it again"));
-      assert.ok(html.includes("Each Good Chef can use the kitchen-ban button"));
+      assert.ok(!html.toLowerCase().includes("bell"));
+      assert.ok(!html.includes("<h2>Serving tray"));
+      assert.ok(!html.includes("<h2>How to play"));
       assert.ok(!html.includes("Your order"));
     }
     const banned: CookaloorPlayer = {
-      id: "u1", username: "Ada", team: 1, banned: true, isImposter: false,
+      id: "u1", username: "Ada", team: 1, banned: true, bannedBy: "Morgan", isImposter: false,
       x: 0, y: 0, direction: "down", slipTicks: 0,
       hands: { ingredients: [], tool: null, progress: 0, progressType: "", progressMax: 0 }, connected: true
     };
@@ -240,9 +316,13 @@ test("Impasta displays every shared recipe and explains shared orders", () => {
       userId: "spectator", isHost: false, isAdmin: false, send: () => {}
     }));
     assert.ok(renderRole({}).includes("Ada · Good Chef"));
+    assert.ok(renderRole({ yourBanMenuOpen: true }).includes("You can cancel without using it."));
     const goodWin = renderRole({ phase: "results", impastaWinner: "regular" });
     assert.ok(goodWin.includes("Good Chefs win!"));
     assert.ok(goodWin.includes("Ada · Good Chef"));
+    assert.ok(goodWin.includes("Ada · Good Chef · Banned by Morgan"));
+    const legacyWin = renderRole({ phase: "results", impastaWinner: "regular", players: [{ ...banned, bannedBy: null }] });
+    assert.ok(legacyWin.includes("Ada · Good Chef · Banned by unknown chef"));
     assert.ok(goodWin.includes('<em class="cookaloor-recipe-name">Meal 1</em>'));
     assert.ok(renderRole({ phase: "results", impastaWinner: "imposter" }).includes("The Good Chefs did not complete"));
     for (const [mode, seconds, role, expected] of [

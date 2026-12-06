@@ -1,5 +1,5 @@
 const BLOCKING_TILES = new Set([
-  "table1", "cuttingboard1", "submitcounter1", "servingtray", "bell", "banbutton", "trash1", "furnace1",
+  "table1", "cuttingboard1", "submitcounter1", "servingtray", "banbutton", "trash1", "furnace1",
   "sink_bottom_1", "sink_left_1", "sink_right_1", "sink_top_1",
   "tomatodispenser", "potatodispenser", "cheesedispenser", "cabbagedispenser",
   "bundispenser", "meatdispenser", "cucumberdispenser", "sausagedispenser",
@@ -17,7 +17,7 @@ export function avatarBlockClip(grid: string[][], x: number, y: number, cell: nu
   // Include canvas overflow (150% height), held items and the team shadow.
   const bounds = { left: -width, top: -height, right: width * 2, bottom: height * 2 };
   const paths = [rectangle(bounds.left, bounds.top, bounds.right, bounds.bottom)];
-  const firstRow = Math.max(0, Math.floor(y) + 1);
+  const firstRow = Math.max(0, Math.floor(y + 0.5) + 1);
   const lastRow = Math.min(grid.length - 1, Math.floor((top + bounds.bottom) / cell));
   for (let column = Math.max(0, Math.floor((left + bounds.left) / cell)); column <= Math.floor((left + bounds.right) / cell); column++) {
     for (let row = firstRow; row <= lastRow; row++) {
