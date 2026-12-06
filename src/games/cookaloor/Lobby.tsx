@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { api } from "../../api";
 import { Avatar, AvatarsContext, Person } from "../../avatar/Avatar";
 import { defaultAvatar, type AvatarView } from "../../avatar/model";
 import { HostControlsTab } from "../../components/HostControlsTab";
@@ -56,10 +57,49 @@ function tileImage(tile: string) {
   return TILE_IMAGES[tile] ? `/cookaloor/tiles/${TILE_IMAGES[tile]}` : null;
 }
 
+interface KitchenHighScore {
+  kitchenId: string;
+  score: number;
+  players: { id: string; username: string }[];
+}
+
+export function CooperativeHighScore({ score }: { score: KitchenHighScore | null }) {
+  return score
+    ? <p>High score: <strong>{score.score.toLocaleString()}</strong><br />By {score.players.map(player => player.username).join(", ")}</p>
+    : <p className="muted">No cooperative high score yet.</p>;
+}
+
 function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<CookaloorSnapshot>) {
   const me = snapshot.players.find(player => player.id === userId);
   const full = snapshot.players.length >= snapshot.maxPlayers;
   const [tab, setTab] = useState<"game" | "spectators">("game");
+  const [highScore, setHighScore] = useState<{ kitchenId: string; status: "loading" | "error" | "ready"; score: KitchenHighScore | null; error: string } | null>(null);
+  const [highScoreRetry, setHighScoreRetry] = useState(0);
+  useEffect(() => {
+    if (snapshot.mode !== "cooperative" || tab !== "game") return;
+    let active = true;
+    let requestId = 0;
+    const load = () => {
+      const current = ++requestId;
+      setHighScore(previous => previous?.kitchenId === snapshot.kitchenId && previous.status === "ready"
+        ? previous : { kitchenId: snapshot.kitchenId, status: "loading", score: null, error: "" });
+      api<{ scores: KitchenHighScore[] }>("/api/cookaloor/highscores")
+        .then(({ scores }) => {
+          if (active && current === requestId) {
+            setHighScore({ kitchenId: snapshot.kitchenId, status: "ready", score: scores.find(score => score.kitchenId === snapshot.kitchenId) ?? null, error: "" });
+          }
+        })
+        .catch((error: unknown) => {
+          if (active && current === requestId) {
+            setHighScore({ kitchenId: snapshot.kitchenId, status: "error", score: null, error: error instanceof Error ? error.message : String(error) });
+          }
+        });
+    };
+    load();
+    window.addEventListener("focus", load);
+    const timer = window.setInterval(() => { if (!document.hidden) load(); }, 30_000);
+    return () => { active = false; window.removeEventListener("focus", load); window.clearInterval(timer); };
+  }, [snapshot.mode, snapshot.kitchenId, tab, highScoreRetry]);
   const [timerMinutes, setTimerMinutes] = useState(String(snapshot.impastaDurationSeconds / 60));
   const [timerTouched, setTimerTouched] = useState(false);
   const timerDirty = useRef(false);
@@ -117,6 +157,11 @@ function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<Coo
               <h2>Kitchen</h2>
               <img className="cookaloor-logo" src="/cookaloor/gameLogo_resized9.png" alt="Cookaloor" />
               <p><strong>{snapshot.kitchenName}</strong></p>
+              {snapshot.mode === "cooperative" && (highScore?.kitchenId !== snapshot.kitchenId || highScore.status === "loading"
+                ? <p className="muted">Loading high score...</p>
+                : highScore.status === "error"
+                  ? <p role="alert">Could not load high score: {highScore.error} <button type="button" onClick={() => setHighScoreRetry(value => value + 1)}>Retry</button></p>
+                  : <CooperativeHighScore score={highScore.score} />)}
               <p className="muted">{snapshot.mode === "cooperative"
                 ? "Cooperative: work together to cook as many recipes as you can!"
                 : snapshot.mode === "versus"

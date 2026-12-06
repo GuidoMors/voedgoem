@@ -10,7 +10,7 @@ import { RecipeStack } from "./RecipeStack";
 import { StartCountdown } from "./StartCountdown";
 import { GameStatus } from "./GameStatus";
 import { SubmissionEffect } from "./SubmissionEffect";
-import { boardDirection, CookaloorLobby } from "./Lobby";
+import { boardDirection, CookaloorLobby, CooperativeHighScore } from "./Lobby";
 import type { CookaloorDirection, CookaloorPlayer, CookaloorSnapshot } from "./types";
 
 function render(direction: CookaloorDirection, hands: Partial<CookaloorPlayer["hands"]> = {}, avatarWidth = 70) {
@@ -512,4 +512,12 @@ test("plate dispensers draw one dirty plate per available charge at the original
       }
     }
   }
+});
+test("cooperative high scores display the score and its team, or the empty state", () => {
+  const score = renderToStaticMarkup(createElement(CooperativeHighScore, {
+    score: { kitchenId: "map-1", score: 1234, players: [{ id: "u1", username: "Ada" }, { id: "u2", username: "Bea" }] }
+  }));
+  assert.ok(score.includes((1234).toLocaleString()));
+  assert.ok(score.includes("Ada, Bea"));
+  assert.ok(renderToStaticMarkup(createElement(CooperativeHighScore, { score: null })).includes("No cooperative high score yet."));
 });
