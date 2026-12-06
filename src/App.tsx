@@ -4,7 +4,6 @@ import { DisplayQr } from "./components/DisplayQr";
 import { HistoryContext } from "./components/HistoryPanel";
 import { ChatPanel } from "./components/ChatPanel";
 import { Modal } from "./components/Modal";
-import { WordFeedbackModal } from "./components/WordFeedbackModal";
 import { useHubChat } from "./useHubChat";
 import { Avatar } from "./avatar/Avatar";
 import { defaultAvatar } from "./avatar/model";
@@ -21,17 +20,20 @@ import { useWakeLock } from "./useWakeLock";
 import type { User } from "./types";
 
 const readHash = () => window.location.hash.replace(/^#/, "") || "/";
+type BotControlOption = { id: string; username: string };
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [route, setRoute] = useState(readHash());
   const [menuOpen, setMenuOpen] = useState(false);
-  const [modal, setModal] = useState<"stats" | "history" | "chat" | "admin" | "profile" | "wordFeedback" | "rulebook" | null>(null);
+  const [modal, setModal] = useState<"stats" | "history" | "chat" | "admin" | "profile" | "rulebook" | null>(null);
   const [hasHistory, setHasHistory] = useState(false);
   const [lobbyGame, setLobbyGame] = useState<string | null>(null);
   const [kinStarted, setKinStarted] = useState(false);
   const [cookaloorPlaying, setCookaloorPlaying] = useState(false);
+  const [botControlOptions, setBotControlOptions] = useState<BotControlOption[]>([]);
+  const [controlledBotId, setControlledBotId] = useState<string | null>(null);
   const [endGameAction, setEndGameAction] = useState<(() => void) | null>(null);
   const [topbarCollapsed, setTopbarCollapsed] = useState(true);
   const [statsGame, setStatsGame] = useState<string | null>(null);
@@ -39,6 +41,15 @@ export default function App() {
   const [rulebookJump, setRulebookJump] = useState<RulebookJump | undefined>();
   const lobbyMatch = route.match(/^\/lobby\/([A-Za-z0-9_-]+)$/);
   useWakeLock(!!lobbyMatch);
+  const updateBotControlOptions = useCallback((bots: BotControlOption[]) => {
+    setBotControlOptions(previous => previous.length === bots.length &&
+      previous.every((bot, index) => bot.id === bots[index].id && bot.username === bots[index].username)
+      ? previous
+      : bots);
+  }, []);
+  useEffect(() => {
+    if (lobbyGame === "cookaloor" && controlledBotId && !botControlOptions.some(bot => bot.id === controlledBotId)) setControlledBotId(null);
+  }, [botControlOptions, controlledBotId, lobbyGame]);
   useEffect(() => {
     const onJump = (event: Event) => {
       setRulebookJump({ ...(event as CustomEvent<RulebookJump>).detail, n: Date.now() });
@@ -52,6 +63,10 @@ export default function App() {
     setKinStarted(game === "kin" && playing);
     setCookaloorPlaying(game === "cookaloor" && playing);
     setEndGameAction(() => endGame);
+    if (game !== "cookaloor" || !playing) {
+      setBotControlOptions([]);
+      if (game === null || game === "cookaloor") setControlledBotId(null);
+    }
   }, []);
   useEffect(() => {
     setTopbarCollapsed(true);
@@ -91,7 +106,7 @@ export default function App() {
 
   const inGame = !!lobbyMatch;
   const onProfile = route === "/profile";
-  const openModal = (event: React.MouseEvent, name: "stats" | "history" | "chat" | "admin" | "profile" | "wordFeedback" | "rulebook") => {
+  const openModal = (event: React.MouseEvent, name: "stats" | "history" | "chat" | "admin" | "profile" | "rulebook") => {
     event.preventDefault();
     if (name === "stats") setStatsGame(inGame ? lobbyGame : null);
     setModal(name);
@@ -100,6 +115,7 @@ export default function App() {
 
   const endGameButton = endGameAction && <button type="button" className="cookaloor-end-game" onClick={() => { if (window.confirm("End this game early?")) endGameAction(); }}>End game</button>;
   const replaceLeaveGame = inGame && cookaloorPlaying && user.isAdmin && endGameAction !== null;
+  const showBotControl = inGame && lobbyGame === "cookaloor" && cookaloorPlaying && user.isAdmin && botControlOptions.length > 0;
   const topbarToggle = (kinStarted || cookaloorPlaying) && <button type="button" className={kinStarted ? "kin-topbar-toggle" : "cookaloor-topbar-toggle"} aria-label={`${topbarCollapsed ? "Show" : "Hide"} site menu`} aria-expanded={!topbarCollapsed} aria-controls="site-topbar" onClick={() => setTopbarCollapsed(value => !value)}>{topbarCollapsed ? "▼" : "▲"}</button>;
   const topbar = (
     <header id="site-topbar" className={`topbar${kinStarted ? ` kin-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}${cookaloorPlaying ? ` cookaloor-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}`} inert={(kinStarted || cookaloorPlaying) && topbarCollapsed}>
@@ -111,10 +127,16 @@ export default function App() {
         {!user.isDisplay && <a href="#/stats" onClick={event => openModal(event, "stats")}>Statistics</a>}
         {hasHistory && <a href="#/history" onClick={event => openModal(event, "history")}>History</a>}
         {!user.isDisplay && <a href="#/chat" onClick={event => openModal(event, "chat")}>Chat</a>}
-        {!user.isDisplay && inGame && lobbyGame === "thirtyone" && <a href="#/word-feedback" onClick={event => openModal(event, "wordFeedback")}>Words</a>}
         {inGame && lobbyGame === "kin" && <a href="#/rulebook" onClick={event => openModal(event, "rulebook")}>Rulebook</a>}
         {!replaceLeaveGame && endGameButton}
         {user.isAdmin && <a href="#/admin" onClick={event => openModal(event, "admin")}>Admin</a>}
+        {showBotControl && <label className="topbar-bot-control">
+          <span>Control bot</span>
+          <select aria-label="Control bot" value={controlledBotId ?? ""} onChange={event => setControlledBotId(event.target.value || null)}>
+            <option value="">You</option>
+            {botControlOptions.map(bot => <option key={bot.id} value={bot.id}>{bot.username}</option>)}
+          </select>
+        </label>}
         <div id="plenet-language-slot" />
       </nav>
       <div className="who">
@@ -138,13 +160,22 @@ export default function App() {
       ) : <>{topbarToggle}{topbar}</>}
       <main>
         <HistoryContext.Provider value={{ open: modal === "history", setAvailable: setHasHistory, close: closeModal }}>
-        {onProfile && !user.isDisplay ? <ProfilePage user={user} onSaved={setUser} /> : lobbyMatch ? <LobbyPage key={lobbyMatch[1]} lobbyId={lobbyMatch[1]} user={user} onGameChange={updateLobbyGame} chatOpen={modal === "chat"} onChatClose={closeModal} /> : <HubPage user={user} />}
+        {onProfile && !user.isDisplay ? <ProfilePage user={user} onSaved={setUser} /> : lobbyMatch ? <LobbyPage
+          key={lobbyMatch[1]}
+          lobbyId={lobbyMatch[1]}
+          user={user}
+          onGameChange={updateLobbyGame}
+          chatOpen={modal === "chat"}
+          onChatClose={closeModal}
+          controlledBotId={controlledBotId}
+          onControlledBotChange={setControlledBotId}
+          onBotControlOptionsChange={updateBotControlOptions}
+        /> : <HubPage user={user} />}
         </HistoryContext.Provider>
       </main>
       {modal === "chat" && !inGame && !user.isDisplay && <HubChatModal onClose={closeModal} />}
       {modal === "stats" && !user.isDisplay && <Modal title="Statistics" onClose={closeModal} gameTheme={statsGame}><StatsPage userId={user.id} defaultGame={inGame ? lobbyGame : null} onGameChange={setStatsGame} /></Modal>}
       {modal === "admin" && user.isAdmin && <Modal title="Admin" onClose={closeModal} themeGame={inGame ? lobbyGame : null} className="admin-modal"><AdminPage /></Modal>}
-      {modal === "wordFeedback" && !user.isDisplay && inGame && lobbyGame === "thirtyone" && <Modal title="31 Seconds word feedback" onClose={closeModal} gameTheme="thirtyone"><WordFeedbackModal /></Modal>}
       {modal === "rulebook" && inGame && lobbyGame === "kin" && <Modal title="❖ Kin Rulebook" onClose={closeModal} wide themeGame="kin" className="rulebook-modal"><RulebookView jump={rulebookJump} /></Modal>}
       {modal === "profile" && !user.isDisplay && <Modal title="Your profile" onClose={closeModal}><ProfilePage user={user} onSaved={setUser} /></Modal>}
     </div>

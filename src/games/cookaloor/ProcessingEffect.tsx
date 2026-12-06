@@ -36,7 +36,7 @@ export function ProcessingEffect({ item, cell = 64, centerY = 32 }: { item: Cook
         max={item.progressMax}
         style={{
           left: cell / 2 - 30 * scale,
-          top: centerY - (31.5 + Math.max(0, item.ingredients.length - 1) * 6) * scale,
+          top: centerY - (28.5 + Math.max(0, item.ingredients.length - 1) * 6) * scale,
           width: 56 * scale,
           height: Math.max(4, 5 * scale)
         }}

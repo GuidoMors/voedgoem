@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { avatarBlockClip } from "./depth";
+import { avatarBlockClip, isBlockingTile } from "./depth";
 
 function visible(clip: string, x: number, y: number) {
   const rectangles = [...clip.matchAll(/M([-\d.e]+) ([-\d.e]+)H([-\d.e]+)V([-\d.e]+)H[-\d.e]+Z/g)];
   return rectangles.filter(match => x > Number(match[1]) && x < Number(match[3]) && y > Number(match[2]) && y < Number(match[4])).length % 2 === 1;
 }
+
+test("Impasta's physical controls and serving tray render as blocking foreground tiles", () => {
+  for (const tile of ["servingtray", "bell", "banbutton"]) assert.equal(isBlockingTile(tile), true);
+  assert.equal(isBlockingTile("floor1"), false);
+});
 
 test("foreground block masks follow actual sprite bounds, including a block two anchor rows below", () => {
   const grid = Array.from({ length: 5 }, () => ["floor1", "floor1", "floor1"]);

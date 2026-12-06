@@ -98,8 +98,12 @@ Do not deploy, migrate a remote database, or commit without authorization.
 ## Administration and display accounts
 
 The Admin modal lists users, generates recovery keys, manages hoster status,
-creates display accounts, reviews word feedback and edits Plenet questions and
-explanations in Dutch or English. Plenet edits are applied to games started
+creates display accounts, edits Favored Questions and
+manages Favored Words shared by Woerdgoem and 31 Seconds. Removed Favored Words
+remain in a category's banned list until an admin restores them; their votes
+are retained. Changes to the shared pool apply to newly started games.
+Admins can also edit Plenet questions and explanations in Dutch or English.
+Plenet edits are applied to games started
 after they are saved. A new recovery key invalidates the previous one; copy it
 to the player securely.
 
@@ -144,7 +148,9 @@ Admins can add and remove bots in a lobby's Test bots panel, control a bot and
 return to playing as themselves, or control the bot whose turn it is. **Bots
 join game** seats spectator bots in available positions during the lobby phase.
 Autopilot lets supported games make automated bot moves; available automation
-and behavior vary by game. See the relevant game guide for game-specific modes.
+and behavior vary by game. During an active Cookaloor game, admins can switch
+between bots still in the kitchen from the **Control bot** selector beside Admin
+in the top navigation. See the relevant game guide for game-specific modes.
 
 ## Multiplayer and viewer privacy
 

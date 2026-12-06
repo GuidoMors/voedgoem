@@ -69,6 +69,32 @@
 
 body[data-game="codenames"] {
 
+  .cn-question-card {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0;
+  }
+
+  .cn-question-card h2,
+  .cn-question-card p {
+    margin: 0;
+  }
+
+  .cn-question-card form {
+    display: grid;
+    gap: 10px;
+  }
+
+  .cn-question-card label {
+    display: grid;
+    gap: 6px;
+  }
+
+  .cn-question-card input::placeholder {
+    color: #7d6e58;
+    opacity: 1;
+  }
+
   .cn-board {
     display: grid;
     gap: 8px;
@@ -344,7 +370,7 @@ body[data-game="codenames"] {
     box-shadow: 0 0 8px rgba(255,255,255,.12);
   }
 
-  .cn-card:hover:not(:disabled) {
+  button.cn-card:hover:not(:disabled) {
     box-shadow: 0 0 14px var(--neon);
   }
 
@@ -393,6 +419,12 @@ body[data-game="codenames"] {
   @media (min-width: 360px) and (max-width: 700px) {
     .cn-board {
       grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .cn-board.cn-results-board {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
   }
 
@@ -575,7 +607,7 @@ body[data-game="codenames"] {
     font-weight: 800;
   }
 
-  & .cn-card:hover:not(:disabled) {
+  & button.cn-card:hover:not(:disabled) {
     transform: translateY(-3px) rotate(-.6deg);
     box-shadow: 0 8px 10px rgba(60,40,10,.4), inset 0 0 0 5px #fffdf5, inset 0 0 0 6px #d8c9a2;
   }
@@ -657,6 +689,51 @@ body[data-game="codenames"] {
     background: #8d8d8d;
     color: #fff;
     box-shadow: 0 3px 5px rgba(60,40,10,.35);
+  }
+
+  & .cn-result-card.has-recommendations {
+    overflow: visible;
+    padding-left: 12px;
+    padding-right: 14px;
+  }
+
+  & .cn-result-card.has-recommendations .cn-result-word {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  & .cn-recommendation-avatars,
+  & .cn-recommendation-votes {
+    display: grid;
+    gap: 4px;
+    align-items: center;
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    transform: translateY(-50%);
+  }
+
+  & .cn-recommendation-avatars {
+    left: 0;
+    transform: translate(-50%, -50%);
+  }
+
+  & .cn-recommendation-votes {
+    right: 0;
+    transform: translate(50%, -50%);
+  }
+
+  & .cn-recommendation-avatars canvas {
+    display: block;
+  }
+
+  & button.cn-recommendation-vote {
+    width: 24px;
+    height: 27px;
+    padding: 0;
+    line-height: 1;
+    font-size: 14px;
   }
 
   & .cn-card.hint-received.hint-red,

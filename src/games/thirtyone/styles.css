@@ -54,6 +54,55 @@
 }
 
 body[data-game="thirtyone"] {
+  .ts-question-card,
+  .ts-question-card form,
+  .ts-question-card label {
+    display: grid;
+    gap: 8px;
+  }
+
+  .ts-question-card {
+    margin: 12px 0;
+  }
+
+  .ts-question-card h2,
+  .ts-question-card p {
+    margin: 0;
+  }
+
+  .ts-question-card input::placeholder {
+    color: #b8c5ef;
+    opacity: 1;
+  }
+
+  .ts-word-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .ts-word-row .ts-word {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ts-recommendation-votes {
+    display: grid;
+    gap: 4px;
+    flex: none;
+  }
+
+  .ts-recommendation-vote {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .ts-recommendation-votes button {
+    white-space: nowrap;
+  }
 
   /* 31 Seconds */
   .score-box {
@@ -447,29 +496,6 @@ body[data-game="thirtyone"] {
   & .ts-word.hard-word {
     border-width: 5px;
     border-color: #e9b957;
-  }
-
-  .word-feedback {
-    display: grid;
-    gap: 14px;
-  }
-
-  .word-feedback form {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 10px;
-  }
-
-  .word-feedback label {
-    display: grid;
-    gap: 6px;
-  }
-
-  @media (max-width: 480px) {
-    .word-feedback form {
-      grid-template-columns: 1fr;
-    }
   }
 
   & button.ts-word:hover:not(:disabled) {

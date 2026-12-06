@@ -1,6 +1,7 @@
 import type { BaseSnapshot } from "../types";
 
-export type CookaloorMode = "cooperative" | "versus";
+export type CookaloorMode = "cooperative" | "versus" | "impasta";
+export type ImpastaRole = "regular" | "imposter";
 export type CookaloorCardinalDirection = "up" | "down" | "left" | "right";
 export type CookaloorDirection = CookaloorCardinalDirection | "up-left" | "up-right" | "down-left" | "down-right";
 
@@ -8,6 +9,8 @@ export interface CookaloorPlayer {
   id: string;
   username: string;
   team: 1 | 2;
+  banned: boolean;
+  isImposter: boolean | null;
   x: number;
   y: number;
   direction: CookaloorDirection;
@@ -24,6 +27,7 @@ export interface CookaloorRecipe {
   difficulty: number;
   team: 1 | 2;
   timer: number;
+  ownerId?: string;
 }
 
 export interface CookaloorItem {
@@ -73,5 +77,15 @@ export interface CookaloorSnapshot extends BaseSnapshot {
   completed: Record<1 | 2, number>;
   failed: Record<1 | 2, number>;
   winner: 1 | 2 | null;
+  impastaWinner: ImpastaRole | null;
+  impastaDurationSeconds: number;
+  impastaRemainingSeconds: number;
+  bellRemainingSeconds: number;
+  bellRungBy: string | null;
+  yourRole: ImpastaRole | null;
+  canBan: boolean;
+  yourBanMenuOpen: boolean;
+  yourBanUsed: boolean;
+  trayMeals: { id: number; x: number; y: number; ingredients: string[]; tool: string | null }[];
   you: string | null;
 }

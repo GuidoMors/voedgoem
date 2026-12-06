@@ -12,12 +12,17 @@
   above the recipes. Lives use the original full/empty heart images (three
   slots); versus mode shows each team's hearts separately. Difficulty and the
   held-inventory summary are not displayed.
+- In versus, the colored team names at the top include their players' avatars.
+  Recipe cards use light red or blue backgrounds; a player's team recipes come
+  first, preserving their order within each team. Spectators retain the server's
+  recipe order.
 - The site-menu and mobile recipe-drawer toggles are round beige buttons.
   The site-menu toggle travels with the menu's bottom edge as it expands or
   collapses, including changes to the mobile navigation height. It remains
   accessible while the collapsed menu itself is inert.
   There are no bottom-left movement/interaction buttons. Arrow keys/WASD,
-  Space/Enter, and direct board mouse/touch controls remain available.
+  Space/Enter, and direct board mouse/touch controls remain available. Board
+  controls support all eight movement and interaction directions.
 - Refreshing or reopening a running game reconnects without ending it. The
   site's End game callback is stored using a state-updater wrapper, not invoked
   when it is registered; only confirming the End game button sends `abort`.
@@ -61,8 +66,9 @@
 - Held stacks are separate, unclipped children of the character's stacking
   group: behind its artwork when facing upward, in front otherwise. They stay
   visible over counters without escaping whole-character Y ordering.
-- Held processing progress appears above the stack using the server-provided,
-  JSON-derived duration. Carried stacks retain progress but never advance.
+- Held and ground processing bars have rounded outlines and fills and sit close
+  above their stacks, scaling their positions with the artwork. They use the
+  server-provided duration. Carried stacks retain progress but never advance.
 - Held and ground stacks share `ItemStack.tsx`, preserving all ingredients,
   duplicates and larger tools. Ground placement uses the original floor/counter
   height difference and scales artwork/stack spacing with the board cell.
@@ -87,7 +93,40 @@
 - Recipe-log ingredients stack vertically at the same X coordinate, first
   ingredient at the bottom and later ingredients drawn above it, including
   duplicates. The overlap follows the original `drawRecipesLog` proportions;
-  card height grows with the stack on desktop and mobile.
+  card height grows with the stack on desktop and mobile. Recipe names are
+  displayed in smaller italic text in both the sidebar and results.
+
+## Impasta mode
+
+- Hosts can select Impasta in the lobby and enter a whole-minute timer from 1
+  to 30 (6 minutes by default). Impasta supports 3–12 chefs.
+- Impasta uses its own kitchen layout. It has exactly one
+  serving tray per order, each starting with a clean plate; unused tray spots
+  are ordinary tables. The old submission counter and team gates are removed,
+  and the red ban button and bell replace the middle plate dispensers.
+- All chefs see the same shared recipe list but only their own role. The list
+  has one recipe per chef up to seven; each additional chef upgrades a random
+  non-6 recipe to difficulty 6, until all seven are difficulty 6 with 12 chefs.
+  Duplicates are possible. The sidebar shows the role above the remaining time
+  and active bell warning, without the player's name. The serving-tray section
+  shows the total meal count, each meal's ingredients, and whether it is plated.
+- During the start countdown, a banner identifies each player's own role as
+  GOOD CHEF or IMPASTA; spectators do not receive a role banner.
+- The sidebar's "How to play" guide explains the hidden roles and orders,
+  serving every meal, the 10-second bell window and tray lock, exact-match win
+  conditions, the round timer, and one-use kitchen bans. All orders remain
+  required even after a chef is banned.
+- Take a clean plate from a serving tray, complete and plate each order, then
+  return each meal to its own serving tray. Interact with the physical bell to
+  start its 10-second countdown. A Good Chef can interact with it again to
+  cancel; imposters cannot cancel. Trays are locked while the bell is pending.
+- Good Chefs win when the uncancelled bell checks a tray containing exactly
+  the required meals. Imposters win if the tray is wrong or time expires.
+- Good Chefs can use the physical kitchen-ban button once each. Banned chefs
+  leave the round, and their roles are revealed. Opening the target selection
+  spends that activation, even if canceled. Every order stays required, even if
+  its chef is banned; removing all imposters does not end the round.
+- Results reveal all roles and orders.
 
 Validate with `npm test`, `npm run build`, and the focused depth tests:
 

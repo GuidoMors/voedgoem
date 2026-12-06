@@ -191,6 +191,7 @@ button:disabled {
 }
 .auth-screen {
   min-height: 100vh;
+  display: grid;
   align-content: center;
   place-items: center;
   padding: 20px;
@@ -726,11 +727,55 @@ li:has(.lobby-person-disconnected),
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   margin: 14px 0;
 }
-.plenet-question-editor label {
+.plenet-question-editor label,
+.favored-question-editor label,
+.favored-words-editor label {
   display: grid;
   gap: 6px;
 }
-.plenet-question-item {
+.favored-words-editor {
+  display: grid;
+  gap: 14px;
+}
+.favored-words-editor h2,
+.favored-words-editor h3,
+.favored-words-editor p {
+  margin: 0;
+}
+.favored-words-editor input,
+.favored-words-editor select {
+  width: 100%;
+  min-width: 0;
+}
+.favored-word-add {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.favored-word-add label {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.favored-word-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.favored-word-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.favored-word-list li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plenet-question-item,
+.favored-question-fields {
   display: grid;
   gap: 10px;
   min-width: 0;
@@ -875,7 +920,14 @@ li:has(.lobby-person-disconnected),
   color: var(--admin-text);
 }
 
-.modal.admin-modal .plenet-question-editor h2 {
+.modal.admin-modal .favored-question-editor {
+  display: grid;
+  gap: 14px;
+  color: var(--admin-text);
+}
+
+.modal.admin-modal .plenet-question-editor h2,
+.modal.admin-modal .favored-question-editor h2 {
   font-size: 22px;
 }
 
@@ -906,8 +958,17 @@ li:has(.lobby-person-disconnected),
   font-weight: 800;
 }
 
+.modal.admin-modal .favored-question-editor label {
+  min-width: 0;
+  color: var(--admin-text);
+  font-size: 13px;
+  font-weight: 800;
+}
+
 .modal.admin-modal .plenet-question-editor select,
-.modal.admin-modal .plenet-question-editor textarea {
+.modal.admin-modal .plenet-question-editor textarea,
+.modal.admin-modal .favored-question-editor select,
+.modal.admin-modal .favored-question-editor textarea {
   width: 100%;
   min-width: 0;
   border-radius: 10px;
@@ -923,7 +984,9 @@ li:has(.lobby-person-disconnected),
 }
 
 .modal.admin-modal .plenet-question-editor select:disabled,
-.modal.admin-modal .plenet-question-editor textarea:disabled {
+.modal.admin-modal .plenet-question-editor textarea:disabled,
+.modal.admin-modal .favored-question-editor select:disabled,
+.modal.admin-modal .favored-question-editor textarea:disabled {
   opacity: .58;
   cursor: not-allowed;
 }
@@ -942,7 +1005,17 @@ li:has(.lobby-person-disconnected),
   background: var(--admin-surface);
 }
 
-.modal.admin-modal .plenet-question-item legend {
+.modal.admin-modal .favored-question-fields {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--admin-edge);
+  border-radius: var(--admin-radius);
+  background: var(--admin-surface);
+}
+
+.modal.admin-modal .plenet-question-item legend,
+.modal.admin-modal .favored-question-fields legend {
   max-width: calc(100% - 12px);
   padding: 4px 9px;
   border: 1px solid var(--admin-edge);
@@ -964,6 +1037,11 @@ li:has(.lobby-person-disconnected),
   font-weight: 800;
 }
 
+.modal.admin-modal .favored-question-editor form > button.primary {
+  justify-self: end;
+  font-weight: 800;
+}
+
 @media (max-width: 700px) {
   .modal.admin-modal .plenet-question-selectors,
   .modal.admin-modal .plenet-question-list {
@@ -971,6 +1049,10 @@ li:has(.lobby-person-disconnected),
   }
 
   .modal.admin-modal .plenet-question-editor form > button.primary {
+    width: 100%;
+  }
+
+  .modal.admin-modal .favored-question-editor form > button.primary {
     width: 100%;
   }
 }
@@ -1266,6 +1348,25 @@ h3 {
   box-shadow: 0 0 8px rgba(var(--neon-rgb), .6), inset 0 0 8px rgba(var(--neon-rgb), .35);
   text-shadow: 0 0 .4em var(--neon);
 }
+.topbar-bot-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid rgba(var(--neon-rgb), .5);
+  border-radius: 10px;
+  color: var(--neon-soft);
+  white-space: nowrap;
+}
+.topbar-bot-control select {
+  max-width: 180px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--themeblack);
+  font: inherit;
+}
 .card {
   background: var(--themelog);
   border: 2px solid var(--neon);
@@ -1456,6 +1557,16 @@ button.primary:not([class*="cn-"]) {
   .menu nav a {
     padding: 12px;
     font-size: 18px;
+  }
+  .topbar-bot-control {
+    justify-content: space-between;
+    padding: 12px;
+    font-size: 18px;
+  }
+  .topbar-bot-control select {
+    flex: 1;
+    max-width: none;
+    min-width: 0;
   }
   .menu .who {
     justify-content: space-between;

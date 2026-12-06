@@ -1,4 +1,4 @@
-import type { BaseSnapshot } from "../types";
+import type { BaseSnapshot, FavoredQuestion } from "../types";
 
 export type Team = "red" | "blue";
 export type CardColor = Team | "neutral" | "assassin";
@@ -29,11 +29,28 @@ export interface CodenamesHistoryEntry {
   guesses: { word: string; color: CardColor }[];
 }
 
+export type CodenamesQuestion = FavoredQuestion;
+
+export interface CodenamesRecommendation {
+  id: string;
+  userId: string;
+  username: string;
+  category: string;
+  preSentence: string;
+  question: string;
+  word: string;
+  voteCount: number;
+  approved: boolean;
+  hasVoted: boolean;
+}
+
 export interface CodenamesSnapshot extends BaseSnapshot {
   game: "codenames";
   round: number;
   wordCount: number;
   draftTurn: Team;
+  myQuestion: CodenamesQuestion | null;
+  recommendations: CodenamesRecommendation[];
   hintLimit: number;
   hintsLeft: number | null;
   wordPoolSize: number;

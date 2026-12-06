@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import { Person } from "../../avatar/Avatar";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { Avatar, AvatarsContext, Person } from "../../avatar/Avatar";
+import { defaultAvatar } from "../../avatar/model";
 import { HostControlsTab } from "../../components/HostControlsTab";
+import { FavoredQuestionPrompt } from "../../components/FavoredQuestionPrompt";
 import { HistoryPanel } from "../../components/HistoryPanel";
 import { KickButton } from "../../components/KickButton";
 import { Modal } from "../../components/Modal";
@@ -77,6 +79,7 @@ function Waiting({ snapshot, seat, userId, isHost, isAdmin, send }: Props) {
         {!isHost && <p className="muted small">Waiting for {snapshot.host.name} to start the draft.</p>}
       </section>
     </div>
+    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="ts-question-card" description="Your answer has an increased chance to appear on a card this game. Players can vote for it during scoring. Unanswered questions are skipped when the game starts." />
     {isHost && <HostControlsTab>
       <div className="host-actions">
         <label className="field">
@@ -124,6 +127,7 @@ function Draft({ snapshot, seat, userId, isHost, isAdmin, send }: Props) {
         {!isHost && <p className="muted small">Captains take turns drafting. {snapshot.host.name} starts the game.</p>}
       </section>
     </div>
+    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="ts-question-card" description="Your answer has an increased chance to appear on a card this game. Players can vote for it during scoring. Unanswered questions are skipped when the game starts." />
     {isHost && <HostControlsTab>
       <div className="host-actions">
         <button className="primary" onClick={() => send({ type: "begin" })}>Start game</button>
@@ -188,6 +192,7 @@ function History({ entries }: { entries: ThirtyOneHistoryEntry[] }) {
 }
 
 function Table({ snapshot, seat, isHost, isAdmin, send, userId }: Props & { userId: string }) {
+  const avatars = useContext(AvatarsContext);
   const [confirmPass, setConfirmPass] = useState(false);
   const [selectedPassPlayer, setSelectedPassPlayer] = useState("");
   const playing = snapshot.phase === "playing";
@@ -244,11 +249,25 @@ function Table({ snapshot, seat, isHost, isAdmin, send, userId }: Props & { user
                 {snapshot.card.map((word, index) => {
                   const scoring = isJudge && stage === "judging";
                   const classes = `ts-word ${index >= 4 ? "hard-word" : "easy-word"} ${marks[index] ? "correct" : ""}`;
+                  const key = word.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
+                  const recommendations = snapshot.recommendations.filter(item => item.word.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US") === key);
                   return (
-                    <li key={word}>
+                    <li key={word} className="ts-word-row">
                       {scoring
                         ? <button className={classes} onClick={() => send({ type: "mark", index })}>{marks[index] ? "✓" : "○"} {word}</button>
                         : <span className={classes}>{stage === "judging" && (marks[index] ? "✓ " : "○ ")}{word}</span>}
+                      {stage === "judging" && recommendations.length > 0 && <span className="ts-recommendation-votes">
+                        {recommendations.map(item => {
+                          const label = `${item.hasVoted ? "You voted for" : "Thumbs up"} ${item.word} by ${item.username} (${item.category.replace(/_/g, " ")}): ${item.voteCount} votes${item.approved ? ", Favored Word" : ""}`;
+                          return <span key={item.id} className="ts-recommendation-vote">
+                            <span title={item.username} aria-label={`Suggested by ${item.username}`} role="img">
+                              <Avatar avatar={avatars[item.id] ?? defaultAvatar(item.id)} size={18} />
+                            </span>
+                            <button type="button" aria-label={label} title={label} aria-pressed={item.hasVoted}
+                              disabled={!seat || item.hasVoted} onClick={() => send({ type: "recommendation_vote", recommendationId: item.id })}>👍 {item.voteCount}</button>
+                          </span>;
+                        })}
+                      </span>}
                     </li>
                   );
                 })}
@@ -259,7 +278,7 @@ function Table({ snapshot, seat, isHost, isAdmin, send, userId }: Props & { user
             </>
           )}
 
-          {running && myTeamTurn && !isDescriber && <p className="muted">Guess what {snapshot.describer?.username} is describing!</p>}
+          {running && stage !== "judging" && myTeamTurn && !isDescriber && <p className="muted">Guess what {snapshot.describer?.username} is describing!</p>}
         </section>
       )}
       {playing && snapshot.spectators.length > 0 && (

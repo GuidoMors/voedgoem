@@ -1,5 +1,5 @@
 const BLOCKING_TILES = new Set([
-  "table1", "cuttingboard1", "submitcounter1", "trash1", "furnace1",
+  "table1", "cuttingboard1", "submitcounter1", "servingtray", "bell", "banbutton", "trash1", "furnace1",
   "sink_bottom_1", "sink_left_1", "sink_right_1", "sink_top_1",
   "tomatodispenser", "potatodispenser", "cheesedispenser", "cabbagedispenser",
   "bundispenser", "meatdispenser", "cucumberdispenser", "sausagedispenser",

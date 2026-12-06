@@ -53,9 +53,17 @@ function getTurnBotId(snapshot: LobbySnapshot): string | null {
   }
 }
 
-export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }: { lobbyId: string; user: User; onGameChange: (game: string | null, started?: boolean, endGame?: (() => void) | null) => void; chatOpen: boolean; onChatClose: () => void }) {
+export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, controlledBotId, onControlledBotChange, onBotControlOptionsChange }: {
+  lobbyId: string;
+  user: User;
+  onGameChange: (game: string | null, started?: boolean, endGame?: (() => void) | null) => void;
+  chatOpen: boolean;
+  onChatClose: () => void;
+  controlledBotId: string | null;
+  onControlledBotChange: (botId: string | null) => void;
+  onBotControlOptionsChange: (bots: { id: string; username: string }[]) => void;
+}) {
   const { snapshot, status, send, notice, avatars, chatMessages, passwordRequired, submitPassword } = useLobbyConnection(lobbyId);
-  const [controlling, setControlling] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [botPanelOpen, setBotPanelOpen] = useState(false);
 
@@ -67,6 +75,13 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }
 
   const gameId = snapshot?.game;
   const playing = !!snapshot && snapshot.phase === "playing";
+  useEffect(() => {
+    if (!snapshot) return;
+    const bots = user.isAdmin && snapshot.game === "cookaloor" && snapshot.phase === "playing"
+      ? snapshot.bots.filter(bot => snapshot.players.some(player => player.id === bot.id && !player.banned))
+      : [];
+    onBotControlOptionsChange(bots.map(({ id, username }) => ({ id, username })));
+  }, [snapshot, user.isAdmin, onBotControlOptionsChange]);
   const endGame = useCallback(() => {
     if (snapshot?.game === "cookaloor" && snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin)) {
       send({ type: "abort" });
@@ -81,11 +96,11 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }
   }, [gameId, playing, hasEndGame, endGame, onGameChange]);
 
   const sendAsBot = useCallback<Send>(message => {
-    if (controlling && !user.isDisplay) {
-      if (message.type === "bot:forcePass") send({ ...message, botId: controlling });
-      else send({ type: "bot:act", botId: controlling, message });
+    if (controlledBotId && !user.isDisplay) {
+      if (message.type === "bot:forcePass") send({ ...message, botId: controlledBotId });
+      else send({ type: "bot:act", botId: controlledBotId, message });
     }
-  }, [controlling, send, user.isDisplay]);
+  }, [controlledBotId, send, user.isDisplay]);
 
   if (status === "closed") {
     return <div className="page"><p className="error">{notice ?? "This lobby no longer exists or could not be joined."}</p><a className="button" href="#/">Back to hub</a></div>;
@@ -110,7 +125,7 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }
   }
   if (!snapshot) return <div className="page"><p className="muted">{status === "reconnecting" ? "Reconnecting to lobby…" : "Connecting to lobby…"}</p>{notice && <p className="error">{notice}</p>}<a className="button" href="#/">Back to hub</a></div>;
 
-  const bot = snapshot.bots.find(item => item.id === controlling);
+  const bot = snapshot.bots.find(item => item.id === controlledBotId);
   const botView = bot && snapshot.botViews?.[bot.id];
   const acting = !!bot && !!botView;
   const view = acting ? ({ ...snapshot, ...botView } as LobbySnapshot) : snapshot;
@@ -127,7 +142,7 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }
           </div>
           {botPanelOpen && <div id="test-bots-content" className="bot-panel-content">
             <div className="row bot-panel-actions">
-              <button disabled={!turnBotId || controlling === turnBotId} onClick={() => turnBotId && setControlling(turnBotId)}>Control bot whose turn it is</button>
+              <button disabled={!turnBotId || controlledBotId === turnBotId} onClick={() => turnBotId && onControlledBotChange(turnBotId)}>Control bot whose turn it is</button>
               <button className={snapshot.autoBots ? "primary" : ""} disabled={snapshot.bots.length === 0 || !supportsAutopilot} title={!supportsAutopilot ? "Autopilot is not supported for this game." : undefined} onClick={() => send({ type: "bot:auto", enabled: !snapshot.autoBots })}>{supportsAutopilot ? snapshot.autoBots ? "Autopilot on" : "Autopilot off" : "Autopilot unavailable"}</button>
               <button disabled={snapshot.bots.length === 0 || snapshot.phase !== "lobby"} onClick={() => send({ type: "bot:join" })}>Bots join game</button>
               <button onClick={() => send({ type: "bot:add" })}>Add bot</button>
@@ -136,7 +151,7 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }
               <ul className="names">
                 <li className="row between">
                   <Person id={user.id} name={`You (${user.username})`} />
-                  <button className={!acting ? "primary" : ""} disabled={!acting} onClick={() => setControlling(null)}>{acting ? "Play as me" : "Playing"}</button>
+                  <button className={!acting ? "primary" : ""} disabled={!acting} onClick={() => onControlledBotChange(null)}>{acting ? "Play as me" : "Playing"}</button>
                 </li>
                 {snapshot.bots.map(item => (
                   <li key={item.id} className="row between">
@@ -146,8 +161,8 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose }
                         <span className="small">{item.forcePass !== false ? "Force pass enabled" : "Normal play"}</span>
                         <button aria-pressed={item.forcePass !== false} title="Enabling passes this bot's current turn; Autopilot handles its later turns." onClick={() => send({ type: "bot:forcePass", botId: item.id, enabled: item.forcePass === false })}>{item.forcePass !== false ? "Disable force pass" : "Enable force pass"}</button>
                       </>}
-                      <button className={controlling === item.id ? "primary" : ""} disabled={controlling === item.id} onClick={() => setControlling(item.id)}>{controlling === item.id ? "Playing" : "Control"}</button>
-                      <button className="danger" onClick={() => { if (controlling === item.id) setControlling(null); send({ type: "bot:remove", botId: item.id }); }}>Remove</button>
+                      <button className={controlledBotId === item.id ? "primary" : ""} disabled={controlledBotId === item.id} onClick={() => onControlledBotChange(item.id)}>{controlledBotId === item.id ? "Playing" : "Control"}</button>
+                      <button className="danger" onClick={() => { if (controlledBotId === item.id) onControlledBotChange(null); send({ type: "bot:remove", botId: item.id }); }}>Remove</button>
                     </span>
                   </li>
                 ))}

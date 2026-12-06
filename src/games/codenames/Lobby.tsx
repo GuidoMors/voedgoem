@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Person } from "../../avatar/Avatar";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Avatar, AvatarsContext, Person } from "../../avatar/Avatar";
+import { defaultAvatar } from "../../avatar/model";
 import { HostControlsTab } from "../../components/HostControlsTab";
+import { FavoredQuestionPrompt } from "../../components/FavoredQuestionPrompt";
 import { HistoryPanel } from "../../components/HistoryPanel";
 import { KickButton } from "../../components/KickButton";
 import type { GameLobbyProps, Send } from "../types";
@@ -8,6 +10,7 @@ import type { CodenamesSnapshot, CodenamesSeat, Role, Team } from "./types";
 
 const TEAMS: Team[] = ["red", "blue"];
 const label = (team: Team) => (team === "red" ? "Red" : "Blue");
+const categoryLabel = (category: string) => category.replace(/_/g, " ").replace(/\b[a-z]/g, letter => letter.toLocaleUpperCase());
 function wordSizeClass(word: string) {
   const length = word.replace(/\s/g, "").length;
   if (length > 14) return "cn-word-xxl";
@@ -69,6 +72,7 @@ function Draft({ snapshot, seat, userId, isHost, isAdmin, send }: { snapshot: Co
         {!isHost && <p className="muted small">Spymasters take turns drafting. {snapshot.host.name} starts the game.</p>}
       </section>
     </div>
+    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="cn-question-card" description="Your answer appears on the board anonymously; your name and avatar are revealed after the game. Unanswered questions are skipped when the host starts." />
     {isHost && <HostControlsTab>
       <div className="host-actions">
         <button className="primary" onClick={() => send({ type: "begin" })}>Start game</button>
@@ -116,9 +120,11 @@ function Waiting({ snapshot, seat, userId, isHost, isAdmin, send }: { snapshot: 
       <section className="card specatorcard">
         <h2>Spectators <span className="pill">{snapshot.spectators.length}</span></h2>
         {snapshot.spectators.length === 0 ? <p className="muted">No spectators.</p> : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>}
+        {!seat && <p className="muted small">Join a team to receive your private word question.</p>}
         {!isHost && <p className="muted small">Waiting for {snapshot.host.name} to start the draft.</p>}
       </section>
     </div>
+    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="cn-question-card" description="Your answer appears on the board anonymously; your name and avatar are revealed after the game. Unanswered questions are skipped when the host starts." />
     {isHost && <HostControlsTab>
       <div className="host-actions">
         <label className="field">
@@ -153,6 +159,7 @@ function useViewportWidth() {
 }
 
 function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSnapshot; seat?: CodenamesSeat; userId: string; isHost: boolean; send: Send }) {
+  const avatars = useContext(AvatarsContext);
   const [clueWord, setClueWord] = useState("");
   const [clueNumber, setClueNumber] = useState("1");
   const [sentClue, setSentClue] = useState<string | null>(null);
@@ -226,13 +233,42 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
         {playing && seat?.role === "spymaster" && " You can see every card."}
       </p>
 
-      <div className="cn-board" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      <div className={`cn-board${!playing && snapshot.recommendations.length > 0 ? " cn-results-board" : ""}`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {snapshot.board.map((card, index) => {
           const hintable = canHint && hintMode && !card.revealed && seat && card.color === (seat.team === "red" ? "blue" : "red") && !card.hint;
+          const cardClass = `cn-card ${wordSizeClass(card.word)} ${card.color ? `c-${card.color}` : ""} ${card.revealed ? "revealed" : card.color ? "hinted" : ""} ${card.hint ? `hint-${card.hint} hint-${card.hintTeam}` : ""} ${hintable ? "hintable" : ""}`;
+          if (!playing) {
+            const wordKey = card.word.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
+            const recommendations = snapshot.recommendations.filter(item =>
+              item.word.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US") === wordKey
+            );
+            return (
+              <div key={index} className={`${cardClass} cn-result-card${recommendations.length ? " has-recommendations" : ""}`}
+                style={recommendations.length > 0 ? { minHeight: Math.max(82, recommendations.length * 31 + 12) } : undefined}>
+                {recommendations.length > 0 && <span className="cn-recommendation-avatars">
+                  {recommendations.map(recommendation => (
+                    <span key={recommendation.id} title={recommendation.username} aria-label={`Suggested by ${recommendation.username}`} role="img">
+                      <Avatar avatar={avatars[recommendation.userId] ?? defaultAvatar(recommendation.userId)} size={18} />
+                    </span>
+                  ))}
+                </span>}
+                <span className="cn-result-word" title={card.word}>{card.word}</span>
+                {recommendations.length > 0 && <span className="cn-recommendation-votes">
+                  {recommendations.map(recommendation => {
+                    const voteLabel = `${recommendation.hasVoted ? "You voted for" : "Thumbs up"} ${recommendation.word} by ${recommendation.username} (${categoryLabel(recommendation.category)}): ${recommendation.voteCount} votes${recommendation.approved ? ", Favored Word" : ""}`;
+                    return <button key={recommendation.id} type="button" className="cn-recommendation-vote" aria-label={voteLabel} title={voteLabel} aria-pressed={recommendation.hasVoted} disabled={!seat || recommendation.hasVoted} onClick={() => send({
+                      type: "recommendation_vote",
+                      recommendationId: recommendation.id
+                    })}>👍</button>;
+                  })}
+                </span>}
+              </div>
+            );
+          }
           return (
             <button
               key={index}
-              className={`cn-card ${wordSizeClass(card.word)} ${card.color ? `c-${card.color}` : ""} ${card.revealed ? "revealed" : card.color ? "hinted" : ""} ${card.hint ? `hint-${card.hint} hint-${card.hintTeam}` : ""} ${hintable ? "hintable" : ""}`}
+              className={cardClass}
               disabled={card.revealed || !(canGuess || hintable || canTag)}
               onClick={() => {
                 if (longPressed.current) { longPressed.current = false; return; }

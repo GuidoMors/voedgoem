@@ -56,8 +56,9 @@ custom four-letter room code, or browser-local multiplayer protocol.
   input and keyboard controls available for accessible input.
 - Display accounts, spectators, and inactive players follow the active
   player's rotation and zoom throughout the turn and cannot manipulate the
-  globe. Resynchronize the active player's current view on reconnect and turn
-  changes.
+  globe. Smoothly interpolate updates along the shortest longitude path,
+  unless reduced motion is requested. Resynchronize the active player's
+  current view on reconnect and turn changes.
 - Give immediate feedback for incorrect guesses, including the guessed
   country's name, approximate great-circle distance to the target, and
   remaining attempts. Mark incorrect guesses so they cannot be selected again

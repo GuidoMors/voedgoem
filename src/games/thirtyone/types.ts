@@ -1,4 +1,4 @@
-import type { BaseSnapshot } from "../types";
+import type { BaseSnapshot, FavoredQuestion } from "../types";
 
 export type Team = "red" | "blue";
 export type Role = "captain" | "player";
@@ -17,6 +17,16 @@ export interface ThirtyOneHistoryEntry {
   words: { word: string; correct: boolean }[];
 }
 
+export interface ThirtyOneRecommendation {
+  id: string;
+  username: string;
+  category: string;
+  word: string;
+  voteCount: number;
+  approved: boolean;
+  hasVoted: boolean;
+}
+
 export interface ThirtyOneSnapshot extends BaseSnapshot {
   game: "thirtyone";
   round: number;
@@ -25,6 +35,8 @@ export interface ThirtyOneSnapshot extends BaseSnapshot {
   turnSeconds: number;
   wordsPerCard: number;
   draftTurn: Team;
+  myQuestion: FavoredQuestion | null;
+  recommendations: ThirtyOneRecommendation[];
   wordPoolSize: number;
   seats: ThirtyOneSeat[];
   scores: Record<Team, number>;
@@ -33,7 +45,7 @@ export interface ThirtyOneSnapshot extends BaseSnapshot {
   turnPhase: "ready" | "running";
   describer: { id: string; username: string } | null;
   judge: { id: string; username: string } | null;
-  // Only the describer and the judge receive the card, and only once it is open.
+  // The describer and judge see the open card; everyone sees it during scoring.
   card: string[] | null;
   marks: boolean[] | null;
   endsAt: number | null;

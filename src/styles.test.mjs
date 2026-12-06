@@ -42,6 +42,45 @@ test("leave game preserves the player seat and the hub offers rejoin", async () 
   assert.ok(shared.includes("height: 44px"), "Every hub lobby action needs the same height");
 });
 
+test("Cookaloor admins can switch between active bots from the topbar", async () => {
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const lobbyPage = await readFile(new URL("./pages/LobbyPage.tsx", import.meta.url), "utf8");
+  const shared = await readFile(new URL("./styles.css", import.meta.url), "utf8");
+  const adminIndex = app.indexOf('href="#/admin"');
+  const selectorIndex = app.indexOf('aria-label="Control bot"');
+  assert.ok(adminIndex >= 0 && selectorIndex > adminIndex, "the bot selector belongs beside Admin in the top navigation");
+  assert.ok(app.includes('lobbyGame === "cookaloor" && cookaloorPlaying && user.isAdmin'), "only Cookaloor admins see the in-game selector");
+  assert.ok(app.includes("controlledBotId={controlledBotId}"), "the topbar choice reaches LobbyPage");
+  assert.ok(lobbyPage.includes("snapshot.players.some(player => player.id === bot.id && !player.banned)"), "only bots still in the kitchen can be selected");
+  assert.ok(lobbyPage.includes('type: "bot:act", botId: controlledBotId'), "game actions are sent as the selected bot");
+  assert.ok(shared.includes(".topbar-bot-control"), "the selector has shared topbar styling");
+  assert.ok(shared.includes(".topbar-bot-control select"), "the selector remains usable in the collapsed mobile menu");
+});
+
+test("generic bot controls retain the selected bot outside Cookaloor", async () => {
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  assert.ok(app.includes('lobbyGame === "cookaloor" && controlledBotId && !botControlOptions.some'), "only Cookaloor validates the topbar bot selection");
+  assert.ok(app.includes("if (game === null || game === \"cookaloor\") setControlledBotId(null)"), "other games keep bot-panel selection during phase updates");
+});
+
+test("Impasta sidebar shows the private order, serving-tray contents and game rules", async () => {
+  const lobby = await readFile(new URL("./games/cookaloor/Lobby.tsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("./games/cookaloor/styles.css", import.meta.url), "utf8");
+  assert.ok(lobby.includes('snapshot.mode === "impasta" ? "Your order" : "Recipes"'));
+  assert.ok(lobby.includes("snapshot.trayMeals.find(meal => meal.x === x && meal.y === y)"));
+  assert.ok(lobby.includes("snapshot.trayMeals.length} meal"));
+  assert.ok(lobby.includes("Tray {index + 1}"));
+  assert.ok(lobby.includes('meal.tool === "plate" ? "Plated" : "Unplated"'));
+  assert.ok(lobby.includes('meal.ingredients.map(ingredient => ingredient.replace(/_/g, " ")).join(" + ")'));
+  for (const explanation of [
+    "Your role and order are private.",
+    "The tray cannot be changed while it is ringing.",
+    "Missing, extra, or incorrect meals mean an imposter win",
+    "their order is still required."
+  ]) assert.ok(lobby.includes(explanation), `the Impasta guide explains ${explanation}`);
+  assert.ok(styles.includes(".cookaloor-impasta-rules ul"), "the game guide is readable in the sidebar");
+});
+
 test("admin sections use an accessible dropdown instead of tab buttons", async () => {
   const admin = await readFile(new URL("./pages/AdminPage.tsx", import.meta.url), "utf8");
   const shared = await readFile(new URL("./styles.css", import.meta.url), "utf8");
@@ -50,6 +89,176 @@ test("admin sections use an accessible dropdown instead of tab buttons", async (
   assert.ok(admin.includes('aria-controls={`admin-panel-${activeTab}`}'), "The dropdown must identify the active panel");
   assert.ok(!admin.includes('role="tablist"'), "Admin sections must not render tab buttons");
   assert.ok(shared.includes(".admin-tab-picker select"), "The admin dropdown needs shared styling");
+});
+
+test("admin exposes an editable Favored Questions category menu", async () => {
+  const admin = await readFile(new URL("./pages/AdminPage.tsx", import.meta.url), "utf8");
+  const editor = await readFile(new URL("./pages/FavoredQuestionsEditor.tsx", import.meta.url), "utf8");
+  const shared = await readFile(new URL("./styles.css", import.meta.url), "utf8");
+  assert.ok(admin.includes('label: "Favored Questions"'), "The editor needs an admin menu entry");
+  assert.ok(admin.includes("<FavoredQuestionsEditor"), "The admin panel must render the editor");
+  assert.ok(editor.includes('"/api/admin/favored-questions"'), "The editor must load and save through the admin API");
+  assert.ok(editor.includes("Pre-sentence") && editor.includes("Question"), "Both category prompts must be editable");
+  assert.ok(shared.includes(".modal.admin-modal .favored-question-editor"), "The editor needs admin-modal styling");
+});
+
+test("admin exposes a category-based Favored Words and banned list editor", async () => {
+  const admin = await readFile(new URL("./pages/AdminPage.tsx", import.meta.url), "utf8");
+  const editor = await readFile(new URL("./pages/FavoredWordsEditor.tsx", import.meta.url), "utf8");
+  assert.ok(admin.includes('label: "Favored Words"'));
+  assert.ok(admin.includes('<FavoredWordsEditor key={editorKey}'));
+  assert.match(editor, /Word category/);
+  assert.match(editor, /Banned words/);
+  assert.match(editor, /Removed words stay banned until an admin restores them/);
+});
+
+test("31 Seconds no longer exposes the old word feedback UI", async () => {
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const admin = await readFile(new URL("./pages/AdminPage.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(app, /wordFeedback|word-feedback|WordFeedbackModal/);
+  assert.doesNotMatch(admin, /wordFeedback|word-feedback|31 Seconds words/);
+  assert.ok(admin.includes('label: "Favored Words"'));
+});
+
+test("Woerdgoem collects private word answers and reveals their authors with voting after the match", async () => {
+  const lobby = await readFile(new URL("./games/codenames/Lobby.tsx", import.meta.url), "utf8");
+  const prompt = await readFile(new URL("./components/FavoredQuestionPrompt.tsx", import.meta.url), "utf8");
+  const types = await readFile(new URL("./games/codenames/types.ts", import.meta.url), "utf8");
+  const styles = await readFile(new URL("./games/codenames/styles.css", import.meta.url), "utf8");
+  assert.ok(lobby.includes("<FavoredQuestionPrompt question={snapshot.myQuestion}"), "Players need a pre-game prompt");
+  assert.ok(prompt.includes('type: "question_answer", word: null'), "Players can skip the question");
+  assert.ok(lobby.includes("snapshot.recommendations.filter"), "The results need to match recommendations to cards");
+  assert.ok(lobby.includes("avatars[recommendation.userId]"), "The recommendation needs the author's avatar");
+  assert.ok(lobby.includes('type: "recommendation_vote"'), "Players need a thumbs-up action");
+  assert.ok(types.includes("myQuestion: CodenamesQuestion | null"));
+  assert.ok(types.includes("recommendations: CodenamesRecommendation[]"));
+  assert.ok(styles.includes(".cn-question-card") && styles.includes(".cn-recommendation-vote"), "The prompt and voting controls need game-scoped styling");
+  assert.match(styles, /\.cn-question-card input::placeholder\s*\{[^}]*color:\s*#7d6e58;/, "The category placeholder must be readable on the light input");
+});
+
+test("Woerdgoem question input shows its category in the lobby and draft", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { CodenamesLobby } = await import("./games/codenames/Lobby.tsx");
+  const snapshot = {
+    phase: "lobby",
+    seats: [],
+    spectators: [],
+    host: { id: "host", name: "Host" },
+    maxPlayers: 20,
+    wordCount: 25,
+    wordPoolSize: 100,
+    hintLimit: 3,
+    draftTurn: "red",
+    myQuestion: { category: "buildings_and_structures", question: "Name a building.", preSentence: "", answer: "", answered: false }
+  };
+  for (const [phase, category, expected] of [
+    ["lobby", "buildings_and_structures", "Buildings And Structures"],
+    ["draft", "animals", "Animals"]
+  ]) {
+    const html = renderToStaticMarkup(createElement(CodenamesLobby, {
+      snapshot: { ...snapshot, phase, myQuestion: { ...snapshot.myQuestion, category } },
+      userId: "player", isHost: false, isAdmin: false, send: () => {}
+    }));
+    assert.ok(html.includes(`placeholder="${expected}"`));
+  }
+});
+
+test("31 Seconds shows private questions and scoring-only recommendation votes", async t => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { ThirtyOneLobby } = await import("./games/thirtyone/Lobby.tsx");
+  const originalWindow = globalThis.window;
+  globalThis.window = { innerWidth: 1024, devicePixelRatio: 1 };
+  t.after(() => {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  });
+  const now = Date.now();
+  const snapshot = {
+    phase: "lobby", seats: [{ id: "p1", username: "Alice", team: "red", role: "player", connected: true }],
+    spectators: [], host: { id: "host", name: "Host" }, maxPlayers: 20,
+    pointsToWin: 31, graceSeconds: 3, draftTurn: "red", turnSeconds: 31,
+    myQuestion: { category: "buildings", question: "Name a building.", preSentence: "", answer: "", answered: false },
+    recommendations: [
+      { id: "p1", username: "Alice", category: "buildings", word: "Red House", voteCount: 2, hasVoted: false, approved: false },
+      { id: "p2", username: "Bob", category: "places", word: "red  house", voteCount: 3, hasVoted: true, approved: true }
+    ],
+    history: [], scores: { red: 0, blue: 0 }, turn: "red", turnPhase: "running",
+    describer: { id: "p1", username: "Alice" }, judge: { id: "p2", username: "Bob" },
+    card: ["Red House", "Dog", "Cat", "Tree", "Mountain", "Ship"], marks: [false, false, false, false, false, false],
+    now, endsAt: now - 1000, judgeAt: now - 1
+  };
+  const render = (overrides = {}, userId = "p1") => renderToStaticMarkup(createElement(ThirtyOneLobby, {
+    snapshot: { ...snapshot, ...overrides }, userId, isHost: false, isAdmin: false, send: () => {}
+  }));
+  for (const phase of ["lobby", "draft"]) {
+    const html = render({ phase });
+    assert.match(html, /placeholder="Buildings"/);
+    assert.match(html, /increased chance/);
+    assert.match(html, /Skip question/);
+  }
+  const scoring = render({ phase: "playing" });
+  assert.match(scoring, /aria-label="Suggested by Alice" role="img"><canvas[^>]*><\/canvas><\/span><button[^>]*aria-label="Thumbs up Red House by Alice/);
+  assert.match(scoring, /aria-label="Suggested by Bob" role="img"><canvas[^>]*><\/canvas><\/span><button[^>]*aria-label="You voted for red  house by Bob/);
+  assert.match(scoring, /Thumbs up Red House by Alice \(buildings\): 2 votes/);
+  assert.match(scoring, /You voted for red  house by Bob \(places\): 3 votes, Favored Word/);
+  assert.match(scoring, /aria-pressed="true" disabled="">👍 3<\/button>/);
+  assert.doesNotMatch(scoring, /Guess what/);
+  assert.match(render({ phase: "playing" }, "spectator"), /aria-pressed="false" disabled="">👍 2<\/button>/);
+  assert.doesNotMatch(render({ phase: "playing", endsAt: now + 30_000, judgeAt: now + 33_000 }), /ts-recommendation-votes|Suggested by/);
+  assert.doesNotMatch(render({ phase: "playing", turnPhase: "ready" }), /ts-recommendation-votes/);
+});
+
+test("Woerdgoem results put authors and individual votes on their matching card", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { CodenamesLobby } = await import("./games/codenames/Lobby.tsx");
+  const originalWindow = globalThis.window;
+  globalThis.window = { innerWidth: 1024, devicePixelRatio: 1 };
+  try {
+    const snapshot = {
+      phase: "results",
+      board: [
+        { word: "Red Fox", color: "red", revealed: true, hint: null, tags: [] },
+        { word: "Dog", color: "blue", revealed: false, hint: null, tags: [] }
+      ],
+      recommendations: [
+        { id: "p1", userId: "p1", username: "Alice", category: "animals", word: "red   fox", voteCount: 2, hasVoted: false, approved: false },
+        { id: "p2", userId: "p2", username: "Bob", category: "fiction", word: "RED FOX", voteCount: 3, hasVoted: true, approved: true }
+      ],
+      seats: [{ id: "p1", username: "Alice", team: "red", role: "operative", connected: true }],
+      spectators: [],
+      history: [],
+      host: { id: "host", name: "Host" },
+      winner: "red",
+      endReason: "agents",
+      turn: "red"
+    };
+    const render = (overrides = {}, userId = "p1") => renderToStaticMarkup(createElement(CodenamesLobby, {
+      snapshot: { ...snapshot, ...overrides }, userId, isHost: false, isAdmin: false, send: () => {}
+    }));
+    const html = render();
+    assert.match(html, /aria-label="Suggested by Alice"/);
+    assert.match(html, /aria-label="Suggested by Bob"/);
+    assert.match(html, /Thumbs up red   fox by Alice \(Animals\): 2 votes/);
+    assert.match(html, /You voted for RED FOX by Bob \(Fiction\): 3 votes, Favored Word/);
+    assert.match(html, /aria-pressed="true" disabled="">👍<\/button>/);
+    assert.doesNotMatch(html, /Player word recommendations/);
+    assert.match(html, /<span class="cn-result-word" title="Dog">Dog<\/span>/);
+    const third = { ...snapshot.recommendations[0], id: "p3", userId: "p3" };
+    assert.match(render({ recommendations: [...snapshot.recommendations, third] }), /has-recommendations" style="min-height:105px"/);
+    assert.match(render({}, "spectator"), /aria-pressed="false" disabled="">👍<\/button>/);
+    const playing = render({ phase: "playing", recommendations: snapshot.recommendations, clue: null });
+    assert.doesNotMatch(playing, /Suggested by|cn-recommendation-vote/);
+    const styles = await readFile(new URL("./games/codenames/styles.css", import.meta.url), "utf8");
+    const wordRule = styles.match(/\.cn-result-card\.has-recommendations \.cn-result-word\s*\{([^}]*)\}/);
+    assert.ok(wordRule);
+    assert.doesNotMatch(wordRule[1], /font-size/);
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
 });
 
 test("admin modal follows the current lobby rather than a statistics selection", async () => {

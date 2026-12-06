@@ -2,6 +2,14 @@ export type Phase = "lobby" | "draft" | "playing" | "results";
 
 export type Send = (message: Record<string, unknown>) => void;
 
+export interface FavoredQuestion {
+  category: string;
+  preSentence: string;
+  question: string;
+  answer: string;
+  answered: boolean;
+}
+
 // Fields every game's lobby snapshot has; each game adds its own state on top.
 export interface BaseSnapshot {
   type: "snapshot";

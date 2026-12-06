@@ -2,6 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { geoOrthographic, geoPath } from "d3-geo";
 import { COUNTRY_FEATURES, COUNTRY_NAMES_EN, SMALL_COUNTRIES } from "./globe-data";
+import { interpolateGlobeView } from "./globe-view";
+
+test("shared globe views interpolate across the shortest longitude path and reach the target", () => {
+  const from = { longitude: 170, latitude: -20, zoom: 1 };
+  const to = { longitude: -170, latitude: 40, zoom: 3 };
+  assert.deepEqual(interpolateGlobeView(from, to, 0), from);
+  assert.deepEqual(interpolateGlobeView(from, to, 0.5), { longitude: -180, latitude: 10, zoom: 2 });
+  assert.deepEqual(interpolateGlobeView(from, to, 1), to);
+  assert.deepEqual(interpolateGlobeView(to, from, 0.5), { longitude: -180, latitude: 10, zoom: 2 });
+});
 
 test("globe geometry preserves valid, closed country boundaries", () => {
   assert.equal(COUNTRY_FEATURES.length, 166);

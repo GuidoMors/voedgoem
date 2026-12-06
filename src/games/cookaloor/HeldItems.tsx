@@ -48,7 +48,7 @@ export function HeldItems({ hands, direction, avatarWidth }: {
           max={hands.progressMax}
           style={{
             left: left - ingredientWidth * 0.2,
-            top: `calc(${top - Math.max(0, hands.ingredients.length - 1) * stackStep - ingredientHeight / 4}px + var(--cookaloor-avatar-offset))`,
+            top: `calc(${top - Math.max(0, hands.ingredients.length - 1) * stackStep - ingredientHeight / 4 + 3 * scale}px + var(--cookaloor-avatar-offset))`,
             width: ingredientWidth * 1.4,
             height: Math.max(4, 5 * scale)
           }}

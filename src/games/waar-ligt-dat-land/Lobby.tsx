@@ -6,15 +6,11 @@ import { HostControlsTab } from "../../components/HostControlsTab";
 import { KickButton } from "../../components/KickButton";
 import type { GameLobbyProps } from "../types";
 import { COUNTRY_FEATURES, COUNTRY_NAMES_EN, SMALL_COUNTRIES } from "./globe-data";
+import { interpolateGlobeView, wrapLongitude, type GlobeView } from "./globe-view";
 import type { WaarLandSnapshot } from "./types";
 
-interface GlobeView {
-  longitude: number;
-  latitude: number;
-  zoom: number;
-}
-
 const DEFAULT_GLOBE_VIEW: GlobeView = { longitude: 0, latitude: 0, zoom: 1 };
+const FOLLOW_TRANSITION_MS = 120;
 const MAP_WIDTH = 640;
 const MAP_HEIGHT = 440;
 const GLOBE_RADIUS = 190;
@@ -101,10 +97,6 @@ const CATEGORY_NAMES_EN: Record<string, string> = {
 
 function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
-}
-
-function wrapLongitude(longitude: number): number {
-  return ((longitude + 180) % 360 + 360) % 360 - 180;
 }
 
 function countryName(id: string, dutchName: string, language: Language): string {
@@ -263,9 +255,36 @@ function WorldMap({ snapshot, canGuess, followView, isActive, language, onGuess,
     drag.current = null;
     pinch.current = null;
     const next = snapshot.globeView;
-    if (viewRef.current.longitude !== next.longitude || viewRef.current.latitude !== next.latitude || viewRef.current.zoom !== next.zoom) {
-      setGlobeView(next, false);
+    const from = viewRef.current;
+    if (from.longitude === next.longitude && from.latitude === next.latitude && from.zoom === next.zoom) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame: number | null = null;
+    const finish = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      if (followRef.current) setGlobeView(next, false);
+    };
+    const onMotionChange = () => {
+      if (reducedMotion.matches) finish();
+    };
+    reducedMotion.addEventListener("change", onMotionChange);
+    if (reducedMotion.matches) {
+      finish();
+    } else {
+      const start = performance.now();
+      const animate = (time: number) => {
+        if (!followRef.current) return;
+        const progress = Math.min(1, Math.max(0, (time - start) / FOLLOW_TRANSITION_MS));
+        setGlobeView(interpolateGlobeView(from, next, progress), false);
+        frame = progress < 1 ? requestAnimationFrame(animate) : null;
+      };
+      frame = requestAnimationFrame(animate);
     }
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      reducedMotion.removeEventListener("change", onMotionChange);
+    };
   }, [followView, snapshot.globeView?.longitude, snapshot.globeView?.latitude, snapshot.globeView?.zoom]);
 
   useEffect(() => () => {

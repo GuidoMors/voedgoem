@@ -1,25 +1,20 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../api";
 import type { AdminUser } from "../types";
+import { FavoredQuestionsEditor } from "./FavoredQuestionsEditor";
+import { FavoredWordsEditor } from "./FavoredWordsEditor";
 import { PlenetQuestionEditor } from "./PlenetQuestionEditor";
 
-type AdminTab = "players" | "recovery" | "hosters" | "displays" | "wordFeedback" | "plenetQuestions";
-
-interface WordFeedbackEntry {
-  wordKey: string;
-  word: string;
-  reported: boolean;
-  recommended: boolean;
-  submittedAt: string;
-}
+type AdminTab = "players" | "recovery" | "hosters" | "displays" | "plenetQuestions" | "favoredQuestions" | "favoredWords";
 
 const tabs: { id: AdminTab; label: string }[] = [
   { id: "players", label: "Players" },
   { id: "recovery", label: "Recovery keys" },
   { id: "hosters", label: "Hosters" },
   { id: "displays", label: "Display accounts" },
-  { id: "wordFeedback", label: "31 Seconds words" },
-  { id: "plenetQuestions", label: "Edit Plenet questions" }
+  { id: "plenetQuestions", label: "Edit Plenet questions" },
+  { id: "favoredQuestions", label: "Favored Questions" },
+  { id: "favoredWords", label: "Favored Words" }
 ];
 
 export function AdminPage() {
@@ -31,7 +26,6 @@ export function AdminPage() {
   const [displayMessage, setDisplayMessage] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("players");
   const [search, setSearch] = useState("");
-  const [wordFeedback, setWordFeedback] = useState<WordFeedbackEntry[]>([]);
   const [editorKey, setEditorKey] = useState(0);
   const [editorDirty, setEditorDirty] = useState(false);
 
@@ -46,40 +40,19 @@ export function AdminPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const loadWordFeedback = useCallback(async () => {
-    try {
-      setWordFeedback((await api<{ words: WordFeedbackEntry[] }>("/api/admin/word-feedback")).words);
-      setError("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load word feedback.");
-    }
-  }, []);
-
   const filteredUsers = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return users.filter(target => target.username.toLocaleLowerCase().includes(query));
   }, [search, users]);
 
   const changeTab = (tab: AdminTab) => {
-    if (activeTab === "plenetQuestions" && editorDirty && !window.confirm("Discard your unsaved Plenet question edits?")) return;
+    if ((activeTab === "plenetQuestions" || activeTab === "favoredQuestions") &&
+      editorDirty && !window.confirm("Discard your unsaved question edits?")) return;
     setActiveTab(tab);
     setSearch("");
     setError("");
-    if (tab === "wordFeedback") void loadWordFeedback();
-    if (tab === "plenetQuestions") setEditorKey(key => key + 1);
-  };
-
-  const removeWordFeedback = async (entry: WordFeedbackEntry) => {
-    setError("");
-    try {
-      await api("/api/admin/word-feedback", {
-        method: "DELETE",
-        body: JSON.stringify({ wordKey: entry.wordKey })
-      });
-      setWordFeedback(entries => entries.filter(item => item.wordKey !== entry.wordKey));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : `Could not remove feedback for "${entry.word}".`);
-    }
+    setEditorDirty(false);
+    if (tab === "plenetQuestions" || tab === "favoredQuestions") setEditorKey(key => key + 1);
   };
 
   const createDisplay = async (event: FormEvent) => {
@@ -180,9 +153,10 @@ export function AdminPage() {
       <div className="row between">
         <h1>Admin</h1>
         <button onClick={() => {
-          if (activeTab === "wordFeedback") void loadWordFeedback();
-          else if (activeTab === "plenetQuestions") {
-            if (!editorDirty || window.confirm("Reload and discard your unsaved Plenet question edits?")) {
+          if (activeTab === "favoredWords") setEditorKey(key => key + 1);
+          else if (activeTab === "plenetQuestions" || activeTab === "favoredQuestions") {
+            const editorName = activeTab === "plenetQuestions" ? "Plenet" : "favored question";
+            if (!editorDirty || window.confirm(`Reload and discard your unsaved ${editorName} edits?`)) {
               setEditorDirty(false);
               setEditorKey(key => key + 1);
             }
@@ -238,30 +212,13 @@ export function AdminPage() {
           </form>
           {displayMessage && <p className="muted small">{displayMessage}</p>}
         </>}
-        {activeTab === "wordFeedback" && <>
-          <h2>31 Seconds word feedback <span className="pill">{wordFeedback.length}</span></h2>
-          <p className="muted small">Reports and recommendations are kept separate from the active game word list. Removing a word clears both entries.</p>
-          {wordFeedback.length === 0 ? <p className="muted">No words have been reported or recommended.</p> : (
-            <div className="table-wrap">
-              <table>
-                <thead><tr><th>Word</th><th>Feedback</th><th>Submitted</th><th /></tr></thead>
-                <tbody>
-                  {wordFeedback.map(entry => (
-                    <tr key={entry.wordKey}>
-                      <td><strong>{entry.word}</strong></td>
-                      <td>{[entry.reported && "Reported", entry.recommended && "Recommended"].filter(Boolean).join(" · ")}</td>
-                      <td>{new Date(entry.submittedAt).toLocaleDateString()}</td>
-                      <td className="right"><button className="danger" title={`Remove ${entry.word} from reports and recommendations`} aria-label={`Remove ${entry.word} from reports and recommendations`} onClick={() => void removeWordFeedback(entry)}>✕</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>}
         <div hidden={activeTab !== "plenetQuestions"}>
           <PlenetQuestionEditor key={editorKey} onDirtyChange={setEditorDirty} />
         </div>
+        <div hidden={activeTab !== "favoredQuestions"}>
+          <FavoredQuestionsEditor key={editorKey} onDirtyChange={setEditorDirty} />
+        </div>
+        {activeTab === "favoredWords" && <FavoredWordsEditor key={editorKey} />}
       </section>
     </div>
   );
