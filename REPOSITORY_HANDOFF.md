@@ -1,5 +1,13 @@
 # Repository Handoff
 
+## 2026-12-06 Impasta refinement session close
+
+- Merged frontend `4727569` and server `a753eaf` to `main`: automatic wins,
+  ban attribution and item drops, tray stacking, black floor, overview and role UI.
+- All 68 frontend and 646 server tests passed; both production builds passed.
+- Both Workers were deployed and live endpoints verified before this close.
+  No additional deployment or remote migration was performed during close.
+
 ## 2026-12-06 Impasta and favored words release
 
 - Merged frontend `29f8383` and server `f65eddc` to `main`, removed merged
