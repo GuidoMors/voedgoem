@@ -121,6 +121,7 @@ export default function App() {
     <header id="site-topbar" className={`topbar${kinStarted ? ` kin-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}${cookaloorPlaying ? ` cookaloor-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}`} inert={(kinStarted || cookaloorPlaying) && topbarCollapsed}>
       <a className="brand" href="#/" onClick={event => inGame && event.preventDefault()}>voedgoem</a>
       <div id="wordle-theme-slot" />
+      <div id="werewolves-rules-slot" />
       <button className="burger" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "✕" : "☰"}</button>
       <div className={`menu ${menuOpen ? "open" : ""}`}>
       <nav>

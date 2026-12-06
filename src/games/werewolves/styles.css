@@ -768,6 +768,16 @@ body[data-game="werewolves"] {
     position: relative;
   }
 
+  .werewolves-game-content {
+    display: contents;
+  }
+
+  .werewolves-rules-mobile,
+  .werewolves-upcoming-toggle,
+  .werewolves-own-role-mobile {
+    display: none;
+  }
+
   .werewolves-gm-choice-row {
     display: flex;
     align-items: center;
@@ -1069,7 +1079,12 @@ body[data-game="werewolves"] {
       overflow-wrap: anywhere;
     }
     & .werewolves-public-step {
-      align-items: flex-start;
+      flex-direction: column;
+      align-items: center;
+      margin: 0;
+      text-align: center;
+    }
+    & .werewolves-public-step .pill {
       margin: 0;
     }
     & .werewolves-public-step strong {
@@ -1086,23 +1101,46 @@ body[data-game="werewolves"] {
     & .werewolves-status {
       flex-wrap: wrap;
     }
-    & .werewolves-village-layout {
-      display: grid;
+    & .werewolves-game-content {
+      display: flex;
+      flex-direction: column;
       gap: 12px;
       min-width: 0;
+    }
+    & .werewolves-village-layout {
+      display: contents;
     }
     & .werewolves-village-layout > :is(.werewolves-upcoming, .werewolves-events) {
       position: static;
       width: auto;
-      max-height: 220px;
+      max-height: none;
       margin: 0;
-      overflow-y: auto;
+      overflow: visible;
     }
     & .werewolves-upcoming {
-      order: 2;
+      order: 3;
     }
     & .werewolves-events {
-      order: 3;
+      order: 4;
+    }
+    & .werewolves-game-content > .host-controls-tab {
+      order: 2;
+    }
+    & .werewolves-game-content > :not(.werewolves-village-layout):not(.host-controls-tab) {
+      order: 5;
+    }
+    & .werewolves-upcoming-heading {
+      display: none;
+    }
+    & button.werewolves-upcoming-toggle {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+    }
+    & .werewolves-upcoming-content:not(.open) {
+      display: none;
     }
     & .werewolves-step-list summary {
       min-height: 44px;
@@ -1112,40 +1150,34 @@ body[data-game="werewolves"] {
     & .werewolves-circle-wrap {
       order: 1;
       width: 100%;
+      padding: 0;
       overflow: visible;
     }
     & .werewolves-circle {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      padding: 10px;
-      min-height: 0;
-      aspect-ratio: auto;
+      width: 100%;
+      min-height: max(400px, calc((var(--werewolves-seat-rows) - 1) * 170px + 400px));
+      aspect-ratio: 1;
       border: 1px solid #6b4a2f;
-      border-radius: 5px;
+      border-radius: 50%;
     }
     & .werewolves-circle::before {
-      display: none;
+      display: block;
     }
     & .werewolves-circle-table {
-      position: static;
-      grid-column: 1 / -1;
-      transform: none;
-      padding: 4px 0 10px;
-      border-bottom: 1px solid rgba(220,190,150,.25);
+      max-width: 24%;
+      overflow-wrap: anywhere;
     }
     & .werewolves-circle-seat {
-      position: relative;
-      left: auto !important;
-      top: auto !important;
-      transform: none;
-      width: 100%;
+      position: absolute;
+      left: var(--seat-mobile-x) !important;
+      top: var(--seat-mobile-y) !important;
+      width: 90px;
       max-width: none;
       min-width: 0;
-      padding: 10px 8px;
-      font-size: 14px;
+      padding: 3px;
+      font-size: 11px;
       align-content: start;
-      gap: 8px;
+      gap: 3px;
     }
     & .werewolves-circle-seat-number {
       display: block;
@@ -1164,6 +1196,8 @@ body[data-game="werewolves"] {
     }
     & .werewolves-circle-seat .avatar {
       margin-top: 0;
+      width: 22px !important;
+      height: 33px !important;
     }
     & .werewolves-circle-seat .pill {
       margin: 0;
@@ -1172,22 +1206,31 @@ body[data-game="werewolves"] {
       font-size: 12px;
     }
     & .werewolves-seat-role {
-      align-self: end;
+      align-self: center;
       max-width: 100%;
-      padding: 4px;
-      font-size: 12px;
+      padding: 2px;
+      font-size: 10px;
       line-height: 1.3;
     }
+    & .werewolves-own-role-mobile {
+      display: flex;
+    }
     & .werewolves-seat-role .werewolves-role-icon {
-      width: 22px;
-      height: 22px;
+      width: 16px;
+      height: 16px;
+    }
+    & .werewolves-gm-choice-row {
+      gap: 6px;
     }
     & .werewolves-gm-choice-row > strong {
-      flex-basis: 100%;
+      flex: 0 1 auto;
+      max-width: 100px;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
     & .werewolves-gm-choice-row > .werewolves-action-form {
       min-width: 0;
-      flex-basis: 100%;
+      flex: 1 1 105px;
     }
     & .werewolves-inline-options {
       display: grid;
@@ -1262,6 +1305,28 @@ body[data-game="werewolves"] {
     }
     & .bot-panel > .row > .row > button {
       flex: 1 1 140px;
+    }
+  }
+
+  @media (max-width: 700px) {
+    & #werewolves-rules-slot {
+      margin-left: auto;
+    }
+    & .topbar button.burger {
+      margin-left: 6px;
+    }
+    & button.werewolves-rules-mobile {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 4px;
+      font-size: 24px;
+      line-height: 1;
+    }
+    & .werewolves-rules-desktop {
+      display: none;
     }
   }
 
