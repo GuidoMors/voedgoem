@@ -1,5 +1,12 @@
 # Repository Handoff
 
+## Branch integration: Droewgoem and mobile menu
+
+- Integrated Droewgoem, its drawing interface and game assets, and updated
+  mobile game navigation and shared Favored Question interactions.
+- No new validation, deployment or remote migration was performed during
+  this branch integration.
+
 ## Session close: Werewolves and Cookaloor
 
 - Updated the Werewolves mobile layout and mayor nomination defaults.

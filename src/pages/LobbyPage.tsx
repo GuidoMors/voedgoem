@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { AvatarsContext, Person } from "../avatar/Avatar";
 import { ChatPanel } from "../components/ChatPanel";
 import { GameLobby } from "../games/registry";
+import { DroewKickMenu } from "../games/droewgoem/Lobby";
 import type { Send } from "../games/types";
 import { useLobbyConnection } from "../useLobbyConnection";
 import { Modal } from "../components/Modal";
 import type { LobbySnapshot, User } from "../types";
-
-const noop = () => undefined;
 
 function getTurnBotId(snapshot: LobbySnapshot): string | null {
   const botIds = new Set(snapshot.bots.map(bot => bot.id));
@@ -31,6 +31,22 @@ function getTurnBotId(snapshot: LobbySnapshot): string | null {
     }
     case "cookaloor":
       return null;
+    case "droewgoem": {
+      if (snapshot.mode === "rounds") return snapshot.drawerId && botIds.has(snapshot.drawerId) ? snapshot.drawerId : null;
+      if (snapshot.phase !== "playing") return null;
+      return snapshot.bots.find(bot => {
+        const view = snapshot.botViews?.[bot.id];
+        if (snapshot.step === "select") {
+          const selection = view?.selection;
+          return !!selection && typeof selection === "object" && "choices" in selection &&
+            Array.isArray(selection.choices) && selection.choices.length > 0;
+        }
+        const telephone = view?.telephone;
+        if (!telephone || typeof telephone !== "object" || !("draft" in telephone)) return false;
+        const draft = telephone.draft;
+        return !!draft && typeof draft === "object" && "done" in draft && draft.done === false;
+      })?.id ?? null;
+    }
     case "tetris":
       return null;
     case "werewolves":
@@ -56,14 +72,14 @@ function getTurnBotId(snapshot: LobbySnapshot): string | null {
 export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, controlledBotId, onControlledBotChange, onBotControlOptionsChange }: {
   lobbyId: string;
   user: User;
-  onGameChange: (game: string | null, started?: boolean, endGame?: (() => void) | null) => void;
+  onGameChange: (game: string | null, started?: boolean, endGame?: (() => void) | null, returnToLobby?: (() => void) | null) => void;
   chatOpen: boolean;
   onChatClose: () => void;
   controlledBotId: string | null;
   onControlledBotChange: (botId: string | null) => void;
   onBotControlOptionsChange: (bots: { id: string; username: string }[]) => void;
 }) {
-  const { snapshot, status, send, notice, avatars, chatMessages, passwordRequired, submitPassword } = useLobbyConnection(lobbyId);
+  const { snapshot, status, send, notice, drawingError, avatars, chatMessages, passwordRequired, submitPassword } = useLobbyConnection(lobbyId);
   const [password, setPassword] = useState("");
   const [botPanelOpen, setBotPanelOpen] = useState(false);
 
@@ -83,17 +99,42 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
     onBotControlOptionsChange(bots.map(({ id, username }) => ({ id, username })));
   }, [snapshot, user.isAdmin, onBotControlOptionsChange]);
   const endGame = useCallback(() => {
-    if (snapshot?.game === "cookaloor" && snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin)) {
+    if ((snapshot?.game === "cookaloor" || (snapshot?.game === "droewgoem" && !user.isDisplay)) &&
+        snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin)) {
       send({ type: "abort" });
     }
-  }, [snapshot?.game, snapshot?.phase, snapshot?.host.id, user.id, user.isAdmin, send]);
-  const hasEndGame = snapshot?.game === "cookaloor" && snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin);
+  }, [snapshot?.game, snapshot?.phase, snapshot?.host.id, user.id, user.isAdmin, user.isDisplay, send]);
+  const hasEndGame = (snapshot?.game === "cookaloor" || (snapshot?.game === "droewgoem" && (snapshot.step !== "error" || user.isAdmin) && !user.isDisplay)) &&
+    snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin);
+  const canReturnToLobby = snapshot?.game === "droewgoem" && snapshot.phase === "results" && snapshot.mode === "rounds" &&
+    (snapshot.host.id === user.id || user.isAdmin) && !user.isDisplay;
+  const returnToLobby = useCallback(() => {
+    if (canReturnToLobby) send({ type: "exit" });
+  }, [canReturnToLobby, send]);
   useEffect(() => {
-    onGameChange(gameId ?? null, playing, hasEndGame ? endGame : null);
+    onGameChange(gameId ?? null, playing, hasEndGame ? endGame : null, canReturnToLobby ? returnToLobby : null);
     if (!gameId) return;
     document.body.dataset.game = gameId;
     return () => { delete document.body.dataset.game; onGameChange(null, false, null); };
-  }, [gameId, playing, hasEndGame, endGame, onGameChange]);
+  }, [gameId, playing, hasEndGame, endGame, canReturnToLobby, returnToLobby, onGameChange]);
+  const droewPlaying = snapshot?.game === "droewgoem" && snapshot.phase === "playing" && snapshot.step !== "error";
+  const droewRoundsResults = snapshot?.game === "droewgoem" && snapshot.phase === "results" && snapshot.mode === "rounds";
+  useEffect(() => {
+    if (!droewPlaying) return;
+    document.body.dataset.droewPlaying = "true";
+    const header = document.getElementById("site-topbar");
+    const update = () => document.body.style.setProperty("--droew-top", `${header?.getBoundingClientRect().bottom ?? 0}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    if (header) observer.observe(header);
+    window.addEventListener("resize", update);
+    return () => {
+      delete document.body.dataset.droewPlaying;
+      document.body.style.removeProperty("--droew-top");
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [droewPlaying]);
 
   const sendAsBot = useCallback<Send>(message => {
     if (controlledBotId && !user.isDisplay) {
@@ -101,6 +142,9 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
       else send({ type: "bot:act", botId: controlledBotId, message });
     }
   }, [controlledBotId, send, user.isDisplay]);
+  const sendReadOnly = useCallback<Send>(message => {
+    if (message.type === "drawing:load" || message.type === "drawing:chunk" || message.type === "drawing:cancel") send(message);
+  }, [send]);
 
   if (status === "closed") {
     return <div className="page"><p className="error">{notice ?? "This lobby no longer exists or could not be joined."}</p><a className="button" href="#/">Back to hub</a></div>;
@@ -130,9 +174,12 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   const acting = !!bot && !!botView;
   const view = acting ? ({ ...snapshot, ...botView } as LobbySnapshot) : snapshot;
   const turnBotId = getTurnBotId(snapshot);
-  const supportsAutopilot = snapshot.game !== "waar-ligt-dat-land";
+  const supportsAutopilot = snapshot.game !== "waar-ligt-dat-land" && snapshot.game !== "droewgoem";
+  const botSlot = droewPlaying || droewRoundsResults ? document.getElementById("droewgoem-bot-slot") : null;
+  const kickSlot = snapshot.game === "droewgoem" && snapshot.phase === "playing"
+    ? document.getElementById("droewgoem-bot-slot") : null;
 
-  const botControls = user.isAdmin && (snapshot.phase === "lobby" || snapshot.bots.length > 0) && (
+  const botControls = user.isAdmin && (snapshot.phase === "lobby" || droewPlaying || snapshot.bots.length > 0) && (
         <section className="card bot-panel">
           <div className="row between bot-panel-header">
             <button type="button" className="bot-panel-toggle" aria-expanded={botPanelOpen} aria-controls="test-bots-content" onClick={() => setBotPanelOpen(open => !open)}>
@@ -168,7 +215,7 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
                 ))}
               </ul>
             )}
-            {!supportsAutopilot && snapshot.bots.length > 0 && <p className="muted small">Autopilot is unavailable because trivia answers require a player to judge them.</p>}
+            {!supportsAutopilot && snapshot.bots.length > 0 && <p className="muted small">{snapshot.game === "droewgoem" ? "Autopilot drawing and guessing are unavailable; control bots manually." : "Autopilot is unavailable because trivia answers require a player to judge them."}</p>}
           </div>}
         </section>
       );
@@ -176,14 +223,15 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   return (
     <AvatarsContext.Provider value={avatars}>
     <div className="page">
-          {!(snapshot.game === "werewolves" && snapshot.phase === "playing") && <div className="row between">
+          {!droewRoundsResults && !(snapshot.game === "werewolves" && snapshot.phase === "playing") && <div className="row between">
             <h1>{snapshot.name}</h1>
             <div className="row lobby-head-right">
               <span className="host-tag">Hosted by {snapshot.host.name}{status === "reconnecting" && " · reconnecting…"}</span>
             </div>
           </div>}
+          {(droewPlaying || droewRoundsResults) && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}
           {notice && <p className="error lobby-notice" role="alert">{notice}</p>}
-          {acting && <p className="cn-status">Controlling <strong>{bot.username}</strong>. Everything you do is done as this bot.</p>}
+          {acting && !droewRoundsResults && <p className="cn-status">Controlling <strong>{bot.username}</strong>. Everything you do is done as this bot.</p>}
           <GameLobby
             key={acting ? bot.id : "me"}
             snapshot={view}
@@ -192,7 +240,8 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
             isAdmin={!acting && user.isAdmin}
             isDisplay={user.isDisplay}
             connected={status === "open"}
-            send={user.isDisplay ? noop : acting ? sendAsBot : send}
+            drawingError={drawingError}
+            send={user.isDisplay ? sendReadOnly : acting ? sendAsBot : send}
             hostControls={snapshot.game === "kin" && !user.isDisplay && (snapshot.host.id === user.id || user.isAdmin) ? <>
               <section className="card host-controls-panel">
                 <h2>Host controls &amp; rules</h2>
@@ -203,7 +252,11 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
             </> : undefined}
           />
           {chatOpen && !user.isDisplay && <Modal title="Chat" onClose={onChatClose} wide themeGame={gameId} className="chat-modal"><ChatPanel messages={chatMessages} status={status === "open" ? undefined : status === "connecting" ? "Connecting…" : "Reconnecting…"} error={notice} onSend={text => send({ type: "chat:send", text })} /></Modal>}
-          {!(snapshot.game === "kin" && snapshot.world?.step === "done") && botControls}
+          {(droewPlaying || droewRoundsResults) && botSlot
+            ? createPortal(botControls, botSlot)
+            : !(snapshot.game === "kin" && snapshot.world?.step === "done") && botControls}
+          {kickSlot && snapshot.game === "droewgoem" && createPortal(<DroewKickMenu players={snapshot.players}
+            userId={user.id} isHost={snapshot.host.id === user.id} isAdmin={user.isAdmin} isDisplay={user.isDisplay} send={send} />, kickSlot)}
     </div>
     </AvatarsContext.Provider>
   );

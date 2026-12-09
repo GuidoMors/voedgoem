@@ -13,5 +13,6 @@ import "./games/werewolves/styles.css";
 import "./games/wordle-pvp/styles.css";
 import "./games/waar-ligt-dat-land/styles.css";
 import "./games/cookaloor/styles.css";
+import "./games/droewgoem/styles.css";
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

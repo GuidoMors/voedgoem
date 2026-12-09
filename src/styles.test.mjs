@@ -2,6 +2,22 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
+test("fullscreen mobile games retain direct site navigation", async () => {
+  const [app, tetris, kin, cookaloor] = await Promise.all([
+    readFile(new URL("./App.tsx", import.meta.url), "utf8"),
+    readFile(new URL("./games/tetris/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("./games/kin/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("./games/cookaloor/styles.css", import.meta.url), "utf8")
+  ]);
+  assert.match(app, /aria-controls="site-menu"/);
+  assert.doesNotMatch(tetris, /&\s+\.topbar\s*,\s*&\s+\.page:has\(\.tetris-player\)\s*>\s*\.row\.between\s*\{\s*display:\s*none/);
+  assert.match(tetris, /:has\(\.tetris-player, \.team-card\) \.topbar button\.burger\s*\{\s*display:\s*inline-block/);
+  for (const [css, game] of [[kin, "kin"], [cookaloor, "cookaloor"]]) {
+    assert.match(css, new RegExp(`\\.topbar\\.${game}-topbar \\.menu \\{ display: flex; \\}`));
+    assert.match(css, new RegExp(`\\.${game}-topbar-toggle \\.topbar-toggle-burger \\{ display: inline; \\}`));
+  }
+});
+
 test("the Impasta countdown role banner is not hidden on desktop", async () => {
   const css = await readFile(new URL("./games/cookaloor/styles.css", import.meta.url), "utf8");
   assert.doesNotMatch(css, /\.cookaloor-start-role\s*\{[^}]*display\s*:\s*none/);

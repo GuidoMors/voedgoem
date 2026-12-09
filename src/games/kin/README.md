@@ -16,7 +16,7 @@ Claim a draftable character by clicking its card or pressing Enter/Space while f
 
 Pick an available Kin by clicking its card or pressing Enter/Space while focused; there is no separate Pick button. Eligible cards enlarge and glow on hover/focus. Each card's top-right information button opens that Kin's rulebook page without picking the Kin.
 Kin selection cards show the Gameplay description from their Kin document, followed by the core faction effect rendered with the shared card template in a compact, width-fitting layout.
-After a Kin game starts, the site navigation defaults to collapsed. Its fixed top-right arrow reveals the menu over the game header with a fast slide animation, without shifting the board; waiting lobbies and other games retain normal navigation.
+After a Kin game starts, the site navigation defaults to collapsed. Its fixed arrow reveals the menu over the game header with a fast slide animation, without shifting the board. On mobile this control is a hamburger that opens the navigation directly; waiting lobbies retain normal navigation.
 Buildings on the world and Ark boards open their blueprint card when clicked or activated with Enter/Space. Inspection is disabled during active board selection so building placement, movement, and other targeting keep priority.
 
 After changing Kin card rules, run `node scripts/gen-cards.mjs` in `voedgoem-server` to regenerate the shared card data. Resource links in blueprint costs must be retained for resource icons; the server parses those links when calculating payments.

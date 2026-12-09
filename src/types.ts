@@ -10,6 +10,7 @@ import type { PassTimeSnapshot } from "./games/pass-time/types";
 import type { WordlePvpSnapshot } from "./games/wordle-pvp/types";
 import type { WaarLandSnapshot } from "./games/waar-ligt-dat-land/types";
 import type { CookaloorSnapshot } from "./games/cookaloor/types";
+import type { DroewgoemSnapshot } from "./games/droewgoem/types";
 
 export interface User {
   id: string;
@@ -55,6 +56,7 @@ export type LobbySnapshot =
   | BlokusSnapshot
   | CodenamesSnapshot
   | CookaloorSnapshot
+  | DroewgoemSnapshot
   | DworfSnapshot
   | KinSnapshot
   | PassTimeSnapshot

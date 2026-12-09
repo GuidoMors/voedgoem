@@ -4,10 +4,11 @@ The frontend lobby has lobby, draft and playing/results views in
 `Lobby.tsx`. Keep team and role seating in the lobby, drafting in the draft
 panel and host game actions in `HostControlsTab`.
 
-Each seated player receives one private Favored Question while the lobby or
-draft is open. The answer input's placeholder shows the word category. Their
+Each player or spectator receives one private Favored Question for the lifetime
+of the lobby, visible while the lobby or draft is open. The answer input's
+placeholder shows the word category. Their
 answer is optional and editable until the game starts;
-skipping or leaving it unanswered does not block the host. Answers are added
+leaving it unanswered does not block the host. Answers are added
 to the board without their authors' names. On the results screen, show each
 recommender's avatar on the left border of the matching card and a thumbs-up
 button on its right border, without changing the word's font size. The avatar

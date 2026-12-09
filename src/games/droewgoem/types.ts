@@ -1,0 +1,49 @@
+import type { BaseSnapshot, FavoredQuestion } from "../types";
+
+export type DrawingPoint = [number, number];
+export interface DrawingStroke { id: string; color: string; width: number; points: DrawingPoint[]; tool?: "fill" }
+export interface DrawingMeta { id: string; revision: number; undoCount: number; hasDrawing: boolean }
+export interface TelephoneEntry { playerId: string; kind: "draw" | "guess"; strokes: DrawingStroke[]; text: string; drawing?: DrawingMeta }
+export interface DroewgoemPlayer {
+  id: string; username: string; active: boolean; connected: boolean; score: number; correct: number;
+}
+export interface DroewgoemSnapshot extends BaseSnapshot {
+  game: "droewgoem";
+  mode: "rounds" | "telephone";
+  blindMode: boolean;
+  step: "select" | "draw" | "guess" | "reveal" | "error";
+  rounds: number;
+  drawSeconds: number;
+  telephoneDrawSeconds: number;
+  telephoneGuessSeconds: number;
+  round: number;
+  stage: number;
+  deadline: number;
+  now: number;
+  error: string | null;
+  players: DroewgoemPlayer[];
+  drawerId: string | null;
+  myQuestion: FavoredQuestion | null;
+  selectingPlayerIds: string[];
+  selection: { choices: string[]; selected: string[]; total: number } | null;
+  prompt: string | null;
+  hints: { prefix: string; text: string }[];
+  strokes: DrawingStroke[];
+  drawing?: DrawingMeta;
+  victoryChat: boolean;
+  messages: { id: number; username: string; text: string; channel?: "victory" }[];
+  reactions: { id: number; userId?: string; username: string; emoji: string }[];
+  reactionOptions: string[];
+  telephone: {
+    source: TelephoneEntry | null;
+    draft: { strokes: DrawingStroke[]; text: string; done: boolean; drawing?: DrawingMeta };
+    stage: number;
+    total: number;
+  } | null;
+  reveal: { chain: number; total: number; prompt: string; entries: TelephoneEntry[] } | null;
+  revealDone: boolean;
+  recommendations: {
+    id: string; username: string; category: string; question: string; word: string;
+    voteCount: number; approved: boolean; hasVoted: boolean;
+  }[];
+}

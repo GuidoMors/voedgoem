@@ -12,6 +12,7 @@ export function useLobbyConnection(lobbyId: string) {
   const [avatars, setAvatars] = useState<Record<string, Avatar>>({});
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [drawingError, setDrawingError] = useState<{ userId: string } | null>(null);
   const [passwordRequired, setPasswordRequired] = useState(false);
   const noticeTimer = useRef<number | undefined>(undefined);
   const socket = useRef<WebSocket | null>(null);
@@ -43,6 +44,7 @@ export function useLobbyConnection(lobbyId: string) {
     setSnapshot(null);
     setStatus("connecting");
     setNotice(null);
+    setDrawingError(null);
     setPasswordRequired(false);
     setAvatars({});
     setChatMessages([]);
@@ -77,8 +79,12 @@ export function useLobbyConnection(lobbyId: string) {
           else if (data.type === "avatars" && data.avatars) setAvatars(data.avatars as Record<string, Avatar>);
           else if (data.type === "chat:history" && Array.isArray(data.messages)) setChatMessages(data.messages as ChatMessage[]);
           else if (data.type === "chat:message" && data.message) setChatMessages(current => [...current, data.message as ChatMessage].slice(-100));
+          else if (typeof data.type === "string" && data.type.startsWith("drawing:")) {
+            window.dispatchEvent(new CustomEvent("droewgoem-drawing", { detail: data }));
+          }
           else if (data.type === "error" && typeof data.message === "string") {
             setNotice(data.message);
+            if (data.action === "stroke" && typeof data.actorId === "string") setDrawingError({ userId: data.actorId });
             window.clearTimeout(noticeTimer.current);
             noticeTimer.current = window.setTimeout(() => {
               noticeTimer.current = undefined;
@@ -117,5 +123,5 @@ export function useLobbyConnection(lobbyId: string) {
     send({ type: "lobby:password", password });
   }, [send]);
 
-  return { snapshot, status, send, notice, avatars, chatMessages, passwordRequired, submitPassword };
+  return { snapshot, status, send, notice, drawingError, avatars, chatMessages, passwordRequired, submitPassword };
 }

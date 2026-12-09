@@ -23,6 +23,8 @@ frontend is deployed as a Cloudflare Workers static-assets Worker.
   editor in modals without navigating away from a game. Available controls
   depend on the account and game. The Admin modal follows the current game's
   theme, or the hub theme outside a lobby. Leave lobby returns to the hub.
+  On mobile, the hamburger opens this navigation in every game, including
+  fullscreen gameplay.
 - The Statistics modal has a tab per game, personal results and a searchable,
   paginated player table. Game-specific aggregates are defined by the server;
   games without recorded results have an empty state.
@@ -106,6 +108,11 @@ Admins can also edit Plenet questions and explanations in Dutch or English.
 Plenet edits are applied to games started
 after they are saved. A new recovery key invalidates the previous one; copy it
 to the player securely.
+
+In Woerdgoem, 31 Seconds and Droewgoem, players and spectators may answer
+their private Favored Question before the game starts, or leave it unanswered.
+Each account keeps the same question for the lifetime of the lobby; answers
+are cleared when a match returns to the lobby.
 
 Admins are granted or revoked through the server project:
 

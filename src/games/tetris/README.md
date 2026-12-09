@@ -16,8 +16,9 @@ and `BoardView.tsx` render solo play, while `TeamPlayer.tsx` and
 the sibling server's Tetris implementation and preserve spectator views.
 
 On narrow screens Tetris uses an edge-to-edge fullscreen playing layout. The
-top bar and Tetris page heading are hidden during play, and score, level and
-next-piece are shown as small adjacent blocks. Lines are not shown while a
+page heading is hidden during play; a floating hamburger keeps site navigation
+accessible without resizing the board. Score, level and next-piece are shown as
+small adjacent blocks. Lines are not shown while a
 match is running on desktop or mobile; they remain in the results table.
 
 Mobile controls are below the board in a 3-column, 2-row grid:

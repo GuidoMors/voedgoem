@@ -35,6 +35,7 @@ export default function App() {
   const [botControlOptions, setBotControlOptions] = useState<BotControlOption[]>([]);
   const [controlledBotId, setControlledBotId] = useState<string | null>(null);
   const [endGameAction, setEndGameAction] = useState<(() => void) | null>(null);
+  const [returnToLobbyAction, setReturnToLobbyAction] = useState<(() => void) | null>(null);
   const [topbarCollapsed, setTopbarCollapsed] = useState(true);
   const [statsGame, setStatsGame] = useState<string | null>(null);
   const closeModal = useCallback(() => setModal(null), []);
@@ -58,11 +59,12 @@ export default function App() {
     window.addEventListener(RULEBOOK_EVENT, onJump);
     return () => window.removeEventListener(RULEBOOK_EVENT, onJump);
   }, []);
-  const updateLobbyGame = useCallback((game: string | null, playing = false, endGame: (() => void) | null = null) => {
+  const updateLobbyGame = useCallback((game: string | null, playing = false, endGame: (() => void) | null = null, returnToLobby: (() => void) | null = null) => {
     setLobbyGame(game);
     setKinStarted(game === "kin" && playing);
     setCookaloorPlaying(game === "cookaloor" && playing);
     setEndGameAction(() => endGame);
+    setReturnToLobbyAction(() => returnToLobby);
     if (game !== "cookaloor" || !playing) {
       setBotControlOptions([]);
       if (game === null || game === "cookaloor") setControlledBotId(null);
@@ -111,19 +113,21 @@ export default function App() {
     if (name === "stats") setStatsGame(inGame ? lobbyGame : null);
     setModal(name);
     setMenuOpen(false);
+    if ((kinStarted || cookaloorPlaying) && window.matchMedia("(max-width: 700px), (pointer: coarse) and (hover: none)").matches) setTopbarCollapsed(true);
   };
 
-  const endGameButton = endGameAction && <button type="button" className="cookaloor-end-game" onClick={() => { if (window.confirm("End this game early?")) endGameAction(); }}>End game</button>;
-  const replaceLeaveGame = inGame && cookaloorPlaying && user.isAdmin && endGameAction !== null;
+  const endGameButton = endGameAction && <button type="button" className={lobbyGame === "cookaloor" ? "cookaloor-end-game" : "droew-end-game"} onClick={() => { if (window.confirm("End this game early?")) endGameAction(); }}>End game</button>;
+  const replaceLeaveGame = inGame && user.isAdmin && endGameAction !== null &&
+    (cookaloorPlaying || lobbyGame === "droewgoem");
   const showBotControl = inGame && lobbyGame === "cookaloor" && cookaloorPlaying && user.isAdmin && botControlOptions.length > 0;
-  const topbarToggle = (kinStarted || cookaloorPlaying) && <button type="button" className={kinStarted ? "kin-topbar-toggle" : "cookaloor-topbar-toggle"} aria-label={`${topbarCollapsed ? "Show" : "Hide"} site menu`} aria-expanded={!topbarCollapsed} aria-controls="site-topbar" onClick={() => setTopbarCollapsed(value => !value)}>{topbarCollapsed ? "▼" : "▲"}</button>;
+  const topbarToggle = (kinStarted || cookaloorPlaying) && <button type="button" className={kinStarted ? "kin-topbar-toggle" : "cookaloor-topbar-toggle"} aria-label={`${topbarCollapsed ? "Show" : "Hide"} site menu`} aria-expanded={!topbarCollapsed} aria-controls="site-topbar" onClick={() => setTopbarCollapsed(value => !value)}><span className="topbar-toggle-arrow" aria-hidden="true">{topbarCollapsed ? "▼" : "▲"}</span><span className="topbar-toggle-burger" aria-hidden="true">{topbarCollapsed ? "☰" : "✕"}</span></button>;
   const topbar = (
     <header id="site-topbar" className={`topbar${kinStarted ? ` kin-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}${cookaloorPlaying ? ` cookaloor-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}`} inert={(kinStarted || cookaloorPlaying) && topbarCollapsed}>
       <a className="brand" href="#/" onClick={event => inGame && event.preventDefault()}>voedgoem</a>
       <div id="wordle-theme-slot" />
       <div id="werewolves-rules-slot" />
-      <button className="burger" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "✕" : "☰"}</button>
-      <div className={`menu ${menuOpen ? "open" : ""}`}>
+      <button type="button" className="burger" aria-label="Menu" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "✕" : "☰"}</button>
+      <div id="site-menu" className={`menu ${menuOpen ? "open" : ""}`}>
       <nav>
         {!user.isDisplay && <a href="#/stats" onClick={event => openModal(event, "stats")}>Statistics</a>}
         {hasHistory && <a href="#/history" onClick={event => openModal(event, "history")}>History</a>}
@@ -138,13 +142,15 @@ export default function App() {
             {botControlOptions.map(bot => <option key={bot.id} value={bot.id}>{bot.username}</option>)}
           </select>
         </label>}
+        <div id="droewgoem-bot-slot" />
         <div id="plenet-language-slot" />
       </nav>
       <div className="who">
         {user.isDisplay
           ? <span className="pill">display</span>
           : <a className={`profile-link ${onProfile ? "active" : ""}`} href="#/profile" title="Edit profile" onClick={event => openModal(event, "profile")}><Avatar avatar={user.avatar ?? defaultAvatar(user.id)} size={34} />{user.username}</a>}
-        {replaceLeaveGame ? endGameButton : inGame ? <a className="button" href="#/">Leave game</a> : <button onClick={() => void logout()}>Sign out</button>}
+        {returnToLobbyAction ? <button type="button" onClick={returnToLobbyAction}>Return to lobby</button>
+          : replaceLeaveGame ? endGameButton : inGame ? <a className="button" href="#/">Leave game</a> : <button onClick={() => void logout()}>Sign out</button>}
       </div>
       </div>
     </header>

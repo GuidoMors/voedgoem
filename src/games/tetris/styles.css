@@ -233,10 +233,48 @@ body[data-game="tetris"] {
       overflow: hidden;
     }
 
-    & .topbar,
     & .page:has(.tetris-player) > .row.between {
       display: none;
     }
+
+    &:has(.tetris-player, .team-card) .topbar {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      max-height: calc(100dvh - 16px);
+      padding: 4px;
+      overflow-y: auto;
+    }
+
+    &:has(.tetris-player, .team-card) .topbar:has(.menu.open) {
+      width: min(420px, calc(100vw - 16px));
+    }
+
+    &:has(.tetris-player, .team-card) .topbar .brand {
+      display: none;
+    }
+
+    &:has(.tetris-player, .team-card) .topbar button.burger {
+      display: inline-block;
+    }
+
+    &:has(.tetris-player, .team-card) .topbar .menu {
+      display: none;
+      flex-basis: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      padding-top: 12px;
+    }
+
+    &:has(.tetris-player, .team-card) .topbar .menu.open { display: flex; }
+    &:has(.tetris-player, .team-card) .topbar .menu nav { flex-direction: column; flex: none; }
+    &:has(.tetris-player, .team-card) .topbar .menu nav a { padding: 12px; font-size: 18px; }
+    &:has(.tetris-player, .team-card) .topbar .menu .who { justify-content: space-between; flex-wrap: wrap; }
 
     & .page:has(.tetris-player) {
       max-width: none;

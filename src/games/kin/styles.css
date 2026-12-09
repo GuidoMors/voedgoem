@@ -1317,6 +1317,15 @@ body[data-game="kin"] {
 
   & .kin-topbar-toggle { position: fixed !important; top: 16px; left: -2px; z-index: 41; width: 28px; height: 28px; padding: 0 !important; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: .8rem; line-height: 1; }
 
+  @media (max-width: 700px), (pointer: coarse) and (hover: none) {
+    & .topbar.kin-topbar { max-height: 100dvh; overflow-y: auto; }
+    & .topbar.kin-topbar button.burger { display: none; }
+    & .topbar.kin-topbar .menu { display: flex; }
+    & .kin-topbar-toggle { left: 4px; width: 40px; height: 40px; font-size: 20px; }
+    & .kin-topbar-toggle .topbar-toggle-arrow { display: none; }
+    & .kin-topbar-toggle .topbar-toggle-burger { display: inline; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     & .topbar.kin-topbar { transition: none; }
   }

@@ -15,14 +15,9 @@ export function FavoredQuestionPrompt({ question, send, className, description }
     event.preventDefault();
     send({ type: "question_answer", word: answer });
   };
-  const skip = () => {
-    setAnswer("");
-    send({ type: "question_answer", word: null });
-  };
-
   return (
     <section className={`card ${className}`}>
-      <h2>Your word question</h2>
+      <h2>Do you want to add a word to a category?</h2>
       <p>{question.question}</p>
       <form onSubmit={submit}>
         <label>
@@ -31,12 +26,11 @@ export function FavoredQuestionPrompt({ question, send, className, description }
         </label>
         <div className="row">
           <button className="primary" type="submit" disabled={!answer.trim() || (question.answered && answer.trim() === question.answer)}>Submit answer</button>
-          <button type="button" onClick={skip} disabled={question.answered && !question.answer}>Skip question</button>
         </div>
       </form>
       <p className="muted small">
-        {question.answered
-          ? question.answer ? "Your answer is saved and can be changed before the game starts." : "You skipped this question. You can still answer before the game starts."
+        {question.answered && question.answer
+          ? "Your answer is saved and can be changed before the game starts."
           : description}
       </p>
     </section>

@@ -19,7 +19,8 @@
 - The site-menu and mobile recipe-drawer toggles are round beige buttons.
   The site-menu toggle travels with the menu's bottom edge as it expands or
   collapses, including changes to the mobile navigation height. It remains
-  accessible while the collapsed menu itself is inert.
+  accessible while the collapsed menu itself is inert, and directly opens the
+  navigation as a hamburger on mobile.
   There are no bottom-left movement/interaction buttons. Arrow keys/WASD,
   Space/Enter, and direct board mouse/touch controls remain available. Board
   controls support all eight movement and interaction directions.

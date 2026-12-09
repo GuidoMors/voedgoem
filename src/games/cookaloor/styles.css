@@ -612,6 +612,13 @@ body.cookaloor-playing .cookaloor-topbar-toggle {
   font-size: .8rem;
   line-height: 1;
 }
+@media (max-width: 700px), (pointer: coarse) and (hover: none) {
+  body.cookaloor-playing .topbar.cookaloor-topbar button.burger { display: none; }
+  body.cookaloor-playing .topbar.cookaloor-topbar .menu { display: flex; }
+  body.cookaloor-playing .cookaloor-topbar-toggle { font-size: 20px; }
+  body.cookaloor-playing .cookaloor-topbar-toggle .topbar-toggle-arrow { display: none; }
+  body.cookaloor-playing .cookaloor-topbar-toggle .topbar-toggle-burger { display: inline; }
+}
 @media (prefers-reduced-motion: reduce) {
   body.cookaloor-playing .cookaloor-topbar-panel,
   body.cookaloor-playing .topbar.cookaloor-topbar { transition: none; }

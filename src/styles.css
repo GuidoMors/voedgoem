@@ -1042,7 +1042,7 @@ li:has(.lobby-person-disconnected),
   font-weight: 800;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), (pointer: coarse) and (hover: none) {
   .modal.admin-modal .plenet-question-selectors,
   .modal.admin-modal .plenet-question-list {
     grid-template-columns: 1fr;
@@ -1530,6 +1530,9 @@ button.primary:not([class*="cn-"]) {
   font-size: 22px;
   line-height: 1.2;
 }
+.topbar-toggle-burger {
+  display: none;
+}
 @media (max-width: 700px) {
   .topbar {
     flex-wrap: wrap;
@@ -1572,6 +1575,8 @@ button.primary:not([class*="cn-"]) {
     justify-content: space-between;
     flex-wrap: wrap;
   }
+}
+@media (max-width: 700px) {
   .lobby-list {
     width: 100%;
     gap: 16px;

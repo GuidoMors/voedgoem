@@ -120,7 +120,6 @@ function Waiting({ snapshot, seat, userId, isHost, isAdmin, send }: { snapshot: 
       <section className="card specatorcard">
         <h2>Spectators <span className="pill">{snapshot.spectators.length}</span></h2>
         {snapshot.spectators.length === 0 ? <p className="muted">No spectators.</p> : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>}
-        {!seat && <p className="muted small">Join a team to receive your private word question.</p>}
         {!isHost && <p className="muted small">Waiting for {snapshot.host.name} to start the draft.</p>}
       </section>
     </div>
