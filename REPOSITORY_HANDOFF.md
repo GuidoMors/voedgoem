@@ -1,5 +1,12 @@
 # Repository Handoff
 
+## Session close: Droewgoem and shared lobby updates
+
+- Merged frontend `91d579b` and server `7188178` to `main`.
+- Focused Droewgoem frontend and server tests, favored-word voting tests,
+  frontend build, server typecheck and Worker dry-run passed during development.
+- No deployment or remote migration was performed.
+
 ## Branch integration: Droewgoem and mobile menu
 
 - Integrated Droewgoem, its drawing interface and game assets, and updated
