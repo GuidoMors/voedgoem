@@ -150,7 +150,7 @@ export default function App() {
           ? <span className="pill">display</span>
           : <a className={`profile-link ${onProfile ? "active" : ""}`} href="#/profile" title="Edit profile" onClick={event => openModal(event, "profile")}><Avatar avatar={user.avatar ?? defaultAvatar(user.id)} size={34} />{user.username}</a>}
         {returnToLobbyAction ? <button type="button" onClick={returnToLobbyAction}>Return to lobby</button>
-          : replaceLeaveGame ? endGameButton : inGame ? <a className="button" href="#/">Leave game</a> : <button onClick={() => void logout()}>Sign out</button>}
+          : replaceLeaveGame ? endGameButton : inGame ? <a className="button" href="#/">Leave</a> : <button onClick={() => void logout()}>Sign out</button>}
       </div>
       </div>
     </header>

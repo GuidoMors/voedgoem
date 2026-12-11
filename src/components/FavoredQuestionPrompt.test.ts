@@ -20,7 +20,7 @@ test("The optional word question has a submit button but no skip button", () => 
   const html = render(question);
   assert.match(html, /Do you want to add a word to a category\?/);
   assert.match(html, /Name a famous building/);
-  assert.match(html, /Submit answer/);
+  assert.match(html, />Submit<\/button>/);
   assert.match(html, /Answering is optional/);
   assert.doesNotMatch(html, /Skip question|Your word question/);
 });

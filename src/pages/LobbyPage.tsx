@@ -92,6 +92,9 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   const gameId = snapshot?.game;
   const playing = !!snapshot && snapshot.phase === "playing";
   useEffect(() => {
+    if (gameId === "droewgoem" && playing) setBotPanelOpen(false);
+  }, [gameId, playing]);
+  useEffect(() => {
     if (!snapshot) return;
     const bots = user.isAdmin && snapshot.game === "cookaloor" && snapshot.phase === "playing"
       ? snapshot.bots.filter(bot => snapshot.players.some(player => player.id === bot.id))

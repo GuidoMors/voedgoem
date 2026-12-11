@@ -85,9 +85,9 @@ dependencies before running it.
 
 ## Development rules
 
-- Start one matching `feature/<kebab-case-name>` branch in this frontend and
-  the server for cross-repository work.
-- Do not reuse or add work to the handoff branch for a later feature.
+- Use one `feature/<kebab-case-name>` branch for all implementation requests
+  in a session, with matching frontend and server branches for coordinated work.
+- Start a new session branch rather than adding work to an old handoff branch.
 - Read `AGENTS.md`, `README.md` and the affected game guide before editing.
 - Keep authoritative rules, permissions, snapshots and results on the server.
 - Use the shared lobby structure, spectator panel, host controls and test-bot

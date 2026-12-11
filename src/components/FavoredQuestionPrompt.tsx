@@ -25,7 +25,7 @@ export function FavoredQuestionPrompt({ question, send, className, description }
           <input placeholder={question.category.replace(/_/g, " ").replace(/\b[a-z]/g, letter => letter.toLocaleUpperCase())} value={answer} maxLength={60} onChange={event => setAnswer(event.target.value)} />
         </label>
         <div className="row">
-          <button className="primary" type="submit" disabled={!answer.trim() || (question.answered && answer.trim() === question.answer)}>Submit answer</button>
+          <button className="primary" type="submit" disabled={!answer.trim() || (question.answered && answer.trim() === question.answer)}>Submit</button>
         </div>
       </form>
       <p className="muted small">

@@ -17,6 +17,9 @@ category in its accessible label and tooltip.
 Multiple recommendations for the same word retain their own avatars and
 voting buttons. Only seated players can vote.
 
+Returning to the lobby after a completed or aborted game returns all players
+to spectators.
+
 ## Clue drafts
 
 Preserve a spymaster's clue text and number after a server rejection. Clear the

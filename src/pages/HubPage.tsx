@@ -77,12 +77,16 @@ export function HubPage({ user }: { user: User }) {
         <section className="card">
           <h2>create a lobby</h2>
           <form className="row create-lobby" onSubmit={create}>
-            <select value={gameId} onChange={e => setGameId(e.target.value)} required>
-              {games.map(game => <option key={game.id} value={game.id}>{game.name}</option>)}
-            </select>
-            <input value={name} onChange={e => setName(e.target.value)} placeholder="Lobby name" maxLength={40} required />
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Password (optional)" maxLength={128} autoComplete="new-password" />
-            <button className="primary" disabled={busy || !gameId}>Create lobby</button>
+            <div className="create-lobby-fields">
+              <select value={gameId} onChange={e => setGameId(e.target.value)} required>
+                {games.map(game => <option key={game.id} value={game.id}>{game.name}</option>)}
+              </select>
+              <input value={name} onChange={e => setName(e.target.value)} placeholder="Lobby name" maxLength={40} required />
+            </div>
+            <div className="create-lobby-fields">
+              <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Password (optional)" maxLength={128} autoComplete="new-password" />
+              <button className="primary" disabled={busy || !gameId}>Create lobby</button>
+            </div>
           </form>
           {selected && <p className="muted small">{selected.description}</p>}
         </section>

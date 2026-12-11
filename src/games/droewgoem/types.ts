@@ -25,14 +25,17 @@ export interface DroewgoemSnapshot extends BaseSnapshot {
   drawerId: string | null;
   myQuestion: FavoredQuestion | null;
   selectingPlayerIds: string[];
-  selection: { choices: string[]; selected: string[]; total: number } | null;
+  selection: {
+    choices: string[]; selected: string[]; total: number;
+    groups?: { prefix: string; selected: number | null; choices: { word: string; disabled: boolean }[] }[];
+  } | null;
   prompt: string | null;
   hints: { prefix: string; text: string }[];
   strokes: DrawingStroke[];
   drawing?: DrawingMeta;
   victoryChat: boolean;
-  messages: { id: number; username: string; text: string; channel?: "victory" }[];
-  reactions: { id: number; userId?: string; username: string; emoji: string }[];
+  messages: { id: number; username: string; text: string; channel?: "victory" | "hint" }[];
+  reactions: { id: number; userId?: string; username: string; emoji: string; at?: number }[];
   reactionOptions: string[];
   telephone: {
     source: TelephoneEntry | null;
@@ -40,7 +43,7 @@ export interface DroewgoemSnapshot extends BaseSnapshot {
     stage: number;
     total: number;
   } | null;
-  reveal: { chain: number; total: number; prompt: string; entries: TelephoneEntry[] } | null;
+  reveal: { chain: number; total: number; ownerId?: string; prompt: string; entries: TelephoneEntry[] } | null;
   revealDone: boolean;
   recommendations: {
     id: string; username: string; category: string; question: string; word: string;

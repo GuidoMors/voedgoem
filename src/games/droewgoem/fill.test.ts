@@ -3,7 +3,19 @@ import { test } from "node:test";
 import { floodFill } from "./fill";
 import { drawSolidStroke } from "./solid-stroke";
 import type { DrawingStroke } from "./types";
-import { DRAWING_HEIGHT, DRAWING_WIDTH, DrawingRaster, TILE_COLUMNS, TILE_SIZE } from "../../../../voedgoem-server/src/games/droewgoem/raster";
+import * as geometry from "./drawing-geometry";
+import { DRAWING_COORDINATE_MAX, DRAWING_HEIGHT, DRAWING_WIDTH, DrawingRaster, MAX_BRUSH_WIDTH, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from "../../../../voedgoem-server/src/games/droewgoem/raster";
+
+test("Client and server drawing geometry match and can address every pixel", () => {
+  assert.deepEqual(
+    [geometry.DRAWING_WIDTH, geometry.DRAWING_HEIGHT, geometry.DRAWING_COORDINATE_MAX, geometry.MAX_BRUSH_WIDTH, geometry.TILE_SIZE, geometry.TILE_COLUMNS, geometry.TILE_ROWS],
+    [DRAWING_WIDTH, DRAWING_HEIGHT, DRAWING_COORDINATE_MAX, MAX_BRUSH_WIDTH, TILE_SIZE, TILE_COLUMNS, TILE_ROWS]
+  );
+  for (const size of [DRAWING_WIDTH, DRAWING_HEIGHT]) {
+    const addressed = new Set(Array.from({ length: DRAWING_COORDINATE_MAX + 1 }, (_, coordinate) => geometry.drawingPixel(coordinate, size)));
+    assert.equal(addressed.size, size);
+  }
+});
 
 test("Fill changes only the connected region and respects drawing boundaries", () => {
   const pixels = new Uint8ClampedArray(5 * 3 * 4);
@@ -36,7 +48,7 @@ test("Solid strokes and connected fills never blend edge pixels", () => {
       }
     }
   };
-  drawSolidStroke(surface, { id: "line", color: "#ffffff", width: 3, points: [[0, 0], [1000, 1000]] }, width, height);
+  drawSolidStroke(surface, { id: "line", color: "#ffffff", width: 3, points: [[0, 0], [DRAWING_COORDINATE_MAX, DRAWING_COORDINATE_MAX]] }, width, height);
   floodFill(pixels, width, height, 0, height - 1, "#e53935");
   const colors = new Set<string>();
   for (let i = 0; i < pixels.length; i += 4) colors.add([...pixels.slice(i, i + 4)].join(","));
@@ -65,8 +77,8 @@ test("A one-pixel dot at the canvas edge stays inside the canvas", () => {
   drawSolidStroke({
     fillStyle: "",
     fillRect(x, y, width, height) { rectangles.push([x, y, width, height]); }
-  }, { id: "dot", color: "#ffffff", width: 1, points: [[1000, 1000]] }, 800, 500);
-  assert.deepEqual(rectangles, [[799, 499, 1, 1]]);
+  }, { id: "dot", color: "#ffffff", width: 1, points: [[DRAWING_COORDINATE_MAX, DRAWING_COORDINATE_MAX]] }, DRAWING_WIDTH, DRAWING_HEIGHT);
+  assert.deepEqual(rectangles, [[DRAWING_WIDTH - 1, DRAWING_HEIGHT - 1, 1, 1]]);
 });
 
 test("Server raster exactly matches browser stroke and fill replay", () => {
@@ -85,10 +97,10 @@ test("Server raster exactly matches browser stroke and fill replay", () => {
     }
   };
   const strokes = [
-    { id: "a", color: "#ffffff", width: 5, points: [[0, 0], [500, 300], [1000, 1000]] as [number, number][] },
-    { id: "b", color: "#e53935", width: 2, points: [[1000, 0], [100, 800]] as [number, number][] },
-    { id: "c", color: "#1e88e5", width: 40, points: [[400, 400]] as [number, number][] },
-    { id: "d", color: "#43a047", width: 5, points: [[0, 1000]] as [number, number][], tool: "fill" as const }
+    { id: "a", color: "#ffffff", width: 10, points: [[0, 0], [1000, 600], [2000, 2000]] as [number, number][] },
+    { id: "b", color: "#e53935", width: 2, points: [[2000, 0], [200, 1600]] as [number, number][] },
+    { id: "c", color: "#1e88e5", width: 80, points: [[800, 800]] as [number, number][] },
+    { id: "d", color: "#43a047", width: 10, points: [[0, 2000]] as [number, number][], tool: "fill" as const }
   ];
   for (const stroke of strokes) {
     const raster = new DrawingRaster(index => tiles.get(index));

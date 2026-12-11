@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Person } from "../../avatar/Avatar";
 import { FavoredQuestionPrompt } from "../../components/FavoredQuestionPrompt";
 import { HostControlsTab } from "../../components/HostControlsTab";
@@ -185,7 +185,7 @@ function GuessForm({ send, messages, username, victory = false }: {
 function GuessHistory({ messages }: { messages: DroewgoemSnapshot["messages"] }) {
   return <div className="droew-messages" aria-live="polite">{messages.map(message =>
     <p key={message.id} className={message.channel === "victory" ? "droew-victory-message" : undefined}>
-      <strong>{message.username}:</strong> {message.text}
+      {message.channel !== "hint" && <><strong>{message.username}:</strong> </>}{message.text}
     </p>
   )}</div>;
 }
@@ -215,12 +215,23 @@ function ReactionPicker({ options, send }: { options: string[]; send: Send }) {
   }, [open]);
   return <div ref={picker}>
     <button ref={toggle} type="button" aria-label="Emotes" aria-expanded={open} aria-controls="droew-emote-picker"
-      disabled={!options.length} onClick={() => setOpen(value => !value)}>😄</button>
+      disabled={!options.length} onClick={() => setOpen(value => !value)}>👍</button>
     {open && <div id="droew-emote-picker" className="droew-emote-picker" role="group" aria-label="Choose an emote">
       {options.map(emoji => <button key={emoji} type="button" aria-label={`React ${emoji}`}
         onClick={() => { send({ type: "reaction", emoji }); setOpen(false); toggle.current?.focus(); }}>{emoji}</button>)}
     </div>}
   </div>;
+}
+
+function ReactionEffect({ reaction, clockOffset }: {
+  reaction: DroewgoemSnapshot["reactions"][number] & { at: number }; clockOffset: number;
+}) {
+  const [elapsed] = useState(() => Math.max(0, Date.now() - clockOffset - reaction.at));
+  const [finished, setFinished] = useState(false);
+  if (finished) return null;
+  return <span className="droew-roster-reaction" style={{ animationDelay: `-${elapsed}ms` }}
+    onAnimationEnd={() => setFinished(true)}
+    aria-label={`${reaction.username} reacted ${reaction.emoji}`}>{reaction.emoji}</span>;
 }
 
 function GameScreen({ snapshot, userId, isAdmin, isDisplay, send, connected, drawingError }: {
@@ -240,8 +251,11 @@ function GameScreen({ snapshot, userId, isAdmin, isDisplay, send, connected, dra
   const blind = !!snapshot.blindMode && snapshot.step === "draw" &&
     (rounds ? drawer?.id === userId : !!assignment);
   const visibleSpectators = roster === "spectators" && snapshot.spectators.length > 0;
-  const reactionFor = (id: string, username: string) =>
-    [...snapshot.reactions].reverse().find(entry => entry.userId === id || (!entry.userId && entry.username === username));
+  const clockOffset = useMemo(() => Date.now() - snapshot.now, [snapshot.now]);
+  const reactionsFor = (id: string, username: string) => snapshot.reactions.filter(
+    (entry): entry is typeof entry & { at: number } =>
+      typeof entry.at === "number" && (entry.userId === id || (!entry.userId && entry.username === username))
+  ).map(reaction => <ReactionEffect key={reaction.id} reaction={reaction} clockOffset={clockOffset} />);
   const strokes = snapshot.step === "draw"
     ? rounds ? snapshot.strokes : assignment?.draft.strokes ?? []
     : !rounds && snapshot.step === "guess" && assignment?.source?.kind === "draw" ? assignment.source.strokes : [];
@@ -259,30 +273,30 @@ function GameScreen({ snapshot, userId, isAdmin, isDisplay, send, connected, dra
       label={drawing ? "Your drawing canvas" : "Current drawing"}
       extraControls={!rounds && snapshot.step === "draw" ? finished : undefined} />
     <aside className="droew-player-sidebar">
+      <div className="droew-roster-scroll">
       {snapshot.spectators.length > 0 ? <div className="droew-roster-toggle" data-draw-control>
         <button aria-pressed={!visibleSpectators} onClick={() => setRoster("players")}>Players ({snapshot.players.filter(item => item.active).length})</button>
         <button aria-pressed={visibleSpectators} onClick={() => setRoster("spectators")}>Spectators ({snapshot.spectators.length})</button>
       </div> : <h2>Players</h2>}
-      <ul className="names">
-        {visibleSpectators ? snapshot.spectators.map(person => {
-          const reaction = reactionFor(person.id, person.username);
-          return <li className="row between" key={person.id}>
-            <span className="row"><Person id={person.id} name={person.username} isYou={person.id === userId} />
-              {reaction && <span aria-label={`${person.username} reacted ${reaction.emoji}`}>{reaction.emoji}</span>}</span>
+      <ul className={`names${visibleSpectators ? "" : " droew-player-list"}`}>
+        {visibleSpectators ? snapshot.spectators.map(person =>
+          <li className="row between" key={person.id}>
+            {reactionsFor(person.id, person.username)}
+            <span className="row droew-roster-identity"><Person id={person.id} name={person.username} isYou={person.id === userId} /></span>
             {isAdmin && rounds && !snapshot.players.some(item => item.id === person.id) &&
               <button onClick={() => send({ type: "add_player", userId: person.id })}>Add player</button>}
-          </li>;
-        }) : snapshot.players.map(item => {
-          const reaction = reactionFor(item.id, item.username);
+          </li>
+        ) : snapshot.players.map(item => {
           const currentDrawer = rounds && item.id === snapshot.drawerId;
           return <li className={`row between${currentDrawer ? " droew-current-drawer" : ""}`} key={item.id}
             aria-label={currentDrawer ? `${item.username}, current drawer` : undefined}>
-            <span className="row"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected || !item.active} />
-              {reaction && <span aria-label={`${item.username} reacted ${reaction.emoji}`}>{reaction.emoji}</span>}</span>
-            {rounds && <strong>{item.score}</strong>}
+            {reactionsFor(item.id, item.username)}
+            <span className="row droew-roster-identity"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected || !item.active} /></span>
+            {rounds && <strong className="droew-roster-score">{item.score}</strong>}
           </li>;
         })}
       </ul>
+      </div>
     </aside>
     <div className="droew-screen-heading">
       <div>{rounds ? `Round ${snapshot.round} / ${snapshot.rounds}` : `Telephone ${snapshot.stage + 1} / ${snapshot.players.length}`} <Timer deadline={snapshot.deadline} now={snapshot.now} /></div>
@@ -302,10 +316,22 @@ function GameScreen({ snapshot, userId, isAdmin, isDisplay, send, connected, dra
         </h2>) : <h2>Waiting for word selection</h2>}
       </div>}
       {snapshot.selection && <>
-        {snapshot.selection.choices.length > 0 && <p>Word {snapshot.selection.selected.length + 1} of {snapshot.selection.total}</p>}
-        <div className="droew-choices">{snapshot.selection.choices.map((word, index) =>
-          <button key={`${word}-${index}`} className="primary" onClick={() => send({ type: "choose", index })}>{word}</button>)}</div>
-        {snapshot.selection.selected.length > 0 && <p>Selected: {snapshot.selection.selected.join(", ")}</p>}
+        {snapshot.selection.choices.length > 0 && (snapshot.selection.groups
+          ? <div className="droew-selection-groups">{snapshot.selection.groups.map((group, groupIndex) =>
+            <div key={groupIndex}>
+              {groupIndex > 0 && <p className="droew-selection-prefix">{group.prefix}</p>}
+              <div className="droew-choices" role="group" aria-label={`Word ${groupIndex + 1}`}>
+                {group.choices.map((choice, index) =>
+                  <button key={`${choice.word}-${index}`} className="primary" aria-pressed={group.selected === index}
+                    disabled={choice.disabled} onClick={() => send({ type: "choose", group: groupIndex, index })}>{choice.word}</button>)}
+              </div>
+            </div>)}</div>
+          : <>
+            <p>Word {snapshot.selection.selected.length + 1} of {snapshot.selection.total}</p>
+            <div className="droew-choices">{snapshot.selection.choices.map((word, index) =>
+              <button key={`${word}-${index}`} className="primary" onClick={() => send({ type: "choose", index })}>{word}</button>)}</div>
+            {snapshot.selection.selected.length > 0 && <p>Selected: {snapshot.selection.selected.join(", ")}</p>}
+          </>)}
       </>}
     </section>}
     {rounds && <aside className="droew-game-chat">
@@ -330,8 +356,11 @@ function Results({ snapshot, userId, isHost, send, connected }: { snapshot: Droe
   const sorted = [...snapshot.players].sort((a, b) => b.score - a.score);
   const ranked = sorted.map(player => ({ player, place: 1 + sorted.filter(other => other.score > player.score).length }));
   const seated = snapshot.players.some(player => player.id === userId && player.active);
-  const votes = snapshot.revealDone && <div className="droew-votes"><h3>Favored Question answers</h3>
-    {snapshot.recommendations.length === 0 && <p>No answers were submitted.</p>}
+  const reveal = snapshot.reveal;
+  const entry = reveal?.entries.at(-1);
+  const authorId = entry?.playerId ?? reveal?.ownerId;
+  const author = snapshot.players.find(player => player.id === authorId);
+  const votes = snapshot.revealDone && snapshot.recommendations.length > 0 && <div className="droew-votes"><h3>Favored Question answers</h3>
     {snapshot.recommendations.map(item => <div className="droew-vote" key={item.id}>
       <p><strong>{item.username}</strong>: {item.question} <strong>{item.word}</strong></p>
       <span>{item.voteCount} 👍 {item.approved ? "· Favored" : ""}</span>
@@ -340,16 +369,15 @@ function Results({ snapshot, userId, isHost, send, connected }: { snapshot: Droe
       </button>
     </div>)}
   </div>;
-  return <section className={`card droew-results${snapshot.mode === "rounds" ? " droew-rounds-results" : ""}`}>
+  return <section className={`card droew-results${snapshot.mode === "rounds" ? " droew-rounds-results" : " droew-telephone-results"}`}>
     {snapshot.mode === "rounds" ? <>
-    <aside className="droew-results-sidebar" aria-label="Favored Question answers">{votes}</aside>
     <div className="droew-standings">
       <div className="droew-podium" aria-label="Podium">
         {[1, 2, 3].map(place => <section className={`droew-podium-place droew-podium-place-${place}`} key={place} aria-label={`Place ${place}`}>
           <ul className="droew-podium-players">
             {ranked.filter(item => item.place === place).map(({ player }) => <li key={player.id}>
               <Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} />
-              <strong aria-label={`${player.score} points`}>{player.score}<span className="droew-score-suffix" aria-hidden="true"> points</span></strong>
+              <strong aria-label={`${player.score} points`}>{player.score}</strong>
             </li>)}
           </ul>
           <div className="droew-podium-step" aria-hidden="true">{place}</div>
@@ -363,18 +391,27 @@ function Results({ snapshot, userId, isHost, send, connected }: { snapshot: Droe
           <strong>{player.score} points</strong>
         </li>)}</ol>
       </div>}
-    </div></> : <>
-      <h2>Telephone reveal</h2>
-      {snapshot.reveal ? <>
-      <h3>Chain {snapshot.reveal.chain} / {snapshot.reveal.total}</h3>
-      <p>Original prompt: <strong>{snapshot.reveal.prompt}</strong></p>
-      {snapshot.reveal.entries.map((entry, index) => <div className="droew-reveal-entry" key={index}>
-        <h4>{snapshot.players.find(player => player.id === entry.playerId)?.username ?? "Player"} — {entry.kind === "draw" ? "drawing" : "guess"}</h4>
-        {entry.kind === "draw" ? entry.strokes.length || entry.drawing?.hasDrawing ? <DrawingCanvas strokes={entry.strokes} drawing={entry.drawing} connected={connected !== false} editable={false} send={send} label="Revealed drawing" /> : <p>No drawing submitted. The fallback is the most recent drawing, or a blank canvas if none exists.</p>
-          : <p>{entry.text || "No guess submitted. The fallback is the most recent guess or the original prompt."}</p>}
-      </div>)}
-      {isHost && <button className="primary" onClick={() => send({ type: "reveal_next" })}>Next</button>}
-      </> : <p>All chains revealed.</p>}
+    </div>
+    {votes && <aside className="droew-results-sidebar" aria-label="Favored Question answers">{votes}</aside>}
+    </> : <>
+      <div className="droew-telephone-reveal">
+        <h2>Telephone reveal</h2>
+        {connected === false && <p role="status">Reconnecting…</p>}
+        {reveal ? <>
+          <p className="droew-reveal-chain">Chain {reveal.chain} / {reveal.total}</p>
+          {authorId && <div className="droew-reveal-author">
+            <Person id={authorId} name={author?.username ?? "Player"} size={68} isYou={authorId === userId} disconnected={author ? !author.connected : false} />
+          </div>}
+          <div className="droew-reveal-content">
+            <p className="droew-reveal-kind">{entry ? entry.kind === "draw" ? "Drawing" : "Guess" : "Original prompt"}</p>
+            {entry?.kind === "draw" ? entry.strokes.length || entry.drawing?.hasDrawing
+              ? <DrawingCanvas key={`${reveal.chain}-${reveal.entries.length}`} strokes={entry.strokes} drawing={entry.drawing} connected={connected !== false} editable={false} send={send} label="Revealed drawing" />
+              : <p className="droew-reveal-empty">No drawing submitted. The fallback is the most recent drawing, or a blank canvas if none exists.</p>
+              : <p className={entry && !entry.text ? "droew-reveal-empty" : "droew-reveal-text"}>{entry ? entry.text || "No guess submitted. The fallback is the most recent guess or the original prompt." : reveal.prompt}</p>}
+          </div>
+          {isHost && <button className="primary" onClick={() => send({ type: "reveal_next" })}>Next</button>}
+        </> : <p>All chains revealed.</p>}
+      </div>
       {votes}
     </>}
     {snapshot.mode === "telephone" && isHost && <button onClick={() => send({ type: "exit" })}>Return to lobby</button>}
@@ -397,7 +434,7 @@ export function DroewgoemLobby({ snapshot, userId, isHost, isAdmin, isDisplay, s
 
   if (playing && snapshot.step !== "error") return <GameScreen {...{ snapshot, userId, isAdmin, isDisplay, send, connected, drawingError }} />;
 
-  if (snapshot.phase === "results" && snapshot.mode === "rounds") {
+  if (snapshot.phase === "results") {
     return <Results snapshot={snapshot} userId={userId} isHost={isHost} send={send} connected={connected} />;
   }
 
@@ -406,7 +443,6 @@ export function DroewgoemLobby({ snapshot, userId, isHost, isAdmin, isDisplay, s
       <Roster {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />
       {playing && snapshot.step === "error" && <section className="card"><p className="error">{snapshot.error}</p>
         {isHost && !isAdmin && <button onClick={() => send({ type: "abort" })}>Return to lobby</button>}</section>}
-      {snapshot.phase === "results" && <Results snapshot={snapshot} userId={userId} isHost={isHost} send={send} connected={connected} />}
     </div>
     <Spectators {...{ snapshot, userId, isAdmin, send }} />
   </div>;

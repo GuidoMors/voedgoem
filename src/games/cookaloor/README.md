@@ -30,9 +30,9 @@
   site's End game callback is stored using a state-updater wrapper, not invoked
   when it is registered; only confirming the End game button sends `abort`.
   During active Cookaloor games, admins see this sentence-case button in place
-  of Leave game beside their profile, without a duplicate navigation action.
-  Non-admin hosts retain their navigation End game action and Leave game link;
-  other players and inactive lobbies keep the normal Leave game link.
+  of Leave beside their profile, without a duplicate navigation action.
+  Non-admin hosts retain their navigation End game action and Leave link;
+  other players and inactive lobbies keep the normal Leave link.
 - Plated hand-ins show the original thumbs-up/down submission artwork at the
   submission counter for 1.7 seconds, above the kitchen and characters without
   intercepting input. Successful cooperative rewards show the exact awarded

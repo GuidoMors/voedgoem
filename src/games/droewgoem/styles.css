@@ -90,6 +90,10 @@ body[data-game="droewgoem"] .topbar nav a {
   border-radius: 4px !important;
 }
 
+@media (min-width: 701px) {
+  body[data-game="droewgoem"] .topbar nav { align-items: center; }
+}
+
 body[data-game="droewgoem"] .topbar nav a:hover,
 body[data-game="droewgoem"] .topbar nav a:focus-visible {
   color: #000;
@@ -314,6 +318,19 @@ body[data-game="droewgoem"] .droew-canvas {
 body[data-game="droewgoem"] .droew-canvas-blind { filter: brightness(0); }
 body[data-game="droewgoem"] .droew-tools,
 body[data-game="droewgoem"] .droew-choices { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+body[data-game="droewgoem"] .droew-tools button.droew-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 4px !important;
+}
+body[data-game="droewgoem"] .droew-tools button.droew-tool svg { flex: none; }
+body[data-game="droewgoem"] :is(.topbar, main, .modal:not(.stats-modal)) .droew-tools button.droew-tool[aria-pressed="true"] {
+  background: #a4e7ef !important;
+  color: #071b1e !important;
+}
 body[data-game="droewgoem"] button.droew-color {
   min-width: 30px;
   width: 30px;
@@ -323,9 +340,49 @@ body[data-game="droewgoem"] button.droew-color {
   border-radius: 50% !important;
   box-shadow: none !important;
 }
+body[data-game="droewgoem"] button.droew-color-black { border: 1px solid #fff; }
 body[data-game="droewgoem"] button.droew-color.selected { outline: 2px solid #a4e7ef; outline-offset: 2px; }
 body[data-game="droewgoem"] .droew-tools label { display: flex; gap: 6px; align-items: center; }
-body[data-game="droewgoem"] .droew-tools input { width: 100px; }
+body[data-game="droewgoem"] .droew-brush-range { position: relative; display: block; width: 100px; flex: none; }
+body[data-game="droewgoem"] .droew-brush-preview {
+  position: absolute;
+  left: 1px;
+  width: calc(100% - 2px);
+  top: 50%;
+  transform: translateY(-50%);
+  fill: #fff;
+  pointer-events: none;
+}
+body[data-game="droewgoem"] .droew-tools input.droew-brush-slider {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+body[data-game="droewgoem"] .droew-brush-slider::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+body[data-game="droewgoem"] .droew-brush-slider::-moz-range-track { height: 100%; background: transparent; }
+body[data-game="droewgoem"] .droew-brush-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 2px;
+  height: var(--droew-brush-size);
+  margin-top: calc((var(--droew-brush-track-height) - var(--droew-brush-size)) / 2);
+  background: #a4e7ef;
+  box-shadow: 0 0 0 1px #000;
+}
+body[data-game="droewgoem"] .droew-brush-slider::-moz-range-thumb {
+  width: 2px;
+  height: var(--droew-brush-size);
+  border: 0;
+  border-radius: 0;
+  background: #a4e7ef;
+  box-shadow: 0 0 0 1px #000;
+}
 body[data-game="droewgoem"] .droew-hints { font-size: 1.3rem; text-align: center; overflow-wrap: anywhere; letter-spacing: .08em; }
 body[data-game="droewgoem"] .droew-prompt { font-size: 1.3rem; font-weight: bold; color: #fff; }
 body[data-game="droewgoem"] .droew-timer { font-size: 1.1rem; font-weight: bold; color: #071b1e; background: #a4e7ef; padding: 5px 10px; border-radius: 99px; }
@@ -336,20 +393,23 @@ body[data-game="droewgoem"] .droew-game textarea { width: 100%; min-height: 80px
 body[data-game="droewgoem"] .page:has(> .droew-rounds-results) { max-width: none; margin: 0; padding: 0; }
 body[data-game="droewgoem"] main .droew-rounds-results {
   display: grid;
-  grid-template-columns: min(230px, 23vw) minmax(0, 1fr) min(230px, 23vw);
+  grid-template-columns: min(360px, 30vw) minmax(0, 1fr) min(360px, 30vw);
   min-height: calc(100dvh - 60px);
   padding: 0;
 }
 body[data-game="droewgoem"] .droew-results-sidebar {
   grid-column: 1;
+  grid-row: 1;
   padding: 12px;
-  border-right: 1px solid #fff;
   overflow-wrap: anywhere;
 }
 body[data-game="droewgoem"] .droew-results-sidebar h3 { margin-top: 0; }
 body[data-game="droewgoem"] .droew-results-sidebar .droew-vote { border-top: 1px solid #fff; padding: 8px 0; gap: 8px; }
 body[data-game="droewgoem"] .droew-results-sidebar .droew-vote p { flex-basis: 100%; margin: 0; }
 body[data-game="droewgoem"] .droew-standings {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
   min-height: calc(100dvh - 110px);
   min-width: 0;
   padding: 24px;
@@ -417,7 +477,47 @@ body[data-game="droewgoem"] .droew-remaining li {
 }
 body[data-game="droewgoem"] .droew-remaining li strong { margin-left: auto; white-space: nowrap; }
 body[data-game="droewgoem"] .droew-vote { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-body[data-game="droewgoem"] .droew-reveal-entry { margin: 16px 0; border-top: 1px solid var(--border); }
+body[data-game="droewgoem"] .page:has(> .droew-telephone-results) { max-width: none; }
+body[data-game="droewgoem"] .page:has(> .droew-telephone-results) > .row.between { display: none; }
+body[data-game="droewgoem"] main .droew-telephone-results { padding: 0; text-align: center; }
+body[data-game="droewgoem"] .droew-telephone-reveal {
+  min-height: calc(100dvh - 110px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+body[data-game="droewgoem"] .droew-telephone-reveal h2,
+body[data-game="droewgoem"] .droew-reveal-chain,
+body[data-game="droewgoem"] .droew-reveal-kind { margin: 0; }
+body[data-game="droewgoem"] .droew-reveal-author .person {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: clamp(1.6rem, 3vw, 2.8rem);
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+body[data-game="droewgoem"] .droew-reveal-content {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+body[data-game="droewgoem"] .droew-reveal-content .droew-canvas-wrap { width: min(100%, 1000px, max(320px, calc(160dvh - 576px))); }
+body[data-game="droewgoem"] .droew-reveal-text {
+  margin: 0;
+  max-width: 1000px;
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+body[data-game="droewgoem"] .droew-reveal-empty { max-width: 600px; overflow-wrap: anywhere; }
+body[data-game="droewgoem"] .droew-telephone-results > .droew-votes { max-width: 800px; margin: 24px auto; text-align: left; }
 body[data-game="droewgoem"] .page .bot-panel { border: 0; border-top: 1px solid #fff; background: #000; }
 body[data-game="droewgoem"] .page .bot-panel button:disabled { opacity: .5; }
 
@@ -441,13 +541,12 @@ body[data-game="droewgoem"] .droew-canvas-fullscreen {
 }
 body[data-game="droewgoem"] .droew-canvas-fullscreen .droew-canvas {
   position: fixed;
-  z-index: 1;
   inset: var(--droew-top, 60px) 0 0;
   width: 100%;
   height: calc(100dvh - var(--droew-top, 60px));
   background: #000;
 }
-body[data-game="droewgoem"] :is(.droew-player-sidebar, .droew-game-chat, .droew-screen-heading) {
+body[data-game="droewgoem"] :is(.droew-player-sidebar, .droew-screen-heading) {
   position: fixed;
   z-index: 2;
   color: #fff;
@@ -457,18 +556,92 @@ body[data-game="droewgoem"] :is(.droew-player-sidebar, .droew-game-chat, .droew-
 body[data-game="droewgoem"] .droew-player-sidebar {
   top: var(--droew-top, 60px);
   bottom: 110px;
-  left: 0;
-  width: min(287.5px, 28.75vw);
+  right: 0;
+  width: max-content;
+  max-width: min(287.5px, 28.75vw);
   padding: 12px;
-  overflow: auto;
-  border-right: 1px solid #fff;
+  pointer-events: none;
+  touch-action: auto;
 }
-body[data-game="droewgoem"] .droew-player-sidebar .names li { background: transparent; }
+body[data-game="droewgoem"] .droew-roster-scroll {
+  max-height: 100%;
+  margin-left: -44px;
+  padding-left: 44px;
+  overflow: auto;
+}
+body[data-game="droewgoem"] .droew-roster-scroll > * { pointer-events: auto; }
+body[data-game="droewgoem"] .droew-roster-scroll > .names { pointer-events: none; }
+body[data-game="droewgoem"] .droew-player-sidebar h2 { text-align: right; }
+body[data-game="droewgoem"] .droew-player-sidebar .names li {
+  position: relative;
+  pointer-events: auto;
+  flex-direction: row-reverse;
+  padding: 4px;
+  border-left: 2px solid transparent;
+  background: transparent;
+}
 body[data-game="droewgoem"] .droew-player-sidebar :is(.names li, .names li .row) { gap: 4px; }
-body[data-game="droewgoem"] .droew-player-sidebar .person-name { overflow-wrap: anywhere; }
+body[data-game="droewgoem"] .droew-player-sidebar .droew-roster-identity {
+  display: flex;
+  flex: 1 1 80px;
+  min-width: 0;
+}
+body[data-game="droewgoem"] .droew-player-sidebar .droew-roster-identity .person {
+  display: flex;
+  flex-direction: row-reverse;
+  min-width: 0;
+}
+body[data-game="droewgoem"] .droew-player-sidebar .person-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+body[data-game="droewgoem"] .droew-player-sidebar .droew-roster-reaction {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: 50%;
+  font-size: 130%;
+  pointer-events: none;
+  animation: droew-reaction 4s linear both;
+}
+@keyframes droew-reaction {
+  from { opacity: 1; transform: translateY(-50%); }
+  to { opacity: 0; transform: translateY(calc(-50% - 10px)); }
+}
 body[data-game="droewgoem"] .droew-player-sidebar .names li + li { border-top: 1px solid #fff; }
-body[data-game="droewgoem"] .droew-player-sidebar .row:has(.lobby-person-you),
-body[data-game="droewgoem"] .droew-player-sidebar .row:has(.lobby-person-disconnected) {
+body[data-game="droewgoem"] .droew-player-sidebar .droew-player-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, max-content);
+  justify-content: end;
+  column-gap: 4px;
+}
+body[data-game="droewgoem"] main .droew-player-sidebar .droew-player-list li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  border-left: 0;
+}
+body[data-game="droewgoem"] main .droew-player-sidebar .droew-player-list li:has(.lobby-person-you) {
+  border-top: 0;
+}
+body[data-game="droewgoem"] .droew-player-list .droew-roster-score {
+  grid-column: 1;
+  grid-row: 1;
+  margin-right: 4px;
+  text-align: right;
+}
+body[data-game="droewgoem"] .droew-player-list .droew-roster-identity {
+  display: flex;
+  flex-direction: row-reverse;
+  grid-column: 2;
+  grid-row: 1;
+}
+body[data-game="droewgoem"] .droew-player-list .droew-roster-identity .person { flex: 1; }
+body[data-game="droewgoem"] .droew-player-list .person-name { text-align: right; }
+body[data-game="droewgoem"] .droew-player-list .lobby-person-you .person-name { color: #a4e7ef; }
+body[data-game="droewgoem"] .droew-player-sidebar .droew-roster-identity:has(.lobby-person-you),
+body[data-game="droewgoem"] .droew-player-sidebar .droew-roster-identity:has(.lobby-person-disconnected) {
   border: 0;
   padding: 0;
 }
@@ -481,7 +654,10 @@ body[data-game="droewgoem"] .droew-current-drawer .lobby-person-disconnected .pe
   color: #444;
   opacity: 1;
 }
-body[data-game="droewgoem"] .droew-roster-toggle { display: flex; flex-wrap: wrap; gap: 4px; }
+body[data-game="droewgoem"] .droew-player-list .droew-current-drawer .lobby-person-you .person-name {
+  color: #00606c;
+}
+body[data-game="droewgoem"] .droew-roster-toggle { display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 4px; }
 body[data-game="droewgoem"] .droew-roster-toggle button[aria-pressed="true"] { font-weight: bold; text-decoration: underline; }
 body[data-game="droewgoem"] .droew-screen-heading {
   top: calc(var(--droew-top, 60px) + 10px);
@@ -491,23 +667,22 @@ body[data-game="droewgoem"] .droew-screen-heading {
 }
 body[data-game="droewgoem"] .droew-screen-heading p { margin: 8px 0; }
 body[data-game="droewgoem"] .droew-game-chat {
+  /* Avoid a stacking context so individual messages can blend with the canvas. */
+  position: absolute;
   top: var(--droew-top, 60px);
-  right: 0;
+  left: 0;
   bottom: 110px;
   width: min(287.5px, 28.75vw);
   padding: 12px;
-  border-left: 1px solid #fff;
   display: flex;
   flex-direction: column;
-  mix-blend-mode: normal;
+  color: #fff;
 }
 body[data-game="droewgoem"] .droew-game-chat > h2,
 body[data-game="droewgoem"] .droew-messages p:not(.droew-victory-message) { mix-blend-mode: difference; }
 body[data-game="droewgoem"] .droew-game-chat .droew-messages { flex: 1; min-height: 0; max-height: none; }
 body[data-game="droewgoem"] .droew-messages .droew-victory-message {
-  padding: 4px 6px;
-  background: #93c5fd;
-  color: #1e293b;
+  color: #93c5fd;
 }
 body[data-game="droewgoem"] .droew-victory-form { color: #93c5fd; }
 body[data-game="droewgoem"] .droew-victory-form input { border-color: #93c5fd; }
@@ -528,6 +703,10 @@ body[data-game="droewgoem"] .droew-selection {
   background: #000;
 }
 body[data-game="droewgoem"] .droew-selection .droew-choices { justify-content: center; }
+body[data-game="droewgoem"] .droew-selection:has(.droew-selection-groups) { width: min(520px, 90vw); }
+body[data-game="droewgoem"] .droew-selection-groups button { max-width: 100%; overflow-wrap: anywhere; }
+body[data-game="droewgoem"] .droew-selection .droew-selection-prefix { margin: 4px 0; }
+body[data-game="droewgoem"] .droew-selection button[aria-pressed="true"] { outline: 2px solid #a4e7ef; outline-offset: 2px; }
 body[data-game="droewgoem"] .droew-selection:has(.droew-waiting-player) { width: min(520px, 90vw); }
 body[data-game="droewgoem"] .droew-waiting-player .person { vertical-align: middle; }
 body[data-game="droewgoem"] .droew-waiting-player .person-name { overflow-wrap: anywhere; }
@@ -594,7 +773,7 @@ body[data-game="droewgoem"] .droew-kick-players .names { margin: 0; }
 body[data-game="droewgoem"] .droew-kick-players .names li { flex-wrap: nowrap; gap: 8px; }
 body[data-game="droewgoem"] .droew-kick-players .person { min-width: 0; }
 body[data-game="droewgoem"] .droew-kick-players .person-name { overflow-wrap: anywhere; }
-body[data-game="droewgoem"] #droewgoem-bot-slot .bot-panel { padding: 0; background: #000; border: 0; }
+body[data-game="droewgoem"] #droewgoem-bot-slot .bot-panel { margin: 0; padding: 0; background: #000; border: 0; }
 body[data-game="droewgoem"] #droewgoem-bot-slot .bot-panel-content {
   position: absolute;
   top: 100%;
@@ -615,19 +794,18 @@ body[data-game="droewgoem"] #droewgoem-bot-slot .bot-panel-content {
   body[data-game="droewgoem"] .droew-spectators { order: 2; border-left: 0 !important; border-top: 1px solid #fff !important; }
   body[data-game="droewgoem"] .droew-play-area > .droew-chat { border-left: 0 !important; border-top: 1px solid #fff !important; padding: 14px 0 0; }
   body[data-game="droewgoem"] :is(.droew-player-sidebar, .droew-game-chat) { padding: 6px; font-size: .8rem; }
-  body[data-game="droewgoem"] .droew-player-sidebar { width: 40vw; }
+  body[data-game="droewgoem"] .droew-player-sidebar { max-width: 40vw; }
   body[data-game="droewgoem"] .droew-game-chat { width: 31.25vw; }
   body[data-game="droewgoem"] .droew-game-chat:has(.droew-victory-form) { bottom: calc(35vh + 24px); }
-  body[data-game="droewgoem"] .droew-screen-heading { left: 40%; width: 28.75%; font-size: .85rem; }
+  body[data-game="droewgoem"] .droew-screen-heading { left: 31.25%; width: 28.75%; font-size: .85rem; }
   body[data-game="droewgoem"] .droew-bottom-controls { border-radius: 22px; padding: 8px; gap: 5px; }
-  body[data-game="droewgoem"] .droew-tools input { width: 65px; }
+  body[data-game="droewgoem"] .droew-brush-range { width: 65px; }
   body[data-game="droewgoem"] #droewgoem-bot-slot .bot-panel-content { right: auto; left: 0; }
   body[data-game="droewgoem"] .droew-kick-players { right: auto; left: 0; }
   body[data-game="droewgoem"] .droew-podium-players { font-size: .85rem; }
   body[data-game="droewgoem"] .droew-settings-content { align-items: flex-start; }
   body[data-game="droewgoem"] .droew-setting { grid-template-columns: minmax(0, 1fr); gap: 3px; }
-  body[data-game="droewgoem"] .droew-score-suffix { display: none; }
-  body[data-game="droewgoem"] main .droew-rounds-results { grid-template-columns: 32vw minmax(0, 1fr); }
-  body[data-game="droewgoem"] .droew-results-sidebar { padding: 8px; font-size: .8rem; }
-  body[data-game="droewgoem"] .droew-standings { padding: 12px; }
+  body[data-game="droewgoem"] main .droew-rounds-results { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  body[data-game="droewgoem"] .droew-results-sidebar { grid-column: 1; grid-row: 2; padding: 12px; }
+  body[data-game="droewgoem"] .droew-standings { grid-column: 1; grid-row: 1; min-height: 0; padding: 12px; }
 }

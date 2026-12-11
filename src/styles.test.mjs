@@ -54,8 +54,8 @@ test("leave game preserves the player seat and the hub offers rejoin", async () 
   assert.ok(shared.includes("text-overflow: ellipsis"), "Mobile hub bar text must be clipped safely");
   assert.ok(shared.includes("flex-direction: column"), "Mobile game bars and actions must form one bounded card");
   assert.ok(shared.includes("z-index: 20"), "Host controls must sit above lobby cards");
-  assert.ok(app.includes('href="#/"') && app.includes("Leave game"), "Leave game must return to the hub");
-  assert.ok(!app.includes("Leave game</a>") || app.includes('<a className="button" href="#/">Leave game</a>'), "Leave game must be a navigation-only link");
+  assert.ok(app.includes('<a className="button" href="#/">Leave</a>'), "Leave must remain a navigation-only link to the hub");
+  assert.ok(!app.includes("Leave game</a>"), "The shared lobby navigation must use the shorter Leave label");
   assert.ok(hub.includes("? \"Rejoin\" : \"Join\""), "Existing lobby members must see Rejoin");
   assert.ok(!hub.includes("? \"Reopen\" : \"Join\""), "The obsolete Reopen label must be removed");
   assert.ok(shared.includes("min-height: 64px"), "Every hub lobby bar needs the same height");

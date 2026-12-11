@@ -101,7 +101,7 @@ test("A spectator sees their favored question in the lobby", () => {
   }));
   assert.match(html, /Do you want to add a word to a category\?/);
   assert.match(html, /Name an animal/);
-  assert.match(html, /Submit answer/);
+  assert.match(html, />Submit<\/button>/);
 });
 
 test("Kick controls move out of the player sidebar during gameplay", () => {
@@ -144,7 +144,7 @@ test("Rounds gameplay presents role-specific controls and reactions beside playe
       { id: "other", username: "Other", active: true, connected: true, score: 0, correct: 0 }
     ],
     spectators: [{ id: "watcher", username: "Watcher" }],
-    reactions: [{ id: 1, userId: "other", username: "Other", emoji: "👏" }],
+    reactions: [{ id: 1, userId: "other", username: "Other", emoji: "👏", at: 0 }],
     reactionOptions: ["👍", "👏"],
     messages: [{ id: 2, username: "Other", text: "pear" }]
   };
@@ -152,10 +152,16 @@ test("Rounds gameplay presents role-specific controls and reactions beside playe
     snapshot: game, userId, isHost: userId === "host", isAdmin: false, send: () => {}
   }));
   const drawer = view("host");
-  assert.match(drawer, /Your drawing canvas/);
-  assert.match(drawer, /Fill/);
+  assert.match(drawer, /aria-label="Your drawing canvas" tabindex="-1"/);
+  for (const label of ["Pen", "Fill", "Undo", "Clear"]) {
+    assert.match(drawer, new RegExp(`aria-label="${label}"[^>]*><svg[^>]*aria-hidden="true"`));
+  }
+  assert.match(drawer, /aria-label="Brush size"/);
+  assert.doesNotMatch(drawer, />Brush size|Eraser/);
   assert.doesNotMatch(drawer, /aria-label="Emotes"|Your guess/);
   assert.match(drawer, /Other reacted 👏/);
+  assert.match(drawer, /class="droew-roster-reaction"[^>]*>👏<\/span>[\s\S]*class="row droew-roster-identity"/);
+  assert.match(drawer, /aria-label="Drawing color #000000"/);
   assert.match(drawer, /Spectators \(1\)/);
   assert.match(drawer, /pear/);
   assert.match(drawer, /class="row between droew-current-drawer" aria-label="Host, current drawer"/);
@@ -165,7 +171,8 @@ test("Rounds gameplay presents role-specific controls and reactions beside playe
   assert.equal((drawer.match(/pyramid/g) ?? []).length, 1);
   assert.match(drawer, /on the/);
   const guesser = view("other");
-  assert.match(guesser, /aria-label="Emotes" aria-expanded="false"/);
+  assert.doesNotMatch(guesser, /aria-label="Current drawing" tabindex=/);
+  assert.match(guesser, /aria-label="Emotes" aria-expanded="false"[^>]*>👍<\/button>/);
   assert.doesNotMatch(guesser, /aria-label="React /);
   assert.match(guesser, /Your guess/);
   assert.doesNotMatch(guesser, /Drawing tools|Your prompt:|End game/);
@@ -201,6 +208,28 @@ test("Victory chat uses its own styling and replaces the guess input for finishe
       assert.match(html, /ordinary guess/);
       assert.match(html, /class="droew-victory-message"[^>]*>[\s\S]*private message/);
     }
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});
+
+test("Private guess hints appear in the guess history without a sender", () => {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { value: { devicePixelRatio: 1 }, configurable: true });
+  try {
+    const game: DroewgoemSnapshot = {
+      ...snapshot, phase: "playing", step: "draw", drawerId: "host",
+      messages: [
+        { id: 1, username: "Other", text: "appl" },
+        { id: 2, username: "", text: "You are on letter off!", channel: "hint" }
+      ]
+    };
+    const html = renderToStaticMarkup(createElement(DroewgoemLobby, {
+      snapshot: game, userId: "other", isHost: false, isAdmin: false, send: () => {}
+    }));
+    assert.match(html, /<strong>Other:<\/strong> appl/);
+    assert.match(html, /<p>You are on letter off!<\/p>/);
   } finally {
     if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
     else Reflect.deleteProperty(globalThis, "window");
@@ -289,6 +318,34 @@ test("A completed Telephone selection waits without requesting another word", ()
   }
 });
 
+test("Multi-word prompt choices and connectors are shown together in sentence order", () => {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { value: { devicePixelRatio: 1 }, configurable: true });
+  try {
+    const game: DroewgoemSnapshot = {
+      ...snapshot, phase: "playing", step: "select", mode: "telephone",
+      players: [{ id: "host", username: "Host", active: true, connected: true, score: 0, correct: 0 }],
+      selectingPlayerIds: ["host"],
+      selection: {
+        choices: ["cat"], selected: ["castle"], total: 3,
+        groups: [
+          { prefix: "", selected: null, choices: [{ word: "cat", disabled: false }] },
+          { prefix: "on top of", selected: 0, choices: [{ word: "castle", disabled: false }] },
+          { prefix: "with", selected: null, choices: [{ word: "hat", disabled: true }] }
+        ]
+      }
+    };
+    const html = renderToStaticMarkup(createElement(DroewgoemLobby, {
+      snapshot: game, userId: "host", isHost: true, isAdmin: false, send: () => {}
+    }));
+    assert.match(html, /aria-label="Word 1"[\s\S]*>cat<\/button>[\s\S]*>on top of<\/p>[\s\S]*aria-label="Word 2"[\s\S]*aria-pressed="true"[^>]*>castle<\/button>[\s\S]*>with<\/p>[\s\S]*aria-label="Word 3"[\s\S]*disabled=""[^>]*>hat<\/button>/);
+    assert.doesNotMatch(html, /Word 2 of 3|Selected:/);
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});
+
 test("Only a non-admin host sees the in-page return control on a game error", () => {
   const game: DroewgoemSnapshot = { ...snapshot, phase: "playing", step: "error", error: "Not enough words" };
   const view = (isHost: boolean, isAdmin: boolean) => renderToStaticMarkup(createElement(DroewgoemLobby, {
@@ -324,10 +381,13 @@ test("Rounds results group tied podium places and list only lower-ranked players
     const remaining = html.match(/class="droew-remaining">([\s\S]*?)<\/ol>/)?.[1] ?? "";
     assert.match(first, /Winner/);
     assert.match(second, /Second[\s\S]*Tied/);
+    assert.match(first, /<strong aria-label="100 points">100<\/strong>/);
+    assert.equal((second.match(/<strong aria-label="80 points">80<\/strong>/g) ?? []).length, 2);
     assert.doesNotMatch(third, /Winner|Second|Tied|Fourth/);
     assert.match(remaining, /#4[\s\S]*Fourth[\s\S]*20 points/);
     assert.doesNotMatch(remaining, /Winner|Second|Tied/);
     assert.match(html, /<aside class="droew-results-sidebar" aria-label="Favored Question answers">[\s\S]*Question\?[\s\S]*Answer[\s\S]*<\/aside>/);
+    assert.ok(html.indexOf('class="droew-standings"') < html.indexOf('class="droew-results-sidebar"'));
     assert.doesNotMatch(html, /class="droew-podium-players" tabindex/);
     assert.doesNotMatch(html, /Final podium|Old guess|Spectator|Return to lobby|droew-roster/);
     const tie = renderToStaticMarkup(createElement(DroewgoemLobby, {
@@ -344,7 +404,8 @@ test("Rounds results group tied podium places and list only lower-ranked players
 
 test("Telephone results keep their reveal and voting outside the podium sidebar", () => {
   const game: DroewgoemSnapshot = {
-    ...snapshot, phase: "results", mode: "telephone", step: "reveal", revealDone: true
+    ...snapshot, phase: "results", mode: "telephone", step: "reveal", revealDone: true,
+    recommendations: [{ id: "answer", username: "Host", category: "test", question: "Question?", word: "Answer", voteCount: 0, approved: false, hasVoted: false }]
   };
   const html = renderToStaticMarkup(createElement(DroewgoemLobby, {
     snapshot: game, userId: "host", isHost: true, isAdmin: false, send: () => {}
@@ -353,4 +414,59 @@ test("Telephone results keep their reveal and voting outside the podium sidebar"
   assert.match(html, /Favored Question answers/);
   assert.match(html, /Return to lobby/);
   assert.doesNotMatch(html, /droew-results-sidebar/);
+});
+
+test("Telephone reveal shows only the current step and its author, without rosters", () => {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { value: { devicePixelRatio: 1 }, configurable: true });
+  try {
+    const players = ["Alice", "Bob"].map(name => ({
+      id: name, username: name, score: 0, active: true, connected: true, correct: 0
+    }));
+    const game: DroewgoemSnapshot = {
+      ...snapshot, phase: "results", mode: "telephone", step: "reveal", players,
+      spectators: [{ id: "watcher", username: "Watcher" }],
+      reveal: { chain: 1, total: 2, ownerId: "Alice", prompt: "Original words", entries: [] }
+    };
+    const view = (state: DroewgoemSnapshot, isHost = true) => renderToStaticMarkup(createElement(DroewgoemLobby, {
+      snapshot: state, userId: "Alice", isHost, isAdmin: false, send: () => {}
+    }));
+    const original = view(game);
+    assert.match(original, /droew-reveal-author[\s\S]*<canvas[^>]*class="avatar [^"]*"[\s\S]*Alice/);
+    assert.match(original, /Original prompt[\s\S]*Original words/);
+    assert.doesNotMatch(original, /droew-roster|droew-spectators|Watcher/);
+    assert.match(original, />Next<\/button>/);
+
+    const drawing = { playerId: "Alice", kind: "draw" as const, strokes: [{ id: "line", color: "#fff", width: 1, points: [[0, 0] as [number, number]] }], text: "" };
+    const drawn = view({ ...game, reveal: { ...game.reveal!, entries: [drawing] } });
+    assert.match(drawn, /Alice[\s\S]*Drawing[\s\S]*aria-label="Revealed drawing"/);
+    assert.doesNotMatch(drawn, /Original words/);
+    const guess = { playerId: "Bob", kind: "guess" as const, strokes: [], text: "A new guess" };
+    const guessed = view({ ...game, reveal: { ...game.reveal!, entries: [drawing, guess] } }, false);
+    assert.match(guessed, /Bob[\s\S]*Guess[\s\S]*A new guess/);
+    assert.doesNotMatch(guessed, /Alice|Original words|Revealed drawing|>Next<\/button>/);
+
+    const empty = view({ ...game, reveal: { ...game.reveal!, entries: [{ ...guess, text: "" }] } });
+    assert.match(empty, /No guess submitted/);
+    const noDrawing = view({ ...game, reveal: { ...game.reveal!, entries: [{ ...drawing, strokes: [] }] } });
+    assert.match(noDrawing, /No drawing submitted/);
+    const disconnected = renderToStaticMarkup(createElement(DroewgoemLobby, {
+      snapshot: game, userId: "Alice", isHost: true, isAdmin: false, connected: false, send: () => {}
+    }));
+    assert.match(disconnected, /role="status">Reconnecting/);
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});
+
+test("Results omit Favored Question answers when none were submitted", () => {
+  for (const mode of ["rounds", "telephone"] as const) {
+    const game: DroewgoemSnapshot = { ...snapshot, phase: "results", mode, step: "reveal", revealDone: true };
+    const html = renderToStaticMarkup(createElement(DroewgoemLobby, {
+      snapshot: game, userId: "host", isHost: true, isAdmin: false, send: () => {}
+    }));
+    assert.doesNotMatch(html, /Favored Question answers|No answers were submitted|droew-results-sidebar/);
+    assert.match(html, mode === "rounds" ? /aria-label="Podium"/ : /Telephone reveal/);
+  }
 });

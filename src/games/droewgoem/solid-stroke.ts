@@ -1,4 +1,5 @@
 import type { DrawingPoint, DrawingStroke } from "./types";
+import { drawingPixel } from "./drawing-geometry";
 
 type Surface = Pick<CanvasRenderingContext2D, "fillStyle" | "fillRect">;
 
@@ -16,8 +17,8 @@ export function drawSolidStroke(surface: Surface, stroke: DrawingStroke, width: 
   }
   surface.fillStyle = stroke.color;
   const pixel = (point: DrawingPoint): DrawingPoint => [
-    Math.min(width - 1, Math.floor(point[0] * width / 1000)),
-    Math.min(height - 1, Math.floor(point[1] * height / 1000))
+    drawingPixel(point[0], width),
+    drawingPixel(point[1], height)
   ];
   const stamp = (x: number, y: number) => {
     for (const row of rows) surface.fillRect(x + row.left, y + row.y, row.length, 1);

@@ -486,8 +486,27 @@ button:disabled {
 .create-lobby {
   margin-top: 14px;
 }
+.create-lobby-fields {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 260px;
+  min-width: min(100%, 260px);
+}
+.create-lobby select {
+  flex: 0 1 145px;
+  min-width: 0;
+}
 .create-lobby input {
-  max-width: 280px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.create-lobby-fields:first-child input {
+  min-width: min(120px, 50%);
+}
+.create-lobby button {
+  flex: none;
+  white-space: nowrap;
 }
 .names li {
   padding: 6px 10px;
