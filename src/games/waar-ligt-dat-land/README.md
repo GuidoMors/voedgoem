@@ -7,12 +7,14 @@ Coordinate wire-format and game-rule changes with the sibling server guide at
 ## Game loop and player experience
 
 - The game is a turn-based geography quiz. Each turn, the active player draws a
-  country, finds it on a rotatable orthographic globe, and then answers one country
-  trivia question if they find it within three attempts.
+  country, searches for it on a rotatable orthographic globe, and then answers
+  one country trivia question whether or not they find it within three attempts.
 - Correct country guesses score 3, 2, or 1 points on the first, second, or
-  third attempt. Three incorrect guesses score 0; reveal the target country.
-- Finding the country leads to one trivia question worth 1 additional point.
-  Balance question selection between true/false and open-ended questions.
+  third attempt. Three incorrect guesses score 0 for finding the country, then
+  reveal the target country and continue to trivia.
+- Each turn includes one trivia question worth 1 additional point, even when
+  the country was not found. Balance question selection between true/false and
+  open-ended questions.
   For true/false questions, the active player answers aloud and the next
   connected reviewer sees the correct answer and explanation, then records
   whether the player said True or False. For open-ended questions, the reviewer
@@ -64,9 +66,9 @@ custom four-letter room code, or browser-local multiplayer protocol.
   remaining attempts. Mark incorrect guesses so they cannot be selected again
   during that turn.
 - On a correct guess or exhausted attempts, reveal and highlight the target
-  country. On a correct guess, show the trivia card, category, answer controls,
-  and scoring feedback. The clue country name is visible from the start, but
-  do not reveal its map location while guesses remain.
+  country, then show the trivia card, category, answer controls, and scoring
+  feedback. The clue country name is visible from the start, but do not reveal
+  its map location while guesses remain.
 - Do not show country names as visible globe labels or hover tooltips. Allow
   each player to switch the interface, country names, categories, questions,
   and answers between Dutch and English using the toggle in the top navigation
