@@ -17,6 +17,7 @@ The host sees the current settings and Start game together; only admins can
 edit settings. Mode changes apply immediately, and valid numeric changes
 apply when the field loses focus or Enter is pressed.
 Admins can also enable Blind mode for either game mode.
+In Telephone, admins choose 1–4 words per starting sentence, defaulting to 2.
 
 During play, the black drawing surface extends under the right player/spectator
 bar and the left-hand Rounds guess history. Neither bar has a border; the
@@ -49,6 +50,9 @@ emotes; choosing one closes it. Reactions appear 30% larger than the row text
 outside the sender's player or spectator row, rise 10 pixels and fade over
 four seconds; each sender can react once every two seconds. The black palette
 color matches the blank canvas.
+In Telephone, Finished is irreversible for the current step and becomes
+disabled, but drawers can still use every drawing tool until the game advances.
+Finished guesses remain locked.
 Interactive controls and the top menu take
 precedence over drawing. During gameplay, the host and admins can remove
 players from the top-menu Kick panel instead of the player bar. Gameplay

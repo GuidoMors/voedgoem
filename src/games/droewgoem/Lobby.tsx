@@ -19,7 +19,7 @@ function Timer({ deadline, now }: { deadline: number; now: number }) {
   return deadline ? <span className="droew-timer" aria-label={`${remaining} seconds remaining`}>{remaining}s</span> : null;
 }
 
-type NumberSetting = "rounds" | "drawSeconds" | "telephoneDrawSeconds" | "telephoneGuessSeconds";
+type NumberSetting = "rounds" | "drawSeconds" | "telephoneWords" | "telephoneDrawSeconds" | "telephoneGuessSeconds";
 
 function Settings({ snapshot, isHost, isAdmin, isDisplay, connected, send }: {
   snapshot: DroewgoemSnapshot; isHost: boolean; isAdmin: boolean; isDisplay?: boolean; connected?: boolean; send: Send;
@@ -32,7 +32,7 @@ function Settings({ snapshot, isHost, isAdmin, isDisplay, connected, send }: {
     ? players * snapshot.rounds * (snapshot.drawSeconds + 30)
     : 30 + Math.ceil(players / 2) * snapshot.telephoneDrawSeconds + Math.floor(players / 2) * snapshot.telephoneGuessSeconds;
   const visibleFields: NumberSetting[] = snapshot.mode === "rounds"
-    ? ["rounds", "drawSeconds"] : ["telephoneDrawSeconds", "telephoneGuessSeconds"];
+    ? ["rounds", "drawSeconds"] : ["telephoneWords", "telephoneDrawSeconds", "telephoneGuessSeconds"];
   const isInvalid = (field: NumberSetting) => invalid[field]?.value === snapshot[field] && !!invalid[field]?.invalid;
   const hasInvalid = visibleFields.some(isInvalid);
   function numberSetting(field: NumberSetting, label: string, min: number, max: number) {
@@ -71,6 +71,7 @@ function Settings({ snapshot, isHost, isAdmin, isDisplay, connected, send }: {
           {numberSetting("rounds", "Rounds", 1, 10)}
           {numberSetting("drawSeconds", "Drawing seconds", 15, 300)}
         </> : <>
+          {numberSetting("telephoneWords", "Words per sentence", 1, 4)}
           {numberSetting("telephoneDrawSeconds", "Drawing seconds", 15, 300)}
           {numberSetting("telephoneGuessSeconds", "Guessing seconds", 15, 300)}
         </>}
@@ -247,7 +248,7 @@ function GameScreen({ snapshot, userId, isAdmin, isDisplay, send, connected, dra
   const drawer = snapshot.players.find(item => item.id === snapshot.drawerId);
   const selectingPlayers = snapshot.players.filter(item => snapshot.selectingPlayerIds?.includes(item.id));
   const drawing = snapshot.step === "draw" &&
-    (rounds ? drawer?.id === userId : !!assignment && !assignment.draft.done);
+    (rounds ? drawer?.id === userId : !!assignment);
   const blind = !!snapshot.blindMode && snapshot.step === "draw" &&
     (rounds ? drawer?.id === userId : !!assignment);
   const visibleSpectators = roster === "spectators" && snapshot.spectators.length > 0;
@@ -262,8 +263,9 @@ function GameScreen({ snapshot, userId, isAdmin, isDisplay, send, connected, dra
   const drawingBoard = snapshot.step === "draw"
     ? rounds ? snapshot.drawing : assignment?.draft.drawing
     : !rounds && snapshot.step === "guess" && assignment?.source?.kind === "draw" ? assignment.source.drawing : undefined;
-  const finished = assignment && <button className="primary" onClick={() => send({ type: "finished", done: !assignment.draft.done })}>
-    {assignment.draft.done ? "Continue editing" : "Finished"}
+  const finished = assignment && <button className="primary" disabled={assignment.draft.done || connected === false || isDisplay}
+    onClick={() => send({ type: "finished", done: true })}>
+    Finished
   </button>;
   return <div className="droew-screen">
     <DrawingCanvas strokes={strokes} editable={drawing && !isDisplay && connected !== false} send={send} fullscreen blind={blind}

@@ -9,7 +9,7 @@ const snapshot: DroewgoemSnapshot = {
   type: "snapshot", game: "droewgoem", phase: "lobby", name: "Test",
   host: { id: "host", name: "Host" }, maxPlayers: 20, spectators: [], bots: [],
   mode: "rounds", blindMode: false, step: "select", rounds: 3, drawSeconds: 60,
-  telephoneDrawSeconds: 120, telephoneGuessSeconds: 40, round: 1, stage: 0,
+  telephoneWords: 2, telephoneDrawSeconds: 120, telephoneGuessSeconds: 40, round: 1, stage: 0,
   deadline: 0, now: 0, error: null, players: [], drawerId: null, myQuestion: null,
   selectingPlayerIds: [], selection: null, prompt: null, hints: [], strokes: [], victoryChat: false, messages: [], reactions: [], reactionOptions: [],
   telephone: null, reveal: null, revealDone: false, recommendations: []
@@ -39,14 +39,20 @@ test("Lobby control permissions remain unchanged", () => {
   assert.doesNotMatch(render(false, false), /Admin game settings/);
 });
 
-test("Telephone lobby shows its drawing and guessing timers", () => {
+test("Telephone lobby shows its word count and drawing and guessing timers", () => {
   const html = renderToStaticMarkup(createElement(DroewgoemLobby, {
     snapshot: { ...snapshot, mode: "telephone" }, userId: "host", isHost: true, isAdmin: true, send: () => {}
   }));
   assert.match(html, /Drawing seconds/);
   assert.match(html, /Guessing seconds/);
+  assert.match(html, /type="number" min="1" max="4" step="1" required="" aria-label="Words per sentence" aria-invalid="false" value="2"/);
   assert.doesNotMatch(html, /aria-label="Rounds"/);
   assert.doesNotMatch(html, /Save settings|Host controls/);
+  assert.doesNotMatch(render(true, true), /Words per sentence/);
+  const nonAdmin = renderToStaticMarkup(createElement(DroewgoemLobby, {
+    snapshot: { ...snapshot, mode: "telephone" }, userId: "host", isHost: true, isAdmin: false, send: () => {}
+  }));
+  assert.match(nonAdmin, /<input[^>]*disabled=""[^>]*aria-label="Words per sentence"/);
 });
 
 test("Blind mode is visible in both lobby modes and only admins can change it", () => {
@@ -272,12 +278,31 @@ test("Telephone stages retain private source and completion controls", () => {
   }));
   assert.match(html, /Current drawing/);
   assert.match(html, /my guess/);
-  assert.match(html, /Continue editing/);
+  assert.match(html, /<button class="primary" disabled="">Finished<\/button>/);
+  assert.match(html, /<textarea[^>]*disabled=""/);
   assert.doesNotMatch(html, /React 👍|End game/);
   const spectator = renderToStaticMarkup(createElement(DroewgoemLobby, {
     snapshot: { ...game, telephone: null }, userId: "watcher", isHost: false, isAdmin: false, send: () => {}
   }));
-  assert.doesNotMatch(spectator, /my guess|Continue editing/);
+  assert.doesNotMatch(spectator, /my guess|>Finished<\/button>/);
+});
+
+test("A finished Telephone drawer keeps the drawing tools but cannot finish again", () => {
+  const game: DroewgoemSnapshot = {
+    ...snapshot, phase: "playing", mode: "telephone", step: "draw",
+    telephone: { stage: 0, total: 2, source: null, draft: { strokes: [], text: "", done: true } }
+  };
+  const view = (connected = true) => renderToStaticMarkup(createElement(DroewgoemLobby, {
+    snapshot: game, userId: "host", isHost: true, isAdmin: false, connected, send: () => {}
+  }));
+  const html = view();
+  assert.match(html, /aria-label="Your drawing canvas"/);
+  assert.match(html, /aria-label="Pen"/);
+  assert.match(html, /aria-label="Fill"/);
+  assert.match(html, /aria-label="Brush size"/);
+  assert.match(html, /<button class="primary" disabled="">Finished<\/button>/);
+  assert.doesNotMatch(html, /Continue editing/);
+  assert.doesNotMatch(view(false), /aria-label="Pen"/);
 });
 
 test("A completed Telephone selection waits without requesting another word", () => {

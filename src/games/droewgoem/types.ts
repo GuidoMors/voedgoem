@@ -14,6 +14,7 @@ export interface DroewgoemSnapshot extends BaseSnapshot {
   step: "select" | "draw" | "guess" | "reveal" | "error";
   rounds: number;
   drawSeconds: number;
+  telephoneWords: number;
   telephoneDrawSeconds: number;
   telephoneGuessSeconds: number;
   round: number;
