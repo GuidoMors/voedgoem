@@ -307,6 +307,27 @@ body[data-game="werewolves"] {
     margin: 8px 0 0;
   }
 
+  .werewolves-how-to-play p {
+    margin: 0 0 8px;
+  }
+
+  .werewolves-rule-role .werewolves-rule-summary {
+    font-weight: 600;
+  }
+
+  .werewolves-rule-details {
+    margin: 8px 0 0;
+    padding: 8px 10px 8px 26px;
+    border-radius: 6px;
+    background: rgba(0,0,0,.18);
+    font-size: .82rem;
+    line-height: 1.4;
+  }
+
+  .werewolves-rule-details li + li {
+    margin-top: 3px;
+  }
+
   .werewolves-game-header .row {
     justify-content: flex-end;
   }

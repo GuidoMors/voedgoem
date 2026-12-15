@@ -43,14 +43,17 @@ function Rules({ snapshot }: { snapshot: WerewolvesSnapshot }) {
   return (
     <div className="werewolves-rules">
       <h2>How to play</h2>
-      <ul>{snapshot.rules.general.map((rule, index) => <li key={index}>{rule}</li>)}</ul>
+      <div className="werewolves-how-to-play">{snapshot.rules.general.map((rule, index) => <p key={index}>{rule}</p>)}</div>
       <h2>Roles in the pool</h2>
       <div className="werewolves-role-grid">
         {snapshot.rolePool.map(role => {
           const item = snapshot.roleCatalog.find(info => info.id === role);
           return item ? <article className={`werewolves-rule-role ${item.faction}`} key={role}>
             <RoleCard snapshot={snapshot} role={role} />
-            <p>{item.rule}</p>
+            <p className="werewolves-rule-summary">{item.rule}</p>
+            {item.details && item.details.length > 0 && <ul className="werewolves-rule-details">
+              {item.details.map((detail, index) => <li key={index}>{detail}</li>)}
+            </ul>}
           </article> : null;
         })}
       </div>
@@ -62,16 +65,21 @@ function Rules({ snapshot }: { snapshot: WerewolvesSnapshot }) {
   );
 }
 
-function RulesButton({ snapshot }: { snapshot: WerewolvesSnapshot }) {
+function RulesButton({ snapshot, inLobbyHeader = false }: { snapshot: WerewolvesSnapshot; inLobbyHeader?: boolean }) {
   const [open, setOpen] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setSlot(document.getElementById("werewolves-rules-slot")); }, []);
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setSlot(document.getElementById("werewolves-rules-slot"));
+    if (inLobbyHeader) setHeaderSlot(document.getElementById("lobby-head-actions"));
+  }, [inLobbyHeader]);
+  const desktopButton = <button className="werewolves-rules-desktop" type="button" onClick={() => setOpen(true)}>Rules &amp; roles</button>;
   return <>
-    <button className="werewolves-rules-desktop" type="button" onClick={() => setOpen(true)}>Rules &amp; roles</button>
+    {inLobbyHeader ? headerSlot && createPortal(desktopButton, headerSlot) : desktopButton}
     {slot && createPortal(<button className="werewolves-rules-mobile" type="button" aria-label="Rules and roles" title="Rules and roles" onClick={() => setOpen(true)}>
       <span aria-hidden="true">ⓘ</span>
     </button>, slot)}
-    {open && <Modal title="Werewolves rules and roles" onClose={() => setOpen(false)} wide><Rules snapshot={snapshot} /></Modal>}
+    {open && <Modal title="Werewolves rules and roles" onClose={() => setOpen(false)} wide headSlot><Rules snapshot={snapshot} /></Modal>}
   </>;
 }
 
@@ -122,14 +130,10 @@ function Lobby({ snapshot, userId, isAdmin, isDisplay, send }: GameLobbyProps<We
 
   return (
     <>
-      <div className="werewolves-heading">
-        <div><h2>{snapshot.townName || "Werewolves"}</h2></div>
-        <RulesButton snapshot={snapshot} />
-      </div>
+      <RulesButton snapshot={snapshot} inLobbyHeader />
       <div className="werewolves-lobby-grid">
         <section className="card">
           <div className="row between"><h2>Village seats</h2><span className="pill">{snapshot.villageCount}/{snapshot.villageCapacity} roles · {snapshot.maxPlayers} participants max</span></div>
-          <p className="muted small">The GM has a separate role-free seat. Extra lobby participants can spectate once all role slots are filled.</p>
           {snapshot.gm && <div className="werewolves-gm-seat"><strong>Game Master</strong><Person id={snapshot.gm.id} name={snapshot.gm.username} size={22} isYou={snapshot.gm.id === userId} /></div>}
           {snapshot.seats.length > 0 ? <ol className="werewolves-lobby-seats">
             {snapshot.seats.map((player, index) => <li key={player.id}>
@@ -196,11 +200,11 @@ function targetChoices(snapshot: WerewolvesSnapshot, step: WerewolvesStep, actor
   if (kind === "wolf-target") {
     candidates = candidates.filter(seat => seat.faction !== "werewolf" && !seat.packRevealed);
   }
-  if (kind === "silence-target") {
+  if (kind === "silence-target" || kind === "sniffer-check") {
     const eligible = Array.isArray(step.data?.eligibleTargetIds) ? step.data.eligibleTargetIds : [];
     candidates = candidates.filter(seat => eligible.includes(seat.id));
   }
-  if (["old-knight-target", "seer-check", "hunter-shot", "lynch-spare", "mistrust-vote", "fool-win"].includes(kind)) {
+  if (["old-knight-target", "guard-check", "seer-check", "little-girl-check", "hunter-shot", "lynch-spare", "mistrust-vote", "fool-win"].includes(kind)) {
     candidates = candidates.filter(seat => seat.id !== actorId);
   }
   if (kind === "lynch-spare") {
@@ -253,6 +257,8 @@ function actionFromDraft(kind: string, draft: ActionDraft, optionCount: number):
   switch (kind) {
     case "mayor-nominations":
       return draft.candidate ? { candidate: draft.candidate === "yes" } : {};
+    case "mayor-election":
+      return draft.targetId ? { targetId: draft.targetId } : { abstain: true };
     case "town-name":
       return { name: draft.name };
     case "lovers":
@@ -338,6 +344,7 @@ function ActionForm({ snapshot, step, actorId, title, submitLabel, initialAction
   const selectTarget = (value: string, setValue: (value: string) => void, label: string, choices = options) => inline ? (
     <div role="group" aria-label={label} className="werewolves-inline-options">
       {["lovers", "mistrust-vote", "alchemist-actions"].includes(step.kind) && <span>{label}</span>}
+      {step.kind === "mayor-election" && <button type="button" aria-pressed={!value} onClick={() => setValue("")}>Abstain</button>}
       {choices.map(player => <button key={player.id} type="button" aria-pressed={!pass && value === player.id}
         onClick={() => { if (pass) update({ pass: false }); setValue(player.id); }}>
         {snapshot.isGM && <RoleIcon snapshot={snapshot} role={player.role} size={24} />}
@@ -394,7 +401,7 @@ function ActionForm({ snapshot, step, actorId, title, submitLabel, initialAction
     {step.kind === "wolf-target" && <>
       {(inline || !pass) && selectTarget(targetId, value => update({ targetId: value }), "Werewolf target")}
       {passControl("Skip the attack")}
-      {snapshot.wolfWarning && <p className="error">Wise Wolf warning: this target is protected or dangerous.</p>}
+      {snapshot.wolfWarning && <p className="error">Wise Wolf warning: thumbs-down on this target. You may still keep it.</p>}
     </>}
     {["big-bad-wolf", "silence-target", "hunter-shot"].includes(step.kind) && (inline || !pass)
       && selectTarget(targetId, value => update({ targetId: value }), step.kind === "big-bad-wolf" ? "Kill" : step.kind === "silence-target" ? "Silence" : "Shoot")}
@@ -475,6 +482,15 @@ const resultObserver = (step: WerewolvesStep) => ({
   "feeling-watched": "imitated player", "throatcutter-result": "throatcut target"
 }[step.kind] ?? "Player");
 
+/** The Little Girl's result: where the checked player went tonight, and who came to them. */
+function littleGirlResult(snapshot: WerewolvesSnapshot, step: WerewolvesStep): string {
+  const names = (value: unknown) => {
+    const ids = Array.isArray(value) ? value.map(String) : [];
+    return ids.length ? ids.map(id => snapshot.seats.find(player => player.id === id)?.username ?? id).join(", ") : "nobody";
+  };
+  return `Went to: ${names(step.data?.wentToIds)}. Visited by: ${names(step.data?.visitedByIds)}.`;
+}
+
 function RoleCheckResult({ snapshot, step }: { snapshot: WerewolvesSnapshot; step: WerewolvesStep }) {
   if (step.kind === "throatcutter-result") return <div className="werewolves-sniffer-result">
     <h3>Throatcut result</h3>
@@ -493,11 +509,7 @@ function RoleCheckResult({ snapshot, step }: { snapshot: WerewolvesSnapshot; ste
   return <div className="werewolves-sniffer-result">
     <h3>{resultObserver(step)} result</h3>
     <p>{target?.username ?? "The checked player"}: {step.kind === "little-girl-result"
-      ? <strong>{step.data?.visited
-        ? `Visited: ${Array.isArray(step.data.visitedIds) && step.data.visitedIds.length
-          ? step.data.visitedIds.map(id => snapshot.seats.find(player => player.id === id)?.username ?? String(id)).join(", ")
-          : "a player (destination was not recorded)"}.`
-        : "Did not visit anyone tonight."}</strong>
+      ? <strong>{littleGirlResult(snapshot, step)}</strong>
       : step.kind === "guard-result"
       ? <strong>{step.data?.result === "thumbs-up" ? "Thumbs-up — the dog detected a Werewolf." : "Thumbs-down — the dog did not detect a Werewolf."}</strong>
       : revealedRole
@@ -532,6 +544,14 @@ function PlayerActions({ snapshot, userId, send }: Pick<GameLobbyProps<Werewolve
     <ResultConfirmation value={value} onChange={value => send({ type: "select_action", value })} />
     <p className="muted small">The GM can continue after the result is marked as seen.</p>
   </section>;
+  if (step.kind === "lovers-meet") {
+    const partner = snapshot.seats.find(seat => seat.id === snapshot.lovers?.find(id => id !== userId));
+    return <section className="card werewolves-player-action">
+      <p>You are in love with <strong>{partner?.username ?? "your partner"}</strong>. Confirm once you have seen who your partner is.</p>
+      <ResultConfirmation value={value} onChange={value => send({ type: "select_action", value })} />
+      <p className="muted small">The GM can continue after both lovers have marked this as seen.</p>
+    </section>;
+  }
   return <section className="card werewolves-player-action">
     <p>{snapshot.privatePrompt?.prompt}</p>
     <ActionForm key={`${step.id}-${userId}-${step.kind === "town-name" ? "" : JSON.stringify(value)}`} snapshot={snapshot} step={step} actorId={userId} inline initialAction={value} onChange={action => send({ type: "select_action", value: action })} />
@@ -554,6 +574,26 @@ const GM_CHOICE_STEPS = new Set([
   "lynch-result", "mayor-nominations", "skip-vote", "mistrust-vote", "executioner-vote"
 ]);
 
+/**
+ * Why the GM cannot confirm the Werewolves' attack yet, or null when they can. The server only
+ * accepts the attack once every participating Werewolf has chosen the same target (or skip).
+ */
+function wolfTargetBlocker(snapshot: WerewolvesSnapshot, step: WerewolvesStep): string | null {
+  if (step.kind !== "wolf-target" || step.override) return null;
+  const submissions = step.submissions ?? {};
+  const wolves = snapshot.seats.filter(player => player.alive && !player.absent && player.faction === "werewolf");
+  if (!wolves.length) return null;
+  const chosen = wolves.filter(player => submissions[player.id]).length;
+  if (chosen < wolves.length) {
+    return `Cannot confirm yet: waiting for every Werewolf to choose (${chosen} of ${wolves.length} chosen)`;
+  }
+  const choices = wolves.map(player => submissions[player.id].pass === true ? null : submissions[player.id].targetId);
+  if (choices.some(choice => choice !== choices[0])) {
+    return "Cannot confirm: the Werewolves must all choose the same target (or all skip)";
+  }
+  return null;
+}
+
 function confirmationSummary(snapshot: WerewolvesSnapshot, step: WerewolvesStep): string {
   const playerName = (id: unknown) => snapshot.seats.find(player => player.id === id)?.username ?? String(id);
   if (step.kind === "lynch-result") {
@@ -574,6 +614,7 @@ function confirmationSummary(snapshot: WerewolvesSnapshot, step: WerewolvesStep)
   };
   const describe = (action: Record<string, unknown>): string => {
     if (action.pass === true) return step.kind === "wolf-target" ? "Skip the attack" : "Pass";
+    if (action.abstain === true) return "Abstains";
     const labels: Record<string, string> = {
       targetId: "Target", targetIds: "Targets", candidate: "Run for mayor", skip: "Skip lynch",
       reveal: "Reveal Judge", acknowledged: "Seen it", name: "Town name",
@@ -590,15 +631,30 @@ function confirmationSummary(snapshot: WerewolvesSnapshot, step: WerewolvesStep)
   if (step.kind === "wolf-target") {
     if (step.override) return describe(step.override);
     if (!participants.length) return "No participating Werewolves — no attack";
-    if (participants.some(player => !submissions[player.id])) return "Waiting for every Werewolf to choose a target";
-    const choices = participants.map(player => submissions[player.id].pass === true ? null : submissions[player.id].targetId);
-    if (choices.some(choice => choice !== choices[0])) return "Werewolves disagree — no target to confirm";
-    return choices[0] === null ? "Skip the attack" : `Werewolf target: ${playerName(choices[0])}`;
+    const blocked = wolfTargetBlocker(snapshot, step);
+    if (blocked) return blocked;
+    const choice = submissions[participants[0].id];
+    return choice.pass === true ? "Skip the attack" : `Werewolf target: ${playerName(choice.targetId)}`;
   }
   if (step.kind === "mayor-nominations") {
     const names = Object.entries(submissions).filter(([, value]) => value.candidate === true).map(([id]) => playerName(id));
     const waiting = participants.filter(player => !submissions[player.id]).length;
     return `Running for mayor: ${names.join(", ") || "Nobody"}${waiting ? ` — waiting for ${waiting} choice(s)` : ""}`;
+  }
+  if (step.kind === "mayor-election") {
+    if (typeof step.override?.targetId === "string") return `Mayor (GM choice): ${playerName(step.override.targetId)}`;
+    const counts = new Map<string, number>();
+    participants.forEach(player => {
+      const vote = submissions[player.id]?.targetId;
+      if (typeof vote === "string") counts.set(vote, (counts.get(vote) ?? 0) + 1);
+    });
+    const top = Math.max(0, ...counts.values());
+    if (top === 0) return "No votes yet — the GM must choose the mayor";
+    const leaders = [...counts].filter(([, count]) => count === top).map(([id]) => playerName(id));
+    const votes = `${top} vote${top === 1 ? "" : "s"}`;
+    return leaders.length === 1
+      ? `Predicted mayor: ${leaders[0]} (${votes})`
+      : `Tied at ${votes}: ${leaders.join(", ")} — the GM must choose`;
   }
   if (step.kind === "skip-vote") {
     const waiting = participants.filter(player => !submissions[player.id]).length;
@@ -612,10 +668,14 @@ function confirmationSummary(snapshot: WerewolvesSnapshot, step: WerewolvesStep)
     const result = step.kind === "throatcutter-result" ? "Their throat was cut"
       : step.kind === "feeling-watched" ? "A Wolfchild is imitating this player"
       : step.kind === "little-girl-result"
-      ? step.data?.visited ? `Visited: ${Array.isArray(step.data.visitedIds) && step.data.visitedIds.length ? step.data.visitedIds.map(playerName).join(", ") : "destination not recorded"}` : "Did not visit anyone"
+      ? littleGirlResult(snapshot, step)
       : step.kind === "guard-result" ? String(step.data?.result) : role?.name ?? "Thumbs-down";
     return `${playerName(step.data?.targetId)}: ${result} — ${
       gmInitialAction(snapshot, step)?.acknowledged === true ? `Seen by the ${observer}` : `Waiting for the ${observer}'s acknowledgement`}`;
+  }
+  if (step.kind === "lovers-meet") {
+    const lovers = snapshot.lovers ?? [];
+    return lovers.map(id => `${playerName(id)}: ${submissions[id]?.acknowledged === true ? "Seen it" : "Waiting"}`).join(" · ") || "No lovers to wake";
   }
   if (step.override) return describe(step.override);
   if (step.actorMode === "living") {
@@ -753,6 +813,13 @@ function GMControls({ snapshot, userId, send }: Pick<GameLobbyProps<WerewolvesSn
           ? `The ${resultObserver(step)} has seen the result.`
           : `Waiting for the ${resultObserver(step)} to confirm seeing the result.`}</p>
       </>}
+      {step.kind === "lovers-meet" && <div className="werewolves-submissions">
+        <strong>Lovers’ confirmations</strong>
+        {snapshot.seats.filter(player => snapshot.lovers?.includes(player.id)).map(player => <div key={player.id} className="werewolves-gm-choice-row">
+          <strong>{player.username}</strong>
+          <ResultConfirmation value={step.submissions?.[player.id]} onChange={vote => submitGM({ forUserId: player.id, vote })} />
+        </div>)}
+      </div>}
       {step.kind === "mayor-speeches" && <div className="werewolves-mayor-candidates">
         <h3>Running for mayor</h3>
         {snapshot.mayorCandidates.length > 0
@@ -815,7 +882,7 @@ function GMControls({ snapshot, userId, send }: Pick<GameLobbyProps<WerewolvesSn
           {" "}{String(snapshot.gmActions.lastWinCheck.living)} alive. The Fool is excluded from faction counts.
         </p>
       </div>}
-      {step.kind === "wolf-target" && step.wiseWolfWarning && <p className="error">Wise Wolf warning: a current target choice is dangerous. The wolves may still keep it unanimously.</p>}
+      {step.kind === "wolf-target" && step.wiseWolfWarning && <p className="error">Wise Wolf warning: a current target choice gets a thumbs-down. The wolves may still keep it unanimously.</p>}
       {groupAction && <div className="werewolves-submissions">
         <strong>Players’ current choices</strong>
         {membersForStep.map(player => {
@@ -842,7 +909,9 @@ function GMControls({ snapshot, userId, send }: Pick<GameLobbyProps<WerewolvesSn
       {notice && <p className="muted small">{notice}</p>}
       {snapshot.settings.moonCards && step.kind === "discussion" && <p className="muted small">Mark rule violations by selecting the player in the village list below.</p>}
       <div className="werewolves-gm-footer">
-        <button className="primary" disabled={PRIVATE_RESULT_STEPS.has(step.kind) && initialGMAction?.acknowledged !== true} onClick={() => send({ type: "confirm_step" })}>Confirm step and continue</button>
+        <button className="primary" disabled={(PRIVATE_RESULT_STEPS.has(step.kind) && initialGMAction?.acknowledged !== true)
+          || wolfTargetBlocker(snapshot, step) !== null
+          || (step.kind === "lovers-meet" && !(snapshot.lovers ?? []).every(id => !snapshot.seats.find(seat => seat.id === id)?.alive || step.submissions?.[id]?.acknowledged === true))} onClick={() => send({ type: "confirm_step" })}>Confirm step and continue</button>
         <span className="werewolves-confirm-summary" aria-live="polite"><strong>Confirming:</strong> {confirmationSummary(snapshot, step)}</span>
         {historyNavigation}
       </div>
@@ -870,7 +939,7 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
       </div>
     </div>
     {role && privateDataVisible && <div className={`werewolves-private-role ${role.faction}`}>
-      <RoleIcon snapshot={snapshot} role={role.id} size={56} /><div><strong>{role.name}</strong><p>{role.rule}</p>{viewer?.role === "wolfchild" && <small>Your current faction: {viewer.faction}</small>}</div>
+      <RoleIcon snapshot={snapshot} role={role.id} size={56} /><div><strong>{role.name}</strong><p>{role.rule}</p>{role.details && role.details.length > 0 && <ul className="werewolves-rule-details">{role.details.map((detail, index) => <li key={index}>{detail}</li>)}</ul>}{viewer?.role === "wolfchild" && <small>Your current faction: {viewer.faction}</small>}</div>
     </div>}
     {gm && <p className="werewolves-gm-banner"><strong>You are the Game Master.</strong> Private roles and game actions are shown only on your GM view.</p>}
     <div className="werewolves-public-step"><span className="pill">{snapshot.publicStep?.phase ?? "game"}</span><strong>{snapshot.publicStep?.prompt ?? "The game is in progress."}</strong></div>
@@ -904,7 +973,7 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
     {snapshot.publicActions.bearGrowl && <p className="werewolves-status">{snapshot.publicActions.bearGrowl.growl ? "The Bearman's bear growls." : "The Bearman's bear does not growl."}</p>}
     {snapshot.publicActions.moonCardName && <p className="werewolves-status">Today's Moon card: <strong>{snapshot.publicActions.moonCardName}</strong></p>}
     {!isDisplay && !gm && showSecret && snapshot.wolfchildTarget === userId && <p className="werewolves-status">A Wolfchild is imitating you.</p>}
-    {!isDisplay && (privateDataVisible || snapshot.privatePrompt?.kind === "lovers-meet") && snapshot.lovers?.includes(userId) && <p className="werewolves-status">{snapshot.privatePrompt?.kind === "lovers-meet" && "Wake up and meet your lover. "}You are in love with {snapshot.seats.find(seat => seat.id === snapshot.lovers?.find(id => id !== userId))?.username ?? "your partner"}.</p>}
+    {!isDisplay && privateDataVisible && snapshot.privatePrompt?.kind !== "lovers-meet" && snapshot.lovers?.includes(userId) && <p className="werewolves-status">You are in love with {snapshot.seats.find(seat => seat.id === snapshot.lovers?.find(id => id !== userId))?.username ?? "your partner"}.</p>}
     {privateDataVisible && snapshot.privateResults && Object.keys(snapshot.privateResults).length > 0 && <section className="card werewolves-private-results">
       <h3>Private results</h3>
       {Object.entries(snapshot.privateResults).map(([key, value]) => <p key={key}><strong>{key.replaceAll("-", " ")}:</strong> {isRecord(value) ? JSON.stringify(value) : String(value)}</p>)}

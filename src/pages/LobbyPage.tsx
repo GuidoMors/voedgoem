@@ -230,6 +230,7 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
             <h1>{snapshot.name}</h1>
             <div className="row lobby-head-right">
               <span className="host-tag">Hosted by {snapshot.host.name}{status === "reconnecting" && " · reconnecting…"}</span>
+              <div id="lobby-head-actions" className="lobby-head-actions" />
             </div>
           </div>}
           {(droewPlaying || droewRoundsResults) && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}

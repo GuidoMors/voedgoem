@@ -1702,6 +1702,9 @@ button.primary:not([class*="cn-"]) {
   gap: 10px;
   flex-wrap: nowrap;
 }
+.lobby-head-actions:empty {
+  display: none;
+}
 .host-tag {
   font-size: 10px;
   color: var(--muted);

@@ -13,7 +13,10 @@ export interface WerewolvesRole {
   faction: WerewolvesFaction;
   icon: string;
   iconPath: string;
+  /** One-sentence summary of the role. */
   rule: string;
+  /** Extra rules shown below the summary. */
+  details?: string[];
 }
 
 export interface WerewolvesSeat {
