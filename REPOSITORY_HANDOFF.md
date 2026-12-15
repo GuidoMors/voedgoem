@@ -1,5 +1,12 @@
 # Repository Handoff
 
+## Session close: Werewolves lobby, rules and role fixes
+
+- Merged server `6e29a87` and frontend `9e10d29` to `main` from `feature/werewolves-lobby-cleanup`.
+- Fixes step-history growth that crashed long Werewolves lobbies with `SQLITE_TOOBIG`; older games shrink on load.
+- Validated with server tests (737 pass), frontend tests (107 pass), type-checks, the frontend build and headless browser checks.
+- No deployment or remote migration was performed.
+
 ## Session close: Droewgoem telephone controls
 
 - Merged frontend `ad446c8` and server `f007c8e` to `main`, updating telephone word counts and finished controls.
