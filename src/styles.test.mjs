@@ -129,7 +129,8 @@ test("Woerdgoem collects private word answers and reveals their authors with vot
   const types = await readFile(new URL("./games/codenames/types.ts", import.meta.url), "utf8");
   const styles = await readFile(new URL("./games/codenames/styles.css", import.meta.url), "utf8");
   assert.ok(lobby.includes("<FavoredQuestionPrompt question={snapshot.myQuestion}"), "Players need a pre-game prompt");
-  assert.ok(prompt.includes('type: "question_answer", word: null'), "Players can skip the question");
+  assert.ok(lobby.includes("Unanswered questions are skipped when the host starts."), "Players can leave the question unanswered");
+  assert.ok(!prompt.includes("Skip question"), "The optional question does not need a skip button");
   assert.ok(lobby.includes("snapshot.recommendations.filter"), "The results need to match recommendations to cards");
   assert.ok(lobby.includes("avatars[recommendation.userId]"), "The recommendation needs the author's avatar");
   assert.ok(lobby.includes('type: "recommendation_vote"'), "Players need a thumbs-up action");
@@ -199,7 +200,8 @@ test("31 Seconds shows private questions and scoring-only recommendation votes",
     const html = render({ phase });
     assert.match(html, /placeholder="Buildings"/);
     assert.match(html, /increased chance/);
-    assert.match(html, /Skip question/);
+    assert.match(html, /Unanswered questions are skipped when the game starts/);
+    assert.doesNotMatch(html, /Skip question/);
   }
   const scoring = render({ phase: "playing" });
   assert.match(scoring, /aria-label="Suggested by Alice" role="img"><canvas[^>]*><\/canvas><\/span><button[^>]*aria-label="Thumbs up Red House by Alice/);
@@ -332,7 +334,8 @@ test("Cookaloor preserves board input and keeps game status in the recipe drawer
   assert.ok(lobby.includes('className="cookaloor-player-group"'), "All parts of an avatar must share one depth group");
   assert.ok(lobby.includes("a[1].y - b[1].y"), "Cookaloor must depth-sort whole players by exact Y, including within a row");
   assert.ok(lobby.includes('layers={AVATAR_HAND_LAYERS}'), "Avatar hands must render in a separate depth layer");
-  assert.ok(lobby.includes("elements.body.style.clipPath = clip"), "The body must remain masked behind foreground blocks during movement");
+  assert.match(lobby, /elements\.body\.style\.clipPath = elements\.body\.dataset\.slipping === "true"\s*\? "none"\s*: avatarBlockClip\(/, "Movement must mask the body behind foreground blocks except while slipping");
+  assert.match(lobby, /const clipPath = player\.slipTicks > 0\s*\? "none"\s*: avatarBlockClip\(/, "The initial body mask must also be disabled while slipping");
   assert.ok(!lobby.includes("elements.top.style.clipPath"), "Movement must not clip heads or hats behind blocks");
   assert.match(lobby, /className=\{`cookaloor-player cookaloor-player-top[^\n]*\n\s*style=\{\{ zIndex: 1 \}\}/, "Heads and hats must render unclipped above blocks from the first frame");
   assert.ok(!lobby.includes("cookaloor-player-front"), "Character ordering must not depend on duplicate foreground avatars");
@@ -379,8 +382,10 @@ test("Cookaloor preserves board input and keeps game status in the recipe drawer
   assert.ok(lobby.includes("onPointerMove={boardPointerMove}"), "Holding or dragging on the board must update movement");
   assert.ok(lobby.includes("onDoubleClick"), "Mouse double-click on the board must request interaction");
   assert.ok(lobby.includes("now - previous.time < 350"), "Quick double-taps must request interaction");
-  assert.ok(lobby.includes("boardViewportWidth / 2"), "Cookaloor camera must center on the local player");
-  assert.ok(lobby.includes("boardViewportHeight / 2"), "Cookaloor camera must center vertically on the local player");
+  assert.match(lobby, /visionWidth = limitedVision \? Math\.min\(boardViewportWidth, IMPASTA_VISION_TILES \* cell\) : boardViewportWidth/, "Impasta vision must be limited to the configured width");
+  assert.match(lobby, /visionHeight = limitedVision \? Math\.min\(boardViewportHeight, IMPASTA_VISION_TILES \* cell\) : boardViewportHeight/, "Impasta vision must be limited to the configured height");
+  assert.match(lobby, /\(visionWidth \/ 2\) - \(renderedMe\.x \+ 0\.5\) \* cell/, "Cookaloor camera must center on the local player within the visible width");
+  assert.match(lobby, /\(visionHeight \/ 2\) - \(renderedMe\.y \+ 0\.5\) \* cell/, "Cookaloor camera must center vertically on the local player within the visible height");
   assert.ok(css.includes("--font-small: system-ui"), "Cookaloor must set the standard small font");
   assert.ok(css.includes("& .host-actions"), "Cookaloor host controls must use the standard font");
   assert.ok(css.includes("font-weight: 800"), "Cookaloor headers must remain bold");
