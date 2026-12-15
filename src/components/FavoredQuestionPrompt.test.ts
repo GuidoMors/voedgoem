@@ -25,6 +25,16 @@ test("The optional word question has a submit button but no skip button", () => 
   assert.doesNotMatch(html, /Skip question|Your word question/);
 });
 
+test("The answer label and description can be hidden", () => {
+  const html = renderToStaticMarkup(createElement(FavoredQuestionPrompt, {
+    question, send: () => {}, className: "question", answerLabel: ""
+  }));
+  assert.doesNotMatch(html, /<label>Your answer/);
+  assert.match(html, /aria-label="Your answer"/);
+  assert.doesNotMatch(html, /class="muted small"/);
+  assert.match(render(question), /<label>Your answer<input(?![^>]*aria-label)/);
+});
+
 test("Saved answers and previously skipped questions remain usable", () => {
   const saved = render({ ...question, answer: "Pyramids", answered: true });
   assert.match(saved, /value="Pyramids"/);

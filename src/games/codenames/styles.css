@@ -90,6 +90,72 @@ body[data-game="codenames"] {
     gap: 6px;
   }
 
+  .team-box .cn-seat-button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Lobby team boxes: stack contents so "Be operative" sits at the bottom of equal-height boxes */
+  .teamcard .team-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .teamcard .team-box > * {
+    margin: 0;
+  }
+
+  .teamcard .team-box > .cn-seat-button:last-child {
+    margin-top: auto;
+  }
+
+  /* Every player row reserves the 2px "you" border so it never shifts the layout */
+  & .team-box .row:has(.person) {
+    box-sizing: border-box;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    padding: 4px 8px;
+    box-shadow: none;
+  }
+
+  & .team-box :is(.names li, .row):has(.lobby-person-you) {
+    border-color: color-mix(in srgb, var(--neon) 72%, #000);
+  }
+
+  & .team-box :is(.names li, .row):has(.lobby-person-disconnected) {
+    border-color: color-mix(in srgb, var(--muted) 72%, #000);
+  }
+
+  .cn-hint-row {
+    margin-bottom: 10px;
+  }
+
+  /* Clue word, number and send button share one line while there is room; they wrap on narrow screens */
+  .cn-clue-row {
+    flex-wrap: wrap;
+  }
+
+  .cn-clue-row input {
+    flex: 1 1 220px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .cn-clue-row :is(select, button) {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  /* Clue number picker, including its opened option list, in Woerdgoem white and black */
+  & .cn-clue-row select,
+  & .cn-clue-row select option {
+    color-scheme: light;
+    background: #fffdf5;
+    color: #2b2118;
+  }
+
   .cn-question-card input::placeholder {
     color: #7d6e58;
     opacity: 1;
@@ -184,7 +250,7 @@ body[data-game="codenames"] {
     justify-content: center;
     text-align: center;
     min-height: 76px;
-    padding: 12px 6px;
+    padding: 12px 11px;
     letter-spacing: 0.02em;
     border-width: 3px;
   }
@@ -258,9 +324,14 @@ body[data-game="codenames"] {
     min-width: 0;
   }
 
+  /* In-game, use more of large screens than the shared 1100px page width */
+  & .page:has(.cn-layout) {
+    max-width: 1800px;
+  }
+
   .cn-board {
     gap: 10px;
-    max-width: 1120px;
+    max-width: 1560px;
     margin-left: auto;
     margin-right: auto;
   }
@@ -272,16 +343,13 @@ body[data-game="codenames"] {
     text-overflow: clip;
   }
 
-  .cn-card.cn-word-lg {
-    font-size: 0.82rem;
-  }
-
-  .cn-card.cn-word-xl {
-    font-size: 0.68rem;
-  }
-
-  .cn-card.cn-word-xxl {
-    font-size: 0.58rem;
+  /* Card words stay on one line; Lobby.tsx shrinks the font only when a word would overflow its card */
+  .cn-word {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
   }
 
   .cn-side {
@@ -330,6 +398,15 @@ body[data-game="codenames"] {
     margin-left: 4px;
     padding: 0 6px;
     font-size: 10px;
+  }
+
+  /* The spymaster is marked by a thick border in their team colour */
+  & .cn-side .team-red .names li.cn-spymaster {
+    border: 3px solid #b91c1c;
+  }
+
+  & .cn-side .team-blue .names li.cn-spymaster {
+    border: 3px solid #1d4ed8;
   }
 
   @media (max-width: 800px) {
@@ -392,11 +469,8 @@ body[data-game="codenames"] {
 
   @media (max-width: 700px) {
     .cn-card {
-      white-space: normal;
-      overflow-wrap: normal;
-      word-break: normal;
       font-size: 0.8rem;
-      padding: 14px 2px;
+      padding: 14px 8px;
     }
     .cn-status-bar {
       flex-wrap: wrap;
@@ -407,18 +481,6 @@ body[data-game="codenames"] {
     }
     .cn-remaining {
       white-space: normal;
-    }
-  }
-
-  @media (max-width: 359px) {
-    .cn-board {
-      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    }
-  }
-
-  @media (min-width: 360px) and (max-width: 700px) {
-    .cn-board {
-      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     }
   }
 
@@ -699,8 +761,6 @@ body[data-game="codenames"] {
 
   & .cn-result-card.has-recommendations .cn-result-word {
     min-width: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 
   & .cn-recommendation-avatars,

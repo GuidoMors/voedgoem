@@ -29,18 +29,18 @@ The clue number selector supports 1–9 and unlimited. Do not offer or send 0.
 
 ## Board and word sizing
 
-The board uses a maximum width of 1120px and cards use an 82px minimum height.
+In-game the page widens to a maximum of 1800px (the shared page is 1100px), the board uses a maximum width of 1560px and cards use an 82px minimum height.
 The lobby layout reserves 200px for the player panel.
 
-Card words receive a length-specific CSS class in `Lobby.tsx`:
+Every card word sits in a `.cn-word` span and stays on one line. All words
+start at the card's base font size; `fitWord` in `Lobby.tsx` shrinks a word
+only when it would overflow its card, measuring the real text width and
+re-fitting whenever the board resizes (minimum 8px). Do not size words by letter
+count, and do not let card words wrap.
 
-- 9–11 characters: `cn-word-lg`
-- 12–14 characters: `cn-word-xl`
-- 15 or more characters: `cn-word-xxl`
-
-Keep these classes in `styles.css` and preserve the word-on-one-line behavior
-with overflow prevention. Add further breakpoint classes if a future mobile
-layout or word source needs smaller text.
+On phones (700px and narrower) `Lobby.tsx` picks 2–5 cards per row from the
+longest word on the board. Do not force a fixed column count in CSS; only the
+results board keeps a fixed 2 columns on phones for its avatars and votes.
 
 ## Tag interaction
 

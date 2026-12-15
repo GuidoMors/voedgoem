@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Avatar, AvatarsContext, Person } from "../../avatar/Avatar";
 import { defaultAvatar } from "../../avatar/model";
 import { HostControlsTab } from "../../components/HostControlsTab";
@@ -11,12 +11,22 @@ import type { CodenamesSnapshot, CodenamesSeat, Role, Team } from "./types";
 const TEAMS: Team[] = ["red", "blue"];
 const label = (team: Team) => (team === "red" ? "Red" : "Blue");
 const categoryLabel = (category: string) => category.replace(/_/g, " ").replace(/\b[a-z]/g, letter => letter.toLocaleUpperCase());
-function wordSizeClass(word: string) {
-  const length = word.replace(/\s/g, "").length;
-  if (length > 14) return "cn-word-xxl";
-  if (length > 11) return "cn-word-xl";
-  if (length > 8) return "cn-word-lg";
-  return "";
+const MIN_WORD_FONT_PX = 8;
+
+// Shrink a card word only as far as needed to fit its card on one line.
+function fitWord(word: HTMLElement) {
+  word.style.fontSize = "";
+  const available = word.clientWidth;
+  const natural = word.scrollWidth;
+  if (available <= 0 || natural <= available) return;
+  const base = parseFloat(getComputedStyle(word).fontSize);
+  let size = Math.max(MIN_WORD_FONT_PX, Math.floor(base * available / natural * 10) / 10);
+  word.style.fontSize = `${size}px`;
+  // Sub-pixel rounding can still leave a pixel of overflow; step down until it fits.
+  for (let i = 0; i < 8 && size > MIN_WORD_FONT_PX && word.scrollWidth > word.clientWidth; i++) {
+    size = Math.max(MIN_WORD_FONT_PX, size - 0.5);
+    word.style.fontSize = `${size}px`;
+  }
 }
 
 export function CodenamesLobby({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<CodenamesSnapshot>) {
@@ -35,11 +45,10 @@ function TeamBoxes({ snapshot, userId, isHost, isAdmin, send }: { snapshot: Code
         const operatives = members.filter(item => item.role === "operative");
         return (
           <div key={team} className={`team-box team-${team}`}>
-            <h3>{label(team)} team</h3>
             <p className="small muted">Spymaster</p>
-            <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} isAdmin={isAdmin} send={send} />}</> : <span className="muted">Empty</span>}</p>
+            <p className="row between">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} isAdmin={isAdmin} send={send} />}</> : <span className="muted">-</span>}</p>
             <p className="small muted">Operatives</p>
-            {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row"><KickButton id={item.id} name={item.username} isHost={isHost} isAdmin={isAdmin} send={send} /></span></li>)}</ul>}
+            {operatives.length === 0 ? <p className="muted">-</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row"><KickButton id={item.id} name={item.username} isHost={isHost} isAdmin={isAdmin} send={send} /></span></li>)}</ul>}
           </div>
         );
       })}
@@ -72,7 +81,7 @@ function Draft({ snapshot, seat, userId, isHost, isAdmin, send }: { snapshot: Co
         {!isHost && <p className="muted small">Spymasters take turns drafting. {snapshot.host.name} starts the game.</p>}
       </section>
     </div>
-    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="cn-question-card" description="Your answer appears on the board anonymously; your name and avatar are revealed after the game. Unanswered questions are skipped when the host starts." />
+    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="cn-question-card" answerLabel="" />
     {isHost && <HostControlsTab>
       <div className="host-actions">
         <button className="primary" onClick={() => send({ type: "begin" })}>Start game</button>
@@ -105,13 +114,12 @@ function Waiting({ snapshot, seat, userId, isHost, isAdmin, send }: { snapshot: 
             const is = (role: Role) => seat?.team === team && seat.role === role;
             return (
               <div key={team} className={`team-box team-${team}`}>
-                <h3>{label(team)} team</h3>
                 <p className="small muted">Spymaster</p>
-                <p className="row">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} isAdmin={isAdmin} send={send} />}</> : <span className="muted">Empty</span>}</p>
-                <button disabled={is("spymaster") || (!!spymaster && spymaster.id !== seat?.id)} onClick={() => sit("spymaster")}>Be spymaster</button>
+                <p className="row between">{spymaster ? <><Person id={spymaster.id} name={spymaster.username} isYou={spymaster.id === userId} />{snapshot.phase === "lobby" && <KickButton id={spymaster.id} name={spymaster.username} isHost={isHost} isAdmin={isAdmin} send={send} />}</> : <span className="muted">-</span>}</p>
+                <button className="cn-seat-button" disabled={is("spymaster") || (!!spymaster && spymaster.id !== seat?.id)} onClick={() => sit("spymaster")}>Be spymaster</button>
                 <p className="small muted">Operatives</p>
-                {operatives.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row"><KickButton id={item.id} name={item.username} isHost={isHost} isAdmin={isAdmin} send={send} /></span></li>)}</ul>}
-                <button disabled={is("operative") || (full && !seat)} onClick={() => sit("operative")}>Be operative</button>
+                {operatives.length === 0 ? <p className="muted">-</p> : <ul className="names">{operatives.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><span className="row"><KickButton id={item.id} name={item.username} isHost={isHost} isAdmin={isAdmin} send={send} /></span></li>)}</ul>}
+                <button className="cn-seat-button" disabled={is("operative") || (full && !seat)} onClick={() => sit("operative")}>Be operative</button>
               </div>
             );
           })}
@@ -123,7 +131,7 @@ function Waiting({ snapshot, seat, userId, isHost, isAdmin, send }: { snapshot: 
         {!isHost && <p className="muted small">Waiting for {snapshot.host.name} to start the draft.</p>}
       </section>
     </div>
-    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="cn-question-card" description="Your answer appears on the board anonymously; your name and avatar are revealed after the game. Unanswered questions are skipped when the host starts." />
+    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="cn-question-card" answerLabel="" />
     {isHost && <HostControlsTab>
       <div className="host-actions">
         <label className="field">
@@ -140,7 +148,6 @@ function Waiting({ snapshot, seat, userId, isHost, isAdmin, send }: { snapshot: 
         </div>
         <button className="primary" disabled={!validWordCount || !validHintLimit} onClick={() => send({ type: "start", wordCount, hintLimit })}>Start draft</button>
         {(!validWordCount || !validHintLimit) && <p className="muted small">Choose between 9 and {Math.min(60, snapshot.wordPoolSize)} words and 0 to 10 hints per spymaster.</p>}
-        <p className="muted small">Scramble teams assigns everyone connected to balanced teams with one spymaster per team. Scramble spymasters only reassigns the two spymaster roles.</p>
       </div>
     </HostControlsTab>}
     </>
@@ -168,6 +175,17 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
   const wide = Math.ceil(Math.sqrt(snapshot.board.length));
   // On phones, use as many columns as fit the longest word on one line.
   const columns = viewport > 700 ? wide : Math.max(2, Math.min(wide, Math.floor((viewport - 40) / (longest * 8 + 22))));
+  const boardRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    const fit = () => board.querySelectorAll<HTMLElement>(".cn-word").forEach(fitWord);
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(board);
+    void document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, [snapshot.board, snapshot.recommendations, columns, playing]);
   const myTurn = playing && seat?.team === snapshot.turn;
   const canClue = myTurn && seat?.role === "spymaster" && !snapshot.clue;
   const canGuess = myTurn && seat?.role === "operative" && !!snapshot.clue;
@@ -199,7 +217,7 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
       ? `${label(snapshot.winner!)} team wins — the other team found the assassin!`
       : `${label(snapshot.winner!)} team wins — all agents found!`;
   } else if (clue) {
-    const left = clue.max === null ? "unlimited" : `${clue.max - clue.guesses} left`;
+    const left = clue.max === null ? "∞" : `${clue.max - clue.guesses} left`;
     status = `${label(snapshot.turn)} operatives guess · clue “${clue.word}” ${clue.number ?? "∞"} · guesses ${left}`;
   } else {
     status = `${label(snapshot.turn)} spymaster is thinking of a clue…`;
@@ -225,17 +243,11 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
         {playing && snapshot.turnEndsAt && <TurnTimer snapshot={snapshot} />}
         {snapshot.remaining && <span className="small cn-remaining"><span className="text-red">Red</span> <strong>{snapshot.remaining.red}</strong> · <span className="text-blue">Blue</span> <strong>{snapshot.remaining.blue}</strong></span>}
       </div>
-      <p className="muted small">
-        {seat
-          ? <>You are <strong className={`text-${seat.team}`}>{label(seat.team)} {seat.role}</strong>.</>
-          : "You are spectating."}
-        {playing && seat?.role === "spymaster" && " You can see every card."}
-      </p>
 
-      <div className={`cn-board${!playing && snapshot.recommendations.length > 0 ? " cn-results-board" : ""}`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      <div ref={boardRef} className={`cn-board${!playing && snapshot.recommendations.length > 0 ? " cn-results-board" : ""}`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {snapshot.board.map((card, index) => {
           const hintable = canHint && hintMode && !card.revealed && seat && card.color === (seat.team === "red" ? "blue" : "red") && !card.hint;
-          const cardClass = `cn-card ${wordSizeClass(card.word)} ${card.color ? `c-${card.color}` : ""} ${card.revealed ? "revealed" : card.color ? "hinted" : ""} ${card.hint ? `hint-${card.hint} hint-${card.hintTeam}` : ""} ${hintable ? "hintable" : ""}`;
+          const cardClass = `cn-card ${card.color ? `c-${card.color}` : ""} ${card.revealed ? "revealed" : card.color ? "hinted" : ""} ${card.hint ? `hint-${card.hint} hint-${card.hintTeam}` : ""} ${hintable ? "hintable" : ""}`;
           if (!playing) {
             const wordKey = card.word.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
             const recommendations = snapshot.recommendations.filter(item =>
@@ -251,7 +263,7 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
                     </span>
                   ))}
                 </span>}
-                <span className="cn-result-word" title={card.word}>{card.word}</span>
+                <span className="cn-word cn-result-word" title={card.word}>{card.word}</span>
                 {recommendations.length > 0 && <span className="cn-recommendation-votes">
                   {recommendations.map(recommendation => {
                     const voteLabel = `${recommendation.hasVoted ? "You voted for" : "Thumbs up"} ${recommendation.word} by ${recommendation.username} (${categoryLabel(recommendation.category)}): ${recommendation.voteCount} votes${recommendation.approved ? ", Favored Word" : ""}`;
@@ -291,14 +303,14 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
               {card.tags.length > 0 && <span className="tag-stack">{card.tags.map(name => <span key={name} className={`tag-label tag-${snapshot.turn}`}>{name}</span>)}</span>}
               {card.hint === "received" && <span className="hint-tag">Hint</span>}
               {card.hint === "given" && <span className="hint-tag">{card.hintTo ?? "Hinted"}</span>}
-              {card.word}
+              <span className="cn-word">{card.word}</span>
             </button>
           );
         })}
       </div>
 
       {canHint && (
-        <div className="row">
+        <div className="row cn-hint-row">
           <button className={hintMode ? "primary" : ""} disabled={!snapshot.hintsLeft} onClick={() => setHintMode(mode => !mode)}>
             {hintMode ? "Pick one of your words…" : `Hint a word (${snapshot.hintsLeft} left)`}
           </button>
@@ -310,11 +322,11 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
       {canClue && (
         <section className="card">
           <h2>Give a clue</h2>
-          <div className="row">
+          <div className="row cn-clue-row">
             <input placeholder="One word" value={clueWord} maxLength={30} onChange={event => setClueWord(event.target.value)} onKeyDown={event => event.key === "Enter" && submitClue()} />
             <select value={clueNumber} onChange={event => setClueNumber(event.target.value)}>
               {Array.from({ length: 9 }, (_, n) => <option key={n + 1} value={n + 1}>{n + 1}</option>)}
-              <option value="unlimited">Unlimited</option>
+              <option value="unlimited" aria-label="Unlimited">∞</option>
             </select>
             <button className="primary" disabled={!clueWord.trim()} onClick={submitClue}>Send clue</button>
           </div>
@@ -327,8 +339,7 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
         ? <button className="primary" onClick={() => send({ type: "exit" })}>Back to lobby</button>
         : <p className="muted small">Waiting for {snapshot.host.name} to return to the lobby.</p>)}
     </div>
-    <aside className="cn-side">
-      <h3>Players</h3>
+    <aside className="cn-side" aria-label="Players">
       {TEAMS.map(team => {
         const members = snapshot.seats.filter(item => item.team === team);
         return (
@@ -336,8 +347,8 @@ function Table({ snapshot, seat, userId, isHost, send }: { snapshot: CodenamesSn
             <h4>{label(team)}{playing && <TeamTime snapshot={snapshot} team={team} />}</h4>
             <ul className="names">
               {[...members.filter(item => item.role === "spymaster"), ...members.filter(item => item.role === "operative")].map(item => (
-                <li key={item.id}>
-                  <Person id={item.id} name={item.username} size={20} isYou={item.id === userId} disconnected={!item.connected} />{item.role === "spymaster" && <span className="pill">spy</span>}
+                <li key={item.id} className={item.role === "spymaster" ? "cn-spymaster" : undefined} title={item.role === "spymaster" ? "Spymaster" : undefined}>
+                  <Person id={item.id} name={item.username} size={20} isYou={item.id === userId} disconnected={!item.connected} />
                 </li>
               ))}
             </ul>

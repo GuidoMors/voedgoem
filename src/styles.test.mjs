@@ -129,7 +129,7 @@ test("Woerdgoem collects private word answers and reveals their authors with vot
   const types = await readFile(new URL("./games/codenames/types.ts", import.meta.url), "utf8");
   const styles = await readFile(new URL("./games/codenames/styles.css", import.meta.url), "utf8");
   assert.ok(lobby.includes("<FavoredQuestionPrompt question={snapshot.myQuestion}"), "Players need a pre-game prompt");
-  assert.ok(lobby.includes("Unanswered questions are skipped when the host starts."), "Players can leave the question unanswered");
+  assert.ok(lobby.includes('answerLabel="" />') && !lobby.includes("description="), "Woerdgoem's prompt shows no answer label or explanatory text");
   assert.ok(!prompt.includes("Skip question"), "The optional question does not need a skip button");
   assert.ok(lobby.includes("snapshot.recommendations.filter"), "The results need to match recommendations to cards");
   assert.ok(lobby.includes("avatars[recommendation.userId]"), "The recommendation needs the author's avatar");
@@ -250,7 +250,7 @@ test("Woerdgoem results put authors and individual votes on their matching card"
     assert.match(html, /You voted for RED FOX by Bob \(Fiction\): 3 votes, Favored Word/);
     assert.match(html, /aria-pressed="true" disabled="">👍<\/button>/);
     assert.doesNotMatch(html, /Player word recommendations/);
-    assert.match(html, /<span class="cn-result-word" title="Dog">Dog<\/span>/);
+    assert.match(html, /<span class="cn-word cn-result-word" title="Dog">Dog<\/span>/);
     const third = { ...snapshot.recommendations[0], id: "p3", userId: "p3" };
     assert.match(render({ recommendations: [...snapshot.recommendations, third] }), /has-recommendations" style="min-height:105px"/);
     assert.match(render({}, "spectator"), /aria-pressed="false" disabled="">👍<\/button>/);
