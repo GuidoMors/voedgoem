@@ -1252,6 +1252,13 @@ li:has(.lobby-person-disconnected),
   color: var(--stats-text, var(--muted));
   font-family: var(--font-small);
 }
+.modal-head-slot {
+  flex: 1;
+  min-width: 0;
+}
+.modal-head-slot .stats-game-picker {
+  margin: 0;
+}
 .stats-game-picker select {
   min-width: 220px;
   max-width: 100%;
@@ -1888,10 +1895,10 @@ html body .button[disabled] {
 .modal.stats-modal[data-game] .stats-page .muted {
   color: var(--stats-muted) !important;
 }
-.modal.stats-modal[data-game] .stats-page .stats-game-picker {
+.modal.stats-modal[data-game] .stats-game-picker {
   color: var(--stats-text) !important;
 }
-.modal.stats-modal[data-game] .stats-page .stats-game-picker select {
+.modal.stats-modal[data-game] .stats-game-picker select {
   background: var(--stats-panel) !important;
   border-color: var(--stats-edge) !important;
   color: var(--stats-text) !important;

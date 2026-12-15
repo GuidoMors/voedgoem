@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { Person } from "../avatar/Avatar";
+import { ModalHeadContent } from "../components/Modal";
 import type { Avatar } from "../avatar/model";
 import type { GameInfo } from "../types";
 
@@ -102,13 +103,13 @@ export function StatsPage({ userId, defaultGame, onGameChange }: { userId: strin
 
   return (
     <div className="page stats-page" data-game={game || undefined}>
-      <h1>Statistics</h1>
-      <label className="stats-game-picker">
-        <span>Game</span>
-        <select value={game} onChange={event => setGame(event.target.value)}>
-          {games.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </label>
+      <ModalHeadContent>
+        <label className="stats-game-picker">
+          <select aria-label="Game" value={game} onChange={event => setGame(event.target.value)}>
+            {games.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </label>
+      </ModalHeadContent>
       {error && <p className="error">{error}</p>}
       {!data ? <p className="muted">Loading…</p> : (
         <>

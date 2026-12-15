@@ -254,7 +254,7 @@
   box-shadow: 0 4px 0 #b58b50, inset 0 0 0 2px #fff !important;
 }
 
-.modal.stats-modal[data-game="cookaloor"] .stats-page .stats-game-picker select,
+.modal.stats-modal[data-game="cookaloor"] .stats-game-picker :is(select, option),
 .modal.stats-modal[data-game="cookaloor"] .stats-page input,
 .modal.stats-modal[data-game="cookaloor"] .stats-page button {
   border-radius: 10px !important;
@@ -544,7 +544,8 @@ body[data-game="cookaloor"] {
 
 body[data-game="cookaloor"] :is(.host-actions, .cookaloor-game, .topbar-bot-control, .profile-parts) :is(input, select, textarea, option),
 .modal.admin-modal[data-game="cookaloor"] .admin-page :is(input, select, textarea, option),
-.modal.stats-modal[data-game="cookaloor"] .stats-page :is(.stats-game-picker select, .stats-player-tools input, input, select, textarea, option),
+.modal.stats-modal[data-game="cookaloor"] .stats-game-picker :is(select, option),
+.modal.stats-modal[data-game="cookaloor"] .stats-page :is(.stats-player-tools input, input, select, textarea, option),
 .modal.chat-modal[data-game="cookaloor"] .chat-compose input {
   color: #000 !important;
   color-scheme: light;
