@@ -1629,15 +1629,18 @@ button.primary:not([class*="cn-"]) {
     min-height: 64px;
     box-sizing: border-box;
     align-items: center;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 6px;
   }
   .lobby-list li.hub-lobby>.hub-lobby-bar>.game-pill {
     flex: 0 0 auto;
   }
+  /* Lobby name gets its own full-width row above the game pill */
   .lobby-list li.hub-lobby>.hub-lobby-bar>strong {
+    order: -1;
+    flex: 0 0 100%;
     min-width: 0;
-    max-width: calc(100% - 145px);
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1646,11 +1649,7 @@ button.primary:not([class*="cn-"]) {
     flex: 0 0 auto;
   }
   .lobby-list li.hub-lobby>.hub-lobby-bar>.lobby-hosted-by {
-    min-width: 0;
-    flex: 1 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: none;
   }
   .lobby-list li.hub-lobby>.row,
   .lobby-list li.hub-lobby>.row:not(:only-child) {
