@@ -35,9 +35,33 @@ function useGameNow(snapshot: WordlePvpSnapshot) {
   return now;
 }
 
+function guessCount(count: number) {
+  return `${count} ${count === 1 ? "guess" : "guesses"}`;
+}
+
+function lobbyStartHint(snapshot: WordlePvpSnapshot) {
+  const filled = TEAM_IDS.filter(team => snapshot.teams[team].players.length > 0);
+  if (filled.length === 0) return "At least one team needs a player before the game can start.";
+  if (filled.length === 1) return `Only ${TEAM_NAMES[filled[0]]} has players, so this will be a one-team game.`;
+  return "Both teams have players, so Red and Blue will race each other.";
+}
+
 function formatTime(milliseconds: number) {
   const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function formatDuration(milliseconds: number) {
+  const total = Math.max(0, Math.round(milliseconds / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  const seconds = String(total % 60).padStart(2, "0");
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
+}
+
+/** The teams shown in this game: only the playing team in a one-team game. */
+function shownTeams(snapshot: WordlePvpSnapshot) {
+  return snapshot.singleTeam && snapshot.singleTeamId ? [snapshot.singleTeamId] : TEAM_IDS;
 }
 
 function PuzzleProgress({ puzzle, team }: { puzzle: WordlePuzzleSnapshot; team: WordleTeamId }) {
@@ -76,9 +100,10 @@ function PuzzleProgress({ puzzle, team }: { puzzle: WordlePuzzleSnapshot; team: 
   </li>;
 }
 
-function TeamPanel({ snapshot, team, now, isHost, isAdmin, send }: {
+function TeamPanel({ snapshot, team, now, userId, isHost, isAdmin, send }: {
   snapshot: WordlePvpSnapshot;
   team: WordleTeamId;
+  userId: string;
   now: number;
   isHost: boolean;
   isAdmin: boolean;
@@ -88,23 +113,25 @@ function TeamPanel({ snapshot, team, now, isHost, isAdmin, send }: {
   const viewerOnTeam = snapshot.viewer?.team === team;
   const activeClock = info.graceActive ? Math.max(0, info.remainingMs - Math.max(0, now - snapshot.now)) : 0;
   return <section className={`wp-team wp-team-${team} ${viewerOnTeam ? "wp-team-own" : "wp-team-opponent"}`} aria-label={`${TEAM_NAMES[team]} team`}>
+    <header className="wp-team-header"><h2>{TEAM_NAMES[team]}</h2></header>
     {info.graceActive && <div className="wp-team-timer">
       <strong className="wp-clock wp-clock-urgent">{formatTime(activeClock)}</strong>
     </div>}
     <p className={`wp-team-score wp-team-score-${team}`}>
       <span className="wp-team-solved"><strong>{info.solved}</strong> / {info.total} solved</span>
-      <span className="wp-team-guesses">{info.guesses} guesses</span>
+      <span className="wp-team-guesses">{guessCount(info.guesses)}</span>
     </p>
     {snapshot.phase === "playing"
       ? <ol className="wp-puzzle-spots">{info.puzzles.map(puzzle => <PuzzleProgress key={puzzle.id} puzzle={puzzle} team={team} />)}</ol>
       : <ul className="wp-player-list">
           {info.players.map(player => <li className={!player.connected ? "wp-offline" : ""} key={player.id}>
             <Person id={player.id} name={player.username} size={22} disconnected={!player.connected} />
-            {(isHost || isAdmin) && snapshot.phase === "lobby" && <KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} />}
+            {(isHost || isAdmin) && snapshot.phase === "lobby" && player.id !== userId && <KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} />}
           </li>)}
           {info.players.length === 0 && <li className="wp-muted">No players yet.</li>}
         </ul>}
     {snapshot.options.join && (!snapshot.viewer || snapshot.viewer.team !== team) && <button className="wp-join" onClick={() => send({ type: "join", team })}>Join {TEAM_NAMES[team]}</button>}
+    {snapshot.options.leave && viewerOnTeam && <button className="wp-leave" onClick={() => send({ type: "leave" })}>Spectate</button>}
   </section>;
 }
 
@@ -126,6 +153,16 @@ function GuessBoard({ snapshot, send }: { snapshot: WordlePvpSnapshot; send: (me
     return () => window.cancelAnimationFrame(frame);
   }, [snapshot.phase, snapshot.options.guess, waiting, feedback, current?.puzzleId]);
 
+  if (snapshot.phase === "results" && snapshot.singleTeam && snapshot.singleTeamId) {
+    const played = snapshot.teams[snapshot.singleTeamId];
+    return <section className="wp-puzzle wp-puzzle-result wp-solo-result" aria-live="polite">
+      <h2 className={`wp-winner-${snapshot.singleTeamId}`}>{played.solved} / {played.total} SOLVED</h2>
+      <p className="wp-solo-score">
+        {snapshot.durationMs !== null && <><span>in <strong>{formatDuration(snapshot.durationMs)}</strong></span> · </>}
+        <span><strong>{played.guesses}</strong> {played.guesses === 1 ? "guess" : "guesses"}</span>
+      </p>
+    </section>;
+  }
   if (snapshot.phase === "results") {
     const winner = snapshot.winner;
     return <section className="wp-puzzle wp-puzzle-result" aria-live="polite">
@@ -134,8 +171,8 @@ function GuessBoard({ snapshot, send }: { snapshot: WordlePvpSnapshot; send: (me
       </h2>
     </section>;
   }
-  if (!snapshot.viewer || !team) return <section className="wp-puzzle"><p className="wp-muted">Join a team to receive a puzzle.</p></section>;
-  if (team.locked && !feedback) return <section className="wp-puzzle"><h2>Your team is done</h2><p className="wp-muted">Your score is locked. The other team can continue until it finishes or runs out of time.</p></section>;
+  if (!snapshot.viewer || !team) return null;
+  if (team.locked && !feedback) return <section className="wp-puzzle"><h2>Your team is done</h2><p className="wp-muted">{snapshot.singleTeam ? "Your score is locked." : "Your score is locked. The other team can continue until it finishes or runs out of time."}</p></section>;
   if (!current) return <section className="wp-puzzle"><h2>Waiting<span className="wp-wait-dots" aria-label="…"><i>.</i><i>.</i><i>.</i></span></h2><p className="wp-muted">Your next Wordle spot is occupied or all puzzles are solved.</p></section>;
 
   const keyboard = new Map<string, WordleFeedback>();
@@ -174,10 +211,13 @@ function GuessBoard({ snapshot, send }: { snapshot: WordlePvpSnapshot; send: (me
         </div>
         {item.playerId
           ? <span className="wp-board-guesser"><Person id={item.playerId} name={item.username ?? "Player"} size={18} disconnected={item.connected === false} /></span>
-          : <span className="wp-board-guesser wp-board-guesser-start">Start</span>}
+          : <span className="wp-board-guesser" aria-hidden="true" />}
       </div>)}
       {!feedback && snapshot.options.guess && !waiting && <div className="wp-board-row wp-current-row">
-        {Array.from({ length: 5 }, (_, index) => <span className={`wp-tile ${guess[index] ? "wp-tile-filled" : ""}`} key={index}>{guess[index]?.toUpperCase() ?? ""}</span>)}
+        <div className="wp-board-tiles">
+          {Array.from({ length: 5 }, (_, index) => <span className={`wp-tile ${guess[index] ? "wp-tile-filled" : ""}`} key={index}>{guess[index]?.toUpperCase() ?? ""}</span>)}
+        </div>
+        <span className="wp-board-guesser" aria-hidden="true" />
       </div>}
     </div>
     {feedback && <p className={`wp-feedback ${feedback.solved ? "wp-feedback-solved" : ""}`} role="status">
@@ -186,7 +226,7 @@ function GuessBoard({ snapshot, send }: { snapshot: WordlePvpSnapshot; send: (me
     {notice && <p className="wp-error" role="alert">{notice}</p>}
     {snapshot.options.guess && !feedback && !waiting && <>
       <form className="wp-guess-form" onSubmit={submitGuess}>
-        <input ref={inputRef} aria-label="Enter a five-letter guess" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={5} value={guess} onChange={event => {
+        <input ref={inputRef} inputMode="none" aria-label="Enter a five-letter guess" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={5} value={guess} onChange={event => {
           setGuess(event.target.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, 5));
           setNotice("");
         }} />
@@ -212,24 +252,26 @@ function Results({ snapshot }: {
 }) {
   if (snapshot.phase !== "results") return null;
   return <section className="wp-results" aria-live="polite">
-    <div className="wp-result-teams">{TEAM_IDS.map(team => <div className={`wp-result-team wp-team-${team}`} key={team}>
+    <div className={`wp-result-teams${snapshot.singleTeam ? " wp-result-teams-solo" : ""}`}>{shownTeams(snapshot).map(team => <div className={`wp-result-team wp-team-${team}`} key={team}>
       <h3>{TEAM_NAMES[team]}</h3>
       <strong>{snapshot.teams[team].solved} / 10</strong><span>solved</span>
-      <span>{snapshot.teams[team].guesses} guesses</span>
+      <span>{guessCount(snapshot.teams[team].guesses)}</span>
       <ol className="wp-result-puzzles" aria-label={`${TEAM_NAMES[team]} puzzle results`}>
         {snapshot.teams[team].puzzles.map(puzzle => <li className={puzzle.solved ? "wp-result-puzzle-solved" : "wp-result-puzzle-unsolved"} key={puzzle.id}>
           <span className="wp-result-puzzle-number">{puzzle.id + 1}</span>
           <strong className="wp-result-answer">{puzzle.answer?.toUpperCase()}</strong>
           <span className="wp-result-puzzle-state">{puzzle.solved ? "Solved" : "Unsolved"}</span>
           {puzzle.solver
-            ? <span className="wp-result-solver"><Person id={puzzle.solver.id} name={puzzle.solver.username} size={18} /> solved it</span>
+            ? <span className="wp-result-solver" title={`${puzzle.solver.username} solved it`}><Person id={puzzle.solver.id} name={puzzle.solver.username} size={18} /></span>
             : <span className="wp-result-solver wp-result-solver-empty">—</span>}
         </li>)}
       </ol>
       <ul className="wp-result-players">
         {snapshot.teams[team].players.map(player => <li key={player.id}>
           <Person id={player.id} name={player.username} size={22} />
-          <span>{player.stats.guesses} guesses · {player.stats.solved} solved · <span className="wp-result-yellow">{player.stats.yellow} new yellow</span> · <span className="wp-result-green">{player.stats.green} new green</span></span>
+          <span className="wp-result-player-stats">
+            <span>{guessCount(player.stats.guesses)}</span> · <span>{player.stats.solved} solved</span> · <span className="wp-result-yellow">{player.stats.yellow} new yellow</span> · <span className="wp-result-green">{player.stats.green} new green</span>
+          </span>
         </li>)}
       </ul>
     </div>)}</div>
@@ -240,7 +282,9 @@ export function WordlePvpLobby({ snapshot, userId, isHost, isAdmin, send }: Game
   const [theme, toggleTheme] = useTheme();
   const [themeSlot, setThemeSlot] = useState<HTMLElement | null>(null);
   const [hostControlsOpen, setHostControlsOpen] = useState(true);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const now = useGameNow(snapshot);
+  useEffect(() => { if (!snapshot.options.endGame) setConfirmEnd(false); }, [snapshot.options.endGame]);
   useEffect(() => {
     setThemeSlot(document.getElementById("wordle-theme-slot"));
   }, []);
@@ -260,31 +304,8 @@ export function WordlePvpLobby({ snapshot, userId, isHost, isAdmin, send }: Game
       themeSlot
     )}
     {snapshot.phase === "lobby" ? <>
-      <label>
-        <input
-          type="checkbox"
-          checked={snapshot.singleTeam}
-          onChange={event => send({
-            type: "set_single_team",
-            enabled: event.target.checked,
-            team: snapshot.singleTeamId ?? "red"
-          })}
-        /> One team (singleplayer)
-      </label>
-      {snapshot.singleTeam && <label>
-        Team
-        <select
-          value={snapshot.singleTeamId ?? "red"}
-          onChange={event => send({ type: "set_single_team", enabled: true, team: event.target.value })}
-        >
-          <option value="red">Red</option>
-          <option value="blue">Blue</option>
-        </select>
-      </label>}
       <div className="wp-lobby-layout">
-        <div className="wp-teams">{TEAM_IDS
-          .filter(team => !snapshot.singleTeam || snapshot.singleTeamId === team)
-          .map(team => <TeamPanel key={team} {...{ snapshot, team, now, isHost, isAdmin, send }} />)}</div>
+        <div className="wp-teams">{TEAM_IDS.map(team => <TeamPanel key={team} {...{ snapshot, team, now, userId, isHost, isAdmin, send }} />)}</div>
         <aside className="wp-spectators" aria-label="Spectators">
           <h2>Spectators <span>{snapshot.spectators.length}</span></h2>
           {snapshot.spectators.length === 0
@@ -294,10 +315,10 @@ export function WordlePvpLobby({ snapshot, userId, isHost, isAdmin, send }: Game
       </div>
     </> : <>
       {snapshot.matchOver && <div className="wp-over" role="status"><strong>Wordling is over</strong><span>Final scores appear shortly.</span></div>}
-      <div className={`wp-game-layout${snapshot.phase === "results" ? " wp-results-layout" : ""}`}>
-        {snapshot.phase !== "results" && (!snapshot.singleTeam || snapshot.singleTeamId === "red") && <TeamPanel snapshot={snapshot} team="red" now={now} isHost={isHost} isAdmin={isAdmin} send={send} />}
+      <div className={`wp-game-layout${snapshot.phase === "results" ? " wp-results-layout" : snapshot.singleTeam ? "" : " wp-two-teams"}`}>
+        {snapshot.phase !== "results" && (!snapshot.singleTeam || snapshot.singleTeamId === "red") && <TeamPanel snapshot={snapshot} team="red" now={now} userId={userId} isHost={isHost} isAdmin={isAdmin} send={send} />}
         <GuessBoard snapshot={snapshot} send={send} />
-        {snapshot.phase !== "results" && (!snapshot.singleTeam || snapshot.singleTeamId === "blue") && <TeamPanel snapshot={snapshot} team="blue" now={now} isHost={isHost} isAdmin={isAdmin} send={send} />}
+        {snapshot.phase !== "results" && (!snapshot.singleTeam || snapshot.singleTeamId === "blue") && <TeamPanel snapshot={snapshot} team="blue" now={now} userId={userId} isHost={isHost} isAdmin={isAdmin} send={send} />}
       </div>
       <Results snapshot={snapshot} />
     </>}
@@ -317,9 +338,15 @@ export function WordlePvpLobby({ snapshot, userId, isHost, isAdmin, send }: Game
       {hostControlsOpen && <div id="wp-host-panel" className="wp-host-panel" role="tabpanel" aria-labelledby="wp-host-tab">
         {snapshot.phase === "lobby" ? <>
           <button className="wp-primary" disabled={!snapshot.options.start} onClick={() => send({ type: "start" })}>Start game</button>
-          {!snapshot.options.start && <p className="wp-muted">{snapshot.singleTeam ? "The selected team needs at least one player before the game can start." : "Both teams need at least one player before the game can start."}</p>}
+          <p className="wp-muted">{lobbyStartHint(snapshot)}</p>
         </> : snapshot.options.endGame
-          ? <button className="wp-primary" onClick={() => send({ type: "end_game" })}>End game</button>
+          ? confirmEnd
+            ? <>
+                <p className="wp-confirm-text">End the game for everyone?</p>
+                <button className="wp-primary" onClick={() => { setConfirmEnd(false); send({ type: "end_game" }); }}>Yes, end game</button>
+                <button className="wp-secondary" onClick={() => setConfirmEnd(false)}>Cancel</button>
+              </>
+            : <button className="wp-primary" onClick={() => setConfirmEnd(true)}>End game</button>
           : <button className="wp-primary" onClick={() => send({ type: "close_results" })}>Return to lobby</button>}
       </div>}
     </section>}

@@ -67,6 +67,8 @@ export interface WordlePvpSnapshot extends BaseSnapshot {
   now: number;
   singleTeam: boolean;
   singleTeamId: WordleTeamId | null;
+  /** How long the game took, from start until it ended; only sent once it is over. */
+  durationMs: number | null;
   winner: WordleTeamId | "draw" | null;
   resultsAt: number | null;
   options: {

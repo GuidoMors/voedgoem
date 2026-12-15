@@ -26,9 +26,9 @@ test("Wordle lobby wires theme, guess, feedback, waiting, and results states", a
   assert.ok(source.includes('send({ type: "close_results" })'), "host must be able to return to lobby");
   assert.ok(source.includes("keyPriority[state]"), "keyboard feedback must merge absent, present, and correct states");
   assert.ok(source.includes("previous && keyPriority[state] <= keyPriority[previous]"), "stronger keyboard feedback must not be downgraded");
-  assert.ok(source.includes('type: "set_single_team"'), "host must be able to toggle solo mode");
-  assert.ok(source.includes("One team (singleplayer)"), "solo mode must be labeled in host controls");
-  assert.ok(source.includes("snapshot.singleTeamId === team"), "solo lobby must show only the selected team");
+  assert.ok(!source.includes("set_single_team"), "one-team mode is automatic, not a host option");
+  assert.ok(source.includes("this will be a one-team game"), "the host must see when the game will be one-team");
+  assert.ok(source.includes('snapshot.singleTeamId === "red"') && source.includes('snapshot.singleTeamId === "blue"'), "a one-team game must show only the playing team");
 });
 
 test("Wordle styles cover day/night, chat, mobile, and reduced motion", async () => {
