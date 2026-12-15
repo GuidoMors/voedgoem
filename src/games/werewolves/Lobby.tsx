@@ -123,7 +123,7 @@ function Lobby({ snapshot, userId, isAdmin, isDisplay, send }: GameLobbyProps<We
   return (
     <>
       <div className="werewolves-heading">
-        <div><p className="eyebrow">A social deduction game</p><h2>{snapshot.townName || "Werewolves"}</h2></div>
+        <div><h2>{snapshot.townName || "Werewolves"}</h2></div>
         <RulesButton snapshot={snapshot} />
       </div>
       <div className="werewolves-lobby-grid">
