@@ -172,6 +172,8 @@ viewer-dependent snapshots must opt out of the shared broadcast cache.
 Never put private selections or hidden role data into a shared snapshot merely
 to simplify frontend rendering.
 
+A stall, deadlock or stuck game is not a bug when the host can resolve it, for example by giving the turn to someone else or by skipping past it. The same applies to disconnects and to players being kicked or leaving mid-game: when the host can recover the game, no automatic handling is needed. Only a state the host cannot get out of, other than by aborting, counts as an issue.
+
 Server errors should remain visible long enough to act on, including when a
 subsequent snapshot arrives. Unconfirmed actions should not be presented as
 successful; keep editable drafts available when a submission is rejected.

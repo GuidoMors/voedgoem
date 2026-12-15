@@ -31,7 +31,6 @@ export interface ThirtyOneSnapshot extends BaseSnapshot {
   game: "thirtyone";
   round: number;
   pointsToWin: number;
-  graceSeconds: number;
   turnSeconds: number;
   wordsPerCard: number;
   draftTurn: Team;

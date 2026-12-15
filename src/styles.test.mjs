@@ -182,7 +182,7 @@ test("31 Seconds shows private questions and scoring-only recommendation votes",
   const snapshot = {
     phase: "lobby", seats: [{ id: "p1", username: "Alice", team: "red", role: "player", connected: true }],
     spectators: [], host: { id: "host", name: "Host" }, maxPlayers: 20,
-    pointsToWin: 31, graceSeconds: 3, draftTurn: "red", turnSeconds: 31,
+    pointsToWin: 31, draftTurn: "red", turnSeconds: 31,
     myQuestion: { category: "buildings", question: "Name a building.", preSentence: "", answer: "", answered: false },
     recommendations: [
       { id: "p1", username: "Alice", category: "buildings", word: "Red House", voteCount: 2, hasVoted: false, approved: false },
@@ -199,9 +199,17 @@ test("31 Seconds shows private questions and scoring-only recommendation votes",
   for (const phase of ["lobby", "draft"]) {
     const html = render({ phase });
     assert.match(html, /placeholder="Buildings"/);
-    assert.match(html, /increased chance/);
-    assert.match(html, /Unanswered questions are skipped when the game starts/);
+    assert.doesNotMatch(html, /increased chance|Unanswered questions/);
+    assert.doesNotMatch(html, /<label>Your answer/);
     assert.doesNotMatch(html, /Skip question/);
+    const saved = render({ phase, myQuestion: { ...snapshot.myQuestion, answer: "Tower", answered: true } });
+    assert.doesNotMatch(saved, /answer is saved/);
+    const captains = render({ phase, seats: [
+      { id: "p1", username: "Alice", team: "red", role: "captain", connected: true },
+      { id: "p2", username: "Bob", team: "blue", role: "captain", connected: false }
+    ] });
+    assert.match(captains, /class="person lobby-person-you"><canvas[^>]*><\/canvas><span class="person-name">Alice/);
+    assert.match(captains, /class="person[^"]*disconnected[^"]*"><canvas[^>]*><\/canvas><span class="person-name">Bob/);
   }
   const scoring = render({ phase: "playing" });
   assert.match(scoring, /aria-label="Suggested by Alice" role="img"><canvas[^>]*><\/canvas><\/span><button[^>]*aria-label="Thumbs up Red House by Alice/);

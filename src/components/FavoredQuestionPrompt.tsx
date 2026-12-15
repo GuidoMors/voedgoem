@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { FavoredQuestion, Send } from "../games/types";
 
-export function FavoredQuestionPrompt({ question, send, className, description, answerLabel = "Your answer" }: {
+export function FavoredQuestionPrompt({ question, send, className, description, answerLabel = "Your answer", showSavedNote = true }: {
   question: FavoredQuestion | null;
   send: Send;
   className: string;
@@ -9,6 +9,8 @@ export function FavoredQuestionPrompt({ question, send, className, description, 
   description?: string;
   /** Visible input label; pass "" to hide it (the input keeps "Your answer" as its accessible name). */
   answerLabel?: string;
+  /** Show the "answer is saved" note once an answer is stored; pass false to hide it. */
+  showSavedNote?: boolean;
 }) {
   const [answer, setAnswer] = useState(question?.answer ?? "");
   useEffect(() => setAnswer(question?.answer ?? ""), [question?.category, question?.answer]);
@@ -32,7 +34,7 @@ export function FavoredQuestionPrompt({ question, send, className, description, 
         </div>
       </form>
       {question.answered && question.answer
-        ? <p className="muted small">Your answer is saved and can be changed before the game starts.</p>
+        ? showSavedNote && <p className="muted small">Your answer is saved and can be changed before the game starts.</p>
         : description && <p className="muted small">{description}</p>}
     </section>
   );

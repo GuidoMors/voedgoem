@@ -32,7 +32,7 @@ function TeamBoxes({ snapshot, userId, isHost, isAdmin, send }: { snapshot: Thir
           <div key={team} className={`team-box team-${team}`}>
             <h3>{label(team)} team</h3>
             <p className="small muted">Captain</p>
-            <p className="row">{captain ? <><Person id={captain.id} name={captain.username} />{snapshot.phase === "lobby" && <KickButton id={captain.id} name={captain.username} isHost={isHost} isAdmin={isAdmin} send={send} />}</> : <span className="muted">Empty</span>}</p>
+            {captain ? <ul className="names"><li className="row between"><Person id={captain.id} name={captain.username} isYou={captain.id === userId} disconnected={!captain.connected} />{snapshot.phase === "lobby" && <KickButton id={captain.id} name={captain.username} isHost={isHost} isAdmin={isAdmin} send={send} />}</li></ul> : <p className="muted">Empty</p>}
             <p className="small muted">Players</p>
             {players.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{players.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><KickButton id={item.id} name={item.username} isHost={isHost} isAdmin={isAdmin} send={send} /></li>)}</ul>}
           </div>
@@ -44,7 +44,6 @@ function TeamBoxes({ snapshot, userId, isHost, isAdmin, send }: { snapshot: Thir
 
 function Waiting({ snapshot, seat, userId, isHost, isAdmin, send }: Props) {
   const [pointsToWin, setPointsToWin] = useState(snapshot.pointsToWin);
-  const [graceSeconds, setGraceSeconds] = useState(snapshot.graceSeconds);
   const full = snapshot.seats.length >= snapshot.maxPlayers;
 
   return (
@@ -63,7 +62,7 @@ function Waiting({ snapshot, seat, userId, isHost, isAdmin, send }: Props) {
               <div key={team} className={`team-box team-${team}`}>
                 <h3>{label(team)} team</h3>
                 <p className="small muted">Captain</p>
-                <p className="row">{captain ? <><Person id={captain.id} name={captain.username} />{snapshot.phase === "lobby" && <KickButton id={captain.id} name={captain.username} isHost={isHost} isAdmin={isAdmin} send={send} />}</> : <span className="muted">Empty</span>}</p>
+                {captain ? <ul className="names"><li className="row between"><Person id={captain.id} name={captain.username} isYou={captain.id === userId} disconnected={!captain.connected} />{snapshot.phase === "lobby" && <KickButton id={captain.id} name={captain.username} isHost={isHost} isAdmin={isAdmin} send={send} />}</li></ul> : <p className="muted">Empty</p>}
                 <button disabled={is("captain") || (!!captain && captain.id !== seat?.id)} onClick={() => sit("captain")}>Be captain</button>
                 <p className="small muted">Players</p>
                 {players.length === 0 ? <p className="muted">None yet</p> : <ul className="names">{players.map(item => <li key={item.id} className="row between"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected} /><KickButton id={item.id} name={item.username} isHost={isHost} isAdmin={isAdmin} send={send} /></li>)}</ul>}
@@ -79,22 +78,18 @@ function Waiting({ snapshot, seat, userId, isHost, isAdmin, send }: Props) {
         {!isHost && <p className="muted small">Waiting for {snapshot.host.name} to start the draft.</p>}
       </section>
     </div>
-    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="ts-question-card" description="Your answer has an increased chance to appear on a card this game. Players can vote for it during scoring. Unanswered questions are skipped when the game starts." />
+    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="ts-question-card" answerLabel="" showSavedNote={false} />
     {isHost && <HostControlsTab>
       <div className="host-actions">
         <label className="field">
           Points to win
           <input type="number" min={1} max={200} value={pointsToWin} onChange={event => setPointsToWin(Number(event.target.value))} />
         </label>
-        <label className="field">
-          Grace period after the timer (seconds)
-          <input type="number" min={0} max={15} value={graceSeconds} onChange={event => setGraceSeconds(Number(event.target.value))} />
-        </label>
         <div className="row">
           <button onClick={() => send({ type: "scramble_teams" })}>Scramble teams</button>
           <button onClick={() => send({ type: "scramble" })}>Scramble captains</button>
         </div>
-        <button className="primary" onClick={() => send({ type: "start", pointsToWin, graceSeconds })}>Start draft</button>
+        <button className="primary" onClick={() => send({ type: "start", pointsToWin })}>Start draft</button>
         <p className="muted small">Scramble teams assigns everyone connected to balanced teams with one captain per team. Scramble captains only reassigns the two captain roles.</p>
       </div>
     </HostControlsTab>}
@@ -127,7 +122,7 @@ function Draft({ snapshot, seat, userId, isHost, isAdmin, send }: Props) {
         {!isHost && <p className="muted small">Captains take turns drafting. {snapshot.host.name} starts the game.</p>}
       </section>
     </div>
-    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="ts-question-card" description="Your answer has an increased chance to appear on a card this game. Players can vote for it during scoring. Unanswered questions are skipped when the game starts." />
+    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="ts-question-card" answerLabel="" showSavedNote={false} />
     {isHost && <HostControlsTab>
       <div className="host-actions">
         <button className="primary" onClick={() => send({ type: "begin" })}>Start game</button>
@@ -273,8 +268,8 @@ function Table({ snapshot, seat, isHost, isAdmin, send, userId }: Props & { user
                 })}
               </ul>
               {isJudge && stage !== "judging" && <p className="muted small">You will score these words when the time is up. Listen for the describer saying a word on the card.</p>}
-              {isJudge && stage === "judging" && <button className="primary" onClick={() => send({ type: "confirm" })}>Confirm {correct} point{correct === 1 ? "" : "s"} for {label(snapshot.turn)}</button>}
-              {isDescriber && stage === "timer" && <button onClick={() => send({ type: "stop" })}>All done, stop the clock</button>}
+              {isJudge && stage === "judging" && <button className="primary ts-card-action" onClick={() => send({ type: "confirm" })}>Confirm {correct} point{correct === 1 ? "" : "s"} for {label(snapshot.turn)}</button>}
+              {isDescriber && stage === "timer" && <button className="ts-card-action" onClick={() => send({ type: "stop" })}>All done, stop the clock</button>}
             </>
           )}
 
