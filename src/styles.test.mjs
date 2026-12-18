@@ -439,7 +439,8 @@ test("Werewolves mobile history uses readable choice cards and stacked navigatio
 
 test("Big Bad Wolf action defaults to Pass", async () => {
   const lobby = await readFile(new URL("./games/werewolves/Lobby.tsx", import.meta.url), "utf8");
-  assert.ok(lobby.includes('!action && kind === "big-bad-wolf"'), "Big Bad Wolf draft must default to Pass");
+  assert.ok(lobby.includes('kind === "big-bad-wolf" && action?.kill !== true'), "Big Bad Wolf draft must default to Pass");
+  assert.ok(lobby.includes(">KILL</button>"), "Big Bad Wolf must offer a KILL option");
 });
 
 test("Werewolves lynch result renders a GM outcome forecast", async () => {

@@ -1,7 +1,8 @@
 import type { BaseSnapshot } from "../types";
 
 export type WerewolvesRoleId =
-  | "big-bad-wolf" | "cloaked-wolf" | "wise-wolf" | "throatcutter" | "sniffer"
+  | "werewolf" | "villager"
+  | "big-bad-wolf" | "cloaked-wolf" | "wise-wolf" | "throatcutter" | "defiler" | "sniffer"
   | "wolfchild" | "fool" | "cupido" | "elder" | "hunter" | "alchemist"
   | "old-knight" | "judge" | "little-girl" | "guard" | "bearman" | "seer";
 
@@ -30,6 +31,8 @@ export interface WerewolvesSeat {
   silenced: boolean;
   throatCut?: boolean;
   absent: boolean;
+  /** Publicly known to be smelly: the Defiler or one of the players they marked. */
+  smelly?: boolean;
   publiclyRevealed: boolean;
   packRevealed?: boolean;
   role?: WerewolvesRoleId | null;
@@ -63,7 +66,9 @@ export interface WerewolvesSnapshot extends BaseSnapshot {
     rolePool: WerewolvesRoleId[];
     wolfCount: number;
     skipLynch: boolean;
+    hideRolesOnDeath: boolean;
     moonCards: boolean;
+    moonPool: string[];
   };
   roleCatalog: WerewolvesRole[];
   rolePool: WerewolvesRoleId[];
@@ -108,13 +113,23 @@ export interface WerewolvesSnapshot extends BaseSnapshot {
     moonCard: string | null;
     moonCardName: string | null;
   };
-  moonCatalog: { id: string; name: string; rule: string }[];
+  moonCatalog: { id: string; name: string; rule: string; condition?: string }[];
   moonOffers: string[];
   moonDeckRemaining: number;
+  /** Convening Court: the two suspects and who represents each of them; only while the court is in session. */
+  court?: { suspects: string[]; advocates: Record<string, string> } | null;
+  /** The dead player who aids the village tonight through the Guardian Spirit Moon card. */
+  guardianSpirit?: { id: string; username?: string } | null;
+  /** The choice the Guardian Spirit can give a tip for; only for the ghost, the choosing role and the GM. */
+  spiritTurn?: { stepId: string; role: WerewolvesRoleId; optionIds: string[]; targetId: string | null } | null;
+  /** The message a ghost sent through the Ghost Moon card. */
+  ghostMessage?: { ghostId: string; username?: string; symbols: WerewolvesRoleId[] } | null;
   resources?: { potion: boolean; poison: boolean };
   deaths: { userId: string; username?: string; reason?: string; role?: WerewolvesRoleId; order: number }[];
   events: string[];
   buried: boolean;
+  /** Players who interrupted today under Good Manners; the mayor makes their lynch choice. */
+  interruptedIds?: string[];
   result: { winner: string; winners: string[] } | null;
   results?: { id: string; username: string; role: WerewolvesRoleId | null; alive: boolean; won: boolean }[];
   options: {
@@ -130,6 +145,6 @@ export interface WerewolvesSnapshot extends BaseSnapshot {
   rules: {
     general: string[];
     roles: WerewolvesRole[];
-    moonCards: { id: string; name: string; rule: string }[];
+    moonCards: { id: string; name: string; rule: string; condition?: string }[];
   };
 }

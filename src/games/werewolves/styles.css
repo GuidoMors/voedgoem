@@ -307,6 +307,15 @@ body[data-game="werewolves"] {
     margin: 8px 0 0;
   }
 
+  .werewolves-death-preview {
+    margin: 0 0 8px;
+    font-size: .85rem;
+  }
+
+  .werewolves-death-preview img {
+    vertical-align: middle;
+  }
+
   .werewolves-how-to-play p {
     margin: 0 0 8px;
   }
@@ -748,6 +757,27 @@ body[data-game="werewolves"] {
     gap: 8px;
   }
 
+  .werewolves-death-reveal {
+    margin: 10px 0;
+  }
+
+  .werewolves-death-reveal h3 {
+    margin: 0 0 6px;
+  }
+
+  .werewolves-death-reveal-name {
+    font-size: 1.6rem;
+    line-height: 1.2;
+  }
+
+  .werewolves-death-reveal .werewolves-revealed-role {
+    font-size: 1.25rem;
+  }
+
+  .werewolves-death-reveal p.small {
+    margin: 6px 0 0;
+  }
+
   .werewolves-revealed-role {
     display: inline-flex;
     align-items: center;
@@ -950,7 +980,7 @@ body[data-game="werewolves"] {
     border-radius: 5px !important;
   }
 
-  & :is(.card, .modal, button, .button, input, select, textarea, .pill):not(:disabled) {
+  & :is(.card, .modal, button, .button, input, select, textarea, .pill):not(:disabled):not(.werewolves-ghost-glow) {
     filter: none !important;
   }
 
@@ -1351,4 +1381,357 @@ body[data-game="werewolves"] {
     }
   }
 
+}
+
+body[data-game="werewolves"] .werewolves-win-check-title {
+  margin: 0 0 .35rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+body[data-game="werewolves"] .werewolves-role-card.plain {
+  background: transparent;
+}
+body[data-game="werewolves"] .werewolves-role-card.plain.selected.werewolf {
+  background: #7f1d1d;
+  color: #fff;
+}
+body[data-game="werewolves"] .werewolves-role-card.plain.selected.villager {
+  background: #facc15;
+  color: #422006;
+}
+body[data-game="werewolves"] .werewolves-role-card.plain.selected small {
+  color: inherit;
+}
+body[data-game="werewolves"] .werewolves-role-stepper {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+}
+body[data-game="werewolves"] .werewolves-role-stepper button {
+  min-width: 30px;
+  padding: 2px 8px;
+}
+body[data-game="werewolves"] .werewolves-role-stepper output {
+  min-width: 1.4em;
+  text-align: center;
+  font-weight: 700;
+}
+body[data-game="werewolves"] .werewolves-role-count {
+  margin-left: auto;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+body[data-game="werewolves"] .werewolves-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 16px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 8px;
+  overflow: hidden;
+}
+body[data-game="werewolves"] .werewolves-setting {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+  cursor: default;
+}
+body[data-game="werewolves"] label.werewolves-setting {
+  cursor: pointer;
+}
+body[data-game="werewolves"] .werewolves-setting-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+body[data-game="werewolves"] .werewolves-setting-text small {
+  color: var(--muted);
+}
+body[data-game="werewolves"] .werewolves-setting .werewolves-role-stepper {
+  flex: 0 0 auto;
+}
+body[data-game="werewolves"] .werewolves-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  position: relative;
+  width: 44px !important;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+body[data-game="werewolves"] .werewolves-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #d1d5db;
+  transition: transform .15s ease, background .15s ease;
+}
+body[data-game="werewolves"] .werewolves-switch:checked {
+  background: #facc15;
+  border-color: #facc15;
+}
+body[data-game="werewolves"] .werewolves-switch:checked::after {
+  transform: translateX(20px);
+  background: #422006;
+}
+body[data-game="werewolves"] .werewolves-switch:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}
+body[data-game="werewolves"] .werewolves-settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  background: rgba(255,255,255,.03);
+}
+body[data-game="werewolves"] .werewolves-settings-footer p {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  body[data-game="werewolves"] .werewolves-settings-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+body[data-game="werewolves"] .werewolves-settings {
+  align-items: stretch;
+}
+body[data-game="werewolves"] .werewolves-settings > .werewolves-setting {
+  width: 100%;
+  box-sizing: border-box;
+}
+body[data-game="werewolves"] .werewolves-settings .werewolves-switch {
+  min-width: 44px;
+  max-width: 44px;
+  min-height: 24px;
+  height: 24px;
+}
+
+body[data-game="werewolves"] .werewolves-moon-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+body[data-game="werewolves"] .werewolves-moon-cards > .werewolves-moon-card {
+  flex: 0 1 340px;
+  min-width: 0;
+}
+body[data-game="werewolves"] .werewolves-moon-prompt {
+  text-align: center;
+}
+body[data-game="werewolves"] .werewolves-action-form button.werewolves-moon-card,
+body[data-game="werewolves"] .werewolves-action-form button.werewolves-moon-card[aria-pressed="true"],
+body[data-game="werewolves"] .werewolves-moon-pool button.werewolves-moon-card,
+body[data-game="werewolves"] .werewolves-moon-pool button.werewolves-moon-card[aria-pressed="true"] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  height: auto;
+  white-space: normal;
+  text-align: left;
+  background: var(--border) !important;
+  color: inherit !important;
+  border: 2px solid rgba(255,255,255,.12) !important;
+}
+body[data-game="werewolves"] .werewolves-action-form button.werewolves-moon-card:hover,
+body[data-game="werewolves"] .werewolves-moon-pool button.werewolves-moon-card:hover {
+  border-color: rgba(255,255,255,.4) !important;
+}
+body[data-game="werewolves"] .werewolves-action-form button.werewolves-moon-card[aria-pressed="true"],
+body[data-game="werewolves"] .werewolves-moon-pool button.werewolves-moon-card[aria-pressed="true"] {
+  border-color: #facc15 !important;
+}
+body[data-game="werewolves"] .werewolves-moon-pool button.werewolves-moon-card[aria-pressed="false"] > * {
+  opacity: .5;
+}
+body[data-game="werewolves"] .werewolves-moon-pool {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+body[data-game="werewolves"] .werewolves-moon-pool .error {
+  margin: 0;
+}
+body[data-game="werewolves"] .werewolves-moon-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 400;
+}
+body[data-game="werewolves"] .werewolves-moon-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+body[data-game="werewolves"] .werewolves-moon-title strong {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+body[data-game="werewolves"] .werewolves-moon-icon {
+  flex: 0 0 auto;
+  color: #facc15;
+}
+body[data-game="werewolves"] .werewolves-moon-rule {
+  font-size: 1rem;
+  font-weight: 400;
+}
+body[data-game="werewolves"] .werewolves-moon-condition {
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+body[data-game="werewolves"] .werewolves-smelly-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-color: #84cc16;
+  background: #365314;
+  color: #ecfccb;
+}
+@media (max-width: 640px) {
+  body[data-game="werewolves"] .werewolves-moon-pool .werewolves-role-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+body[data-game="werewolves"] .werewolves-symbol {
+  display: inline-grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: 8px;
+  background: #6b7280;
+}
+body[data-game="werewolves"] .werewolves-symbol.villager {
+  background: #facc15;
+}
+body[data-game="werewolves"] .werewolves-symbol.werewolf {
+  background: #b91c1c;
+}
+body[data-game="werewolves"] .werewolves-symbol.empty {
+  width: 44px;
+  height: 44px;
+  border: 2px dashed rgba(255,255,255,.25);
+  background: transparent;
+  box-sizing: content-box;
+  padding: 4px;
+}
+body[data-game="werewolves"] .werewolves-ghost-picker {
+  width: 100%;
+  min-width: 0;
+}
+body[data-game="werewolves"] .werewolves-ghost-symbols {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+body[data-game="werewolves"] .werewolves-ghost-picker button {
+  min-width: 0;
+  min-height: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+}
+body[data-game="werewolves"] .werewolves-ghost-picker button:not(:disabled):hover .werewolves-symbol {
+  outline: 2px solid #fff;
+}
+body[data-game="werewolves"] .werewolves-ghost-picker > p {
+  margin: 8px 0;
+  text-align: center;
+}
+body[data-game="werewolves"] .werewolves-ghost-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px 6px;
+}
+body[data-game="werewolves"] .werewolves-ghost-palette button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  color: inherit;
+}
+body[data-game="werewolves"] .werewolves-ghost-palette small {
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: normal;
+}
+body[data-game="werewolves"] .werewolves-ghost-message {
+  text-align: center;
+}
+body[data-game="werewolves"] .werewolves-ghost-message p {
+  margin: 0 0 10px;
+}
+@media (max-width: 640px) {
+  body[data-game="werewolves"] .werewolves-ghost-symbols {
+    gap: 5px;
+  }
+  body[data-game="werewolves"] .werewolves-ghost-symbols .werewolves-symbol {
+    padding: 4px;
+  }
+  body[data-game="werewolves"] .werewolves-ghost-symbols .werewolves-symbol.empty {
+    padding: 2px;
+  }
+}
+
+body[data-game="werewolves"] .werewolves-spirit-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body[data-game="werewolves"] button.werewolves-ghost-glow {
+  background: #164e63 !important;
+  color: #ecfeff !important;
+  border-color: #a5f3fc !important;
+  /* A filter: the muted theme above removes box-shadows, and exempts only this button from its filter reset. */
+  filter: drop-shadow(0 0 5px #67e8f9) drop-shadow(0 0 12px rgba(103,232,249,.8));
+  animation: werewolves-ghost-glow 2s ease-in-out infinite alternate;
+}
+body[data-game="werewolves"] .werewolves-spirit-options button.werewolves-ghost-glow {
+  background: #155e75 !important;
+  color: #ecfeff !important;
+}
+body[data-game="werewolves"] .werewolves-spirit-note {
+  color: #a5f3fc;
+}
+@keyframes werewolves-ghost-glow {
+  from { filter: drop-shadow(0 0 2px #67e8f9) drop-shadow(0 0 5px rgba(103,232,249,.5)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="werewolves"] button.werewolves-ghost-glow {
+    animation: none;
+  }
+}
+
+body[data-game="werewolves"] .werewolves-suspect-mark {
+  border-color: #f87171;
+  background: #7f1d1d;
+  color: #fff;
 }

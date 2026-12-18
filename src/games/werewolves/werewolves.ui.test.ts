@@ -23,7 +23,7 @@ test("GM mobile controls start collapsed and retain the current choices", () => 
         connected: true, mayor: false, silenced: false, absent: false,
         publiclyRevealed: false
       }],
-      settings: { rolePool: [], wolfCount: 0, skipLynch: false, moonCards: false },
+      settings: { rolePool: [], wolfCount: 0, skipLynch: false, hideRolesOnDeath: false, moonCards: false, moonPool: [] },
       viewer: null, roleCatalog: [], rolePool: [], wolfCount: 0,
       villageCapacity: 1, villageCount: 1,
       gm: { id: "gm", username: "GM", connected: true }, mayorId: null,
