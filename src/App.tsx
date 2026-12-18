@@ -14,6 +14,7 @@ import { LobbyPage } from "./pages/LobbyPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { StatsPage } from "./pages/StatsPage";
 import { gameFaviconUrl } from "./gameFavicon";
+import { EndButtons, type AfterGame } from "./games/tetris/EndButtons";
 import { RulebookView } from "./games/kin/Rulebook";
 import { RULEBOOK_EVENT, type RulebookJump } from "./games/kin/Cards";
 import { useWakeLock } from "./useWakeLock";
@@ -34,8 +35,11 @@ export default function App() {
   const [cookaloorPlaying, setCookaloorPlaying] = useState(false);
   const [botControlOptions, setBotControlOptions] = useState<BotControlOption[]>([]);
   const [controlledBotId, setControlledBotId] = useState<string | null>(null);
-  const [endGameAction, setEndGameAction] = useState<(() => void) | null>(null);
+  const [endGameAction, setEndGameAction] = useState<((next?: AfterGame) => void) | null>(null);
   const [returnToLobbyAction, setReturnToLobbyAction] = useState<(() => void) | null>(null);
+  const [isHost, setIsHost] = useState(false);
+  const [confirmStop, setConfirmStop] = useState(false);
+  const closeConfirmStop = useCallback(() => setConfirmStop(false), []);
   const [topbarCollapsed, setTopbarCollapsed] = useState(true);
   const [statsGame, setStatsGame] = useState<string | null>(null);
   const closeModal = useCallback(() => setModal(null), []);
@@ -59,11 +63,13 @@ export default function App() {
     window.addEventListener(RULEBOOK_EVENT, onJump);
     return () => window.removeEventListener(RULEBOOK_EVENT, onJump);
   }, []);
-  const updateLobbyGame = useCallback((game: string | null, playing = false, endGame: (() => void) | null = null, returnToLobby: (() => void) | null = null) => {
+  const updateLobbyGame = useCallback((game: string | null, playing = false, endGame: ((next?: AfterGame) => void) | null = null, returnToLobby: (() => void) | null = null, isHost = false) => {
     setLobbyGame(game);
+    setIsHost(isHost);
     setKinStarted(game === "kin" && playing);
     setCookaloorPlaying(game === "cookaloor" && playing);
     setEndGameAction(() => endGame);
+    if (!endGame) setConfirmStop(false);
     setReturnToLobbyAction(() => returnToLobby);
     if (game !== "cookaloor" || !playing) {
       setBotControlOptions([]);
@@ -116,9 +122,11 @@ export default function App() {
     if ((kinStarted || cookaloorPlaying) && window.matchMedia("(max-width: 700px), (pointer: coarse) and (hover: none)").matches) setTopbarCollapsed(true);
   };
 
-  const endGameButton = endGameAction && <button type="button" className={lobbyGame === "cookaloor" ? "cookaloor-end-game" : "droew-end-game"} onClick={() => { if (window.confirm("End this game early?")) endGameAction(); }}>End game</button>;
-  const replaceLeaveGame = inGame && user.isAdmin && endGameAction !== null &&
-    (cookaloorPlaying || lobbyGame === "droewgoem");
+  const endGameButton = endGameAction && (lobbyGame === "tetris"
+    ? <button type="button" onClick={() => { setConfirmStop(true); setMenuOpen(false); }}>Stop game</button>
+    : <button type="button" className={lobbyGame === "cookaloor" ? "cookaloor-end-game" : "droew-end-game"} onClick={() => { if (window.confirm("End this game early?")) endGameAction(); }}>End game</button>);
+  const replaceLeaveGame = inGame && endGameAction !== null &&
+    (lobbyGame === "tetris" ? isHost : user.isAdmin && (cookaloorPlaying || lobbyGame === "droewgoem"));
   const showBotControl = inGame && lobbyGame === "cookaloor" && cookaloorPlaying && user.isAdmin && botControlOptions.length > 0;
   const topbarToggle = (kinStarted || cookaloorPlaying) && <button type="button" className={kinStarted ? "kin-topbar-toggle" : "cookaloor-topbar-toggle"} aria-label={`${topbarCollapsed ? "Show" : "Hide"} site menu`} aria-expanded={!topbarCollapsed} aria-controls="site-topbar" onClick={() => setTopbarCollapsed(value => !value)}><span className="topbar-toggle-arrow" aria-hidden="true">{topbarCollapsed ? "▼" : "▲"}</span><span className="topbar-toggle-burger" aria-hidden="true">{topbarCollapsed ? "☰" : "✕"}</span></button>;
   const topbar = (
@@ -182,6 +190,10 @@ export default function App() {
       </main>
       {modal === "chat" && !inGame && !user.isDisplay && <HubChatModal onClose={closeModal} />}
       {modal === "stats" && !user.isDisplay && <Modal title="Statistics" headSlot onClose={closeModal} gameTheme={statsGame}><StatsPage userId={user.id} defaultGame={inGame ? lobbyGame : null} onGameChange={setStatsGame} /></Modal>}
+      {confirmStop && endGameAction && <Modal title="Are you sure?" onClose={closeConfirmStop} themeGame={lobbyGame} className="confirm-modal">
+        <p>This stops the game for everyone. It won't be saved.</p>
+        <EndButtons onChoose={next => { endGameAction(next); closeConfirmStop(); }} onCancel={closeConfirmStop} />
+      </Modal>}
       {modal === "admin" && user.isAdmin && <Modal title="Admin" onClose={closeModal} themeGame={inGame ? lobbyGame : null} className="admin-modal"><AdminPage /></Modal>}
       {modal === "rulebook" && inGame && lobbyGame === "kin" && <Modal title="❖ Kin Rulebook" onClose={closeModal} wide themeGame="kin" className="rulebook-modal"><RulebookView jump={rulebookJump} /></Modal>}
       {modal === "profile" && !user.isDisplay && <Modal title="Your profile" onClose={closeModal}><ProfilePage user={user} onSaved={setUser} /></Modal>}

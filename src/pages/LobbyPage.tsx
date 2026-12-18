@@ -4,6 +4,7 @@ import { AvatarsContext, Person } from "../avatar/Avatar";
 import { ChatPanel } from "../components/ChatPanel";
 import { GameLobby } from "../games/registry";
 import { DroewKickMenu } from "../games/droewgoem/Lobby";
+import type { AfterGame } from "../games/tetris/EndButtons";
 import type { Send } from "../games/types";
 import { useLobbyConnection } from "../useLobbyConnection";
 import { Modal } from "../components/Modal";
@@ -72,7 +73,7 @@ function getTurnBotId(snapshot: LobbySnapshot): string | null {
 export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, controlledBotId, onControlledBotChange, onBotControlOptionsChange }: {
   lobbyId: string;
   user: User;
-  onGameChange: (game: string | null, started?: boolean, endGame?: (() => void) | null, returnToLobby?: (() => void) | null) => void;
+  onGameChange: (game: string | null, started?: boolean, endGame?: ((next?: AfterGame) => void) | null, returnToLobby?: (() => void) | null, isHost?: boolean) => void;
   chatOpen: boolean;
   onChatClose: () => void;
   controlledBotId: string | null;
@@ -101,25 +102,26 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
       : [];
     onBotControlOptionsChange(bots.map(({ id, username }) => ({ id, username })));
   }, [snapshot, user.isAdmin, onBotControlOptionsChange]);
-  const endGame = useCallback(() => {
+  const endGame = useCallback((next?: AfterGame) => {
     if ((snapshot?.game === "cookaloor" || (snapshot?.game === "tetris" && !user.isDisplay) || (snapshot?.game === "droewgoem" && !user.isDisplay)) &&
         snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin)) {
-      send({ type: "abort" });
+      send({ type: snapshot.game === "tetris" ? next ?? "exit" : "abort" });
     }
   }, [snapshot?.game, snapshot?.phase, snapshot?.host.id, user.id, user.isAdmin, user.isDisplay, send]);
   const hasEndGame = (snapshot?.game === "cookaloor" || (snapshot?.game === "tetris" && !user.isDisplay) || (snapshot?.game === "droewgoem" && (snapshot.step !== "error" || user.isAdmin) && !user.isDisplay)) &&
     snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin);
+  const isHost = snapshot?.host.id === user.id;
   const canReturnToLobby = snapshot?.game === "droewgoem" && snapshot.phase === "results" && snapshot.mode === "rounds" &&
     (snapshot.host.id === user.id || user.isAdmin) && !user.isDisplay;
   const returnToLobby = useCallback(() => {
     if (canReturnToLobby) send({ type: "exit" });
   }, [canReturnToLobby, send]);
   useEffect(() => {
-    onGameChange(gameId ?? null, playing, hasEndGame ? endGame : null, canReturnToLobby ? returnToLobby : null);
+    onGameChange(gameId ?? null, playing, hasEndGame ? endGame : null, canReturnToLobby ? returnToLobby : null, isHost);
     if (!gameId) return;
     document.body.dataset.game = gameId;
     return () => { delete document.body.dataset.game; onGameChange(null, false, null); };
-  }, [gameId, playing, hasEndGame, endGame, canReturnToLobby, returnToLobby, onGameChange]);
+  }, [gameId, playing, hasEndGame, endGame, canReturnToLobby, returnToLobby, isHost, onGameChange]);
   const droewPlaying = snapshot?.game === "droewgoem" && snapshot.phase === "playing" && snapshot.step !== "error";
   const droewRoundsResults = snapshot?.game === "droewgoem" && snapshot.phase === "results" && snapshot.mode === "rounds";
   useEffect(() => {

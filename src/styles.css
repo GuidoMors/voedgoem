@@ -355,6 +355,10 @@ button:disabled {
   border-color: var(--chat-edge)!important;
   color: var(--chat-text)!important;
 }
+/* A short question with two answers */
+.modal.confirm-modal {
+  width: min(460px, 100%);
+}
 .auth-links {
   display: flex;
   justify-content: space-between;

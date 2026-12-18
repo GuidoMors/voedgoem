@@ -16,10 +16,14 @@ lane each.
 - `TetrisPlayer.tsx`: a free-for-all player's board. `predict.ts` applies the
   player's own key presses at once and replays the unconfirmed ones on top of
   every snapshot, so controls do not wait for the server.
-- `TeamPlayer.tsx`, `TeamBoardView.tsx`: the shared team board. Team play is
-  not predicted.
-- `MiniBoard.tsx`: other boards, for opponents and spectators.
-- `PlayerParts.tsx`: countdown, garbage warning bar, next piece, touch buttons.
+- `TeamPlayer.tsx`: the shared team board. Team play is not predicted.
+- `layout.ts`: decides where everything goes while playing and watching, for any
+  screen size and mix of teams. `layout.test.ts` checks many combinations for
+  overlaps; add new screens and mixes there.
+- `useStage.ts`: measures the space `layout.ts` may use.
+- `BoardCanvas.tsx`: draws a whole board, or the part in view.
+- `PlayerParts.tsx`: your board with its scores, warnings, countdown and touch
+  buttons, and the smaller boards of others.
 - `useControls.ts`: keyboard and touch input.
 - `core.ts`: piece rules. **Identical copy in the server repository**; a test
   fails when the two differ.
@@ -34,18 +38,44 @@ lane each.
   shortcuts. The game keeps running while chat is open.
 - Only one next piece is shown and there is no hold piece, by choice.
 - Lines are not shown during a match, only in the results.
-- The host or an admin can end a game from the top bar. After a round the host
-  chooses "Play again" (same teams) or "Back to lobby".
+- While a game runs, the host has "Stop game" in the top bar instead of "Leave".
+  Other admins have it in the menu and keep "Leave". It asks for confirmation with
+  the same two buttons as the results screen (`EndButtons.tsx`), plus "Cancel".
+  Nothing is recorded for a stopped game.
+- "Go again" returns to the lobby with everyone in the same place and team.
+  "Back to lobby" returns there with everyone as a spectator. Neither starts a
+  new round by itself.
 
-## Phones
+## Screen layout
 
-Playing is edge-to-edge with a floating menu button. Controls sit below the
-board in a 3-column, 2-row grid of 46px-high buttons: left, down, right, then
-rotate left, hard drop, rotate right. Opponents are hidden while playing.
+Your own board is always in the centre. `layout.ts` holds the exact sizes; the
+agreed rules are:
 
-Spectators and players who are out see one status line and the boards across the
-full width: one large board, two columns for up to four, three for more, and a
-full row for each wide team board.
+- **Sizes.** Boards are sized from the window, so nothing scrolls while playing.
+  Blocks on all other boards have the same size, so stacks can be compared.
+- **Other boards** go on both sides of yours when your board is at most 20
+  columns wide and they stay readable there, otherwise below it. Phones hide
+  them while you play.
+- **Wide team boards** show every column if the blocks stay large enough.
+  Otherwise the view follows your piece: about 50 columns on desktop, 24px
+  blocks on tablets, about 13 columns on an upright phone. Your whole team's
+  board is then shown small, with a white frame around the part in view.
+- **Garbage** on its way lights up the bottom edge of your board, with the number
+  of rows in a label below it. There is no bar beside the board, by choice.
+  Without garbage that line names teammates who are out or reconnecting, or
+  the keys on desktop.
+- **Touch buttons.** Upright phones have two rows of three at the bottom: left,
+  soft drop, right, then rotate left, hard drop, rotate right. Sideways phones
+  and all tablets have a tall left button in the far left corner with rotate
+  left above soft drop beside it, and a tall right button in the far right
+  corner with rotate right above hard drop beside it.
+- **Menu.** On touch screens the site menu floats in the top right corner.
+- **Watching.** Spectators and players who are out see every board at once, as
+  large as fits on one screen.
+
+Touch layouts are used for `(pointer: coarse), (max-width: 700px)`; a touch
+screen whose short side is under 600px counts as a phone. Keep that condition
+the same in `useStage.ts` and `styles.css`.
 
 ## Tests
 

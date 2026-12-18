@@ -1,13 +1,15 @@
-import type { CSSProperties } from "react";
+import { useMemo } from "react";
 import { Person } from "../../avatar/Avatar";
 import { HostControlsTab } from "../../components/HostControlsTab";
 import { KickButton } from "../../components/KickButton";
 import type { GameLobbyProps, Send } from "../types";
-import { COLS } from "./core";
-import { MiniBoard } from "./MiniBoard";
+import { EndButtons } from "./EndButtons";
+import { planPlay, planWatch, showsScores } from "./layout";
+import { MiniBoards, boxStyle } from "./PlayerParts";
 import { TEAM_COLORS, TeamPlayer } from "./TeamPlayer";
 import { TetrisPlayer } from "./TetrisPlayer";
 import type { TeamSnapshot, TetrisSnapshot } from "./types";
+import { useStage } from "./useStage";
 
 const teamColor = (index: number) => TEAM_COLORS[index % TEAM_COLORS.length];
 
@@ -71,16 +73,10 @@ function Waiting({ snapshot, joined, userId, isHost, isAdmin, send }: { snapshot
         </label>
         {teamMode && <p className="muted small">{snapshot.teamCount === 1 ? "Everyone shares one board, 10 columns per player. Each player's pieces drop in at their own lane." : "Teammates share one board, 10 columns per player. Each player's pieces drop in at their own lane."}</p>}
         {snapshot.teamCount !== 1 && (
-          <label className="row tetris-battle-option">
-            <input
-              type="checkbox"
-              checked={snapshot.battleEnabled}
-              onChange={event => send({ type: "config", teams: snapshot.teamCount, battle: event.target.checked })}
-            />
-            Battle mode
-          </label>
+          <button type="button" role="switch" aria-checked={snapshot.battleEnabled} className="tetris-battle-toggle" onClick={() => send({ type: "config", teams: snapshot.teamCount, battle: !snapshot.battleEnabled })}>
+            Battle mode <i aria-hidden="true" />
+          </button>
         )}
-        {snapshot.teamCount !== 1 && snapshot.battleEnabled && <p className="muted small">Clearing 2 or more lines at once sends garbage to the next {teamMode ? "team" : "player"} still playing. The last one standing wins once they have the highest score.</p>}
         {teamMode && <button disabled={snapshot.players.length < 2} onClick={() => send({ type: "shuffle" })}>Shuffle teams</button>}
         <button className="primary" disabled={snapshot.players.length === 0} onClick={() => send({ type: "start" })}>Start game</button>
         {snapshot.players.length === 0 && <p className="muted small">At least one player must join first.</p>}
@@ -90,58 +86,56 @@ function Waiting({ snapshot, joined, userId, isHost, isAdmin, send }: { snapshot
   );
 }
 
+const itemOf = (team: TeamSnapshot) => ({ id: String(team.index), columns: team.width });
+// The server's ranking.
+const isAhead = (a: TeamSnapshot, b: TeamSnapshot) => (a.score - b.score || a.lines - b.lines || b.index - a.index) > 0;
+
 function Playing({ snapshot, userId, connected, send }: { snapshot: LobbySnapshot; userId: string; connected: boolean; send: Send }) {
   const { teams, battle, countdownMs } = snapshot;
   const teamMode = snapshot.teamCount > 0;
   const mine = teams.find(team => team.members.some(member => member.id === userId));
   const playing = !!mine?.alive && !mine.members.find(member => member.id === userId)?.out;
-  const alive = teams.filter(team => team.alive).length;
-  const counted = `${teamMode ? "team" : "player"}${teams.length === 1 ? "" : "s"}`;
+  if (!mine || !playing) return <Watching {...{ teams, teamMode, mine }} />;
+  return <OwnGame {...{ teams, teamMode, mine, userId, battle, countdownMs, connected, send }} />;
+}
 
-  if (!mine || !playing) {
-    // Your own finished board is left out; a team that plays on without you is still worth watching.
-    const shown = teams.filter(team => team !== mine || team.alive);
-    return (
-      <div className="tetris-watch">
-        <div className="tetris-watch-head">
-          <h2>{mine ? "Watching" : "Spectating"}</h2>
-          <p className="muted small">{alive} of {teams.length} {counted} still playing</p>
-        </div>
-        {mine && <p className="tetris-own-result"><span>{teamMode && !mine.alive ? "Your team is out" : "You're out"}</span><span>{mine.score} points</span></p>}
-        <Boards teams={shown} teamMode={teamMode} />
-      </div>
-    );
-  }
+// Screens are planned again only when their size or the boards' sizes change, not on every update.
+const sizesOf = (teams: TeamSnapshot[]) => teams.map(team => `${team.index}:${team.width}`).join();
+
+function OwnGame({ teams, teamMode, mine, userId, battle, countdownMs, connected, send }: { teams: TeamSnapshot[]; teamMode: boolean; mine: TeamSnapshot; userId: string; battle: boolean; countdownMs: number; connected: boolean; send: Send }) {
+  const { ref, screen } = useStage();
+  const others = teams.filter(team => team !== mine);
+  const plan = useMemo(() => screen && planPlay(screen, mine.width, others.map(itemOf), teamMode), [screen, teamMode, mine.width, sizesOf(others)]);
+  const standing = { score: mine.score, level: mine.level, place: 1 + others.filter(team => isAhead(team, mine)).length, places: teams.length };
   return (
-    <div className="playing-layout">
-      <section className={`card ${teamMode ? "team-card" : "tetris-player-card"}`} style={teamMode ? { borderColor: teamColor(mine.index) } : undefined}>
-        {teamMode && <h2 style={{ color: teamColor(mine.index) }}>Team {mine.index + 1}</h2>}
-        {teamMode
-          ? <TeamPlayer {...{ team: mine, userId, battle, countdownMs, connected, send }} />
-          : <TetrisPlayer {...{ team: mine, battle, countdownMs, connected, send }} />}
-        <p className="muted small tetris-alive-count">{alive} of {teams.length} {counted} still playing.</p>
-      </section>
-      <Boards teams={teams.filter(team => team !== mine)} teamMode={teamMode} />
+    <div ref={ref} className="tetris-stage tetris-player" style={{ height: screen?.height }}>
+      {plan && (teamMode
+        ? <TeamPlayer {...{ plan, team: mine, others, standing, userId, battle, countdownMs, connected, send }} />
+        : <TetrisPlayer {...{ plan, team: mine, others, standing, battle, countdownMs, connected, send }} />)}
     </div>
   );
 }
 
-function Boards({ teams, teamMode }: { teams: TeamSnapshot[]; teamMode: boolean }) {
-  // Phones: one large board, two columns for up to four, three for more. Wide team boards get a full row each.
-  const columns = teams.length <= 1 || teams.some(team => team.width > COLS) ? 1 : teams.length <= 4 ? 2 : 3;
+// Spectators, and players who are out.
+function Watching({ teams, teamMode, mine }: { teams: TeamSnapshot[]; teamMode: boolean; mine?: TeamSnapshot }) {
+  const { ref, screen } = useStage();
+  // Your own finished board is left out; a team that plays on without you is still worth watching.
+  const shown = teams.filter(team => team !== mine || team.alive);
+  const plan = useMemo(() => screen && planWatch(screen, shown.map(itemOf), teamMode, !!mine), [screen, teamMode, !!mine, sizesOf(shown)]);
+  const alive = teams.filter(team => team.alive).length;
   return (
-    <section className="boards" style={{ "--board-columns": columns } as CSSProperties}>
-      {teams.map(team => (
-        <div key={team.index} className={`mini-board ${team.alive ? "" : "out"}`} style={{ "--board-width": `${Math.min(team.width * 12, 360)}px`, "--board-ratio": team.width / team.rows } as CSSProperties}>
-          <MiniBoard team={team} />
-          <div className="mini-name" style={teamMode ? { color: teamColor(team.index) } : undefined}>
-            {teamMode ? `Team ${team.index + 1}` : <Person id={team.members[0].id} name={team.members[0].username} size={22} />}{!team.alive && " · out"}
+    <div ref={ref} className="tetris-stage tetris-watch" style={{ height: screen?.height }}>
+      {plan && <>
+        <div className="tetris-watch-head" style={boxStyle(plan.head)}>
+          <div>
+            <h2>{mine ? "Watching" : "Spectating"}</h2>
+            <p className="muted small">{alive} of {teams.length} {teamMode ? "team" : "player"}{teams.length === 1 ? "" : "s"} still playing</p>
           </div>
-          {teamMode && <div className="muted small">{team.members.map(member => member.username).join(", ")}</div>}
-          <div className="muted small other-score">Score: {team.score}</div>
+          {mine && <p className="tetris-own-result"><span>{teamMode && !mine.alive ? "Your team is out" : "You're out"}</span><span>{mine.score.toLocaleString("en")} points</span></p>}
         </div>
-      ))}
-    </section>
+        <MiniBoards minis={plan.minis} teams={shown} teamMode={teamMode} scores={showsScores(teamMode, shown.length)} />
+      </>}
+    </div>
   );
 }
 
@@ -166,11 +160,8 @@ function Results({ snapshot, userId, isHost, send }: { snapshot: LobbySnapshot; 
       </table>
       </div>
       {isHost
-        ? <div className="row tetris-results-actions">
-            <button className="primary" onClick={() => send({ type: "again" })}>{teamMode ? "Play again with same teams" : "Play again"}</button>
-            <button onClick={() => send({ type: "exit" })}>Back to lobby</button>
-          </div>
-        : <p className="muted small">Waiting for {snapshot.host.name} to start another round or return to the lobby.</p>}
+        ? <EndButtons onChoose={type => send({ type })} />
+        : <p className="muted small">Waiting for {snapshot.host.name} to return to the lobby.</p>}
     </section>
   );
 }
