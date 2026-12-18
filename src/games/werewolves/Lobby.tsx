@@ -348,6 +348,10 @@ function targetChoices(snapshot: WerewolvesSnapshot, step: WerewolvesStep, actor
     const tied = Array.isArray(step.data?.candidates) ? step.data.candidates.map(String) : [];
     candidates = candidates.filter(seat => tied.includes(seat.id));
   }
+  // A player who is away can only become mayor when nobody else is left.
+  if (["new-mayor", "fool-win"].includes(kind) && !candidates.length) {
+    return snapshot.seats.filter(seat => seat.alive && (kind === "new-mayor" || seat.id !== chooserId));
+  }
   return candidates;
 }
 
@@ -432,14 +436,12 @@ function actionFromDraft(kind: string, draft: ActionDraft): Record<string, unkno
   }
 }
 
-function ActionForm({ snapshot, step, actorId, title, submitLabel, initialAction, onSubmit, onChange, inline = false }: {
+function ActionForm({ snapshot, step, actorId, title, initialAction, onChange, inline = false }: {
   snapshot: WerewolvesSnapshot;
   step: WerewolvesStep;
   actorId?: string;
   title?: string;
-  submitLabel?: string;
   initialAction?: Record<string, unknown> | null;
-  onSubmit?: (value: Record<string, unknown>) => void;
   onChange?: (value: Record<string, unknown>) => void;
   inline?: boolean;
 }) {
@@ -473,7 +475,6 @@ function ActionForm({ snapshot, step, actorId, title, submitLabel, initialAction
   }, [draft, touched]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (onSubmit) onSubmit(actionFromDraft(step.kind, draft));
   };
   const targetStep = [
     "mayor-election", "new-mayor", "fool-win", "wolfchild-target", "old-knight-target", "guard-check", "seer-check",
@@ -581,7 +582,6 @@ function ActionForm({ snapshot, step, actorId, title, submitLabel, initialAction
       })}
     </div>}
     {step.kind === "alchemist-actions" && !usePotion && !usePoison && <p className="muted small">{onChange ? "Leave both unused or select an item; the GM confirms your choice." : "Leave both unused or select an item."}</p>}
-    {onSubmit && <button className="primary" type="submit">{submitLabel ?? "Save choice"}</button>}
   </form>;
 }
 
@@ -642,7 +642,7 @@ const resultObserver = (step: WerewolvesStep) => ({
 }[step.kind] ?? "Player");
 
 /** The Little Girl's result: where the checked player went tonight, and who came to them. */
-function littleGirlResult(snapshot: WerewolvesSnapshot, step: WerewolvesStep): string {
+function littleGirlResult(snapshot: WerewolvesSnapshot, step: Pick<WerewolvesStep, "data">): string {
   const name = (id: unknown) => snapshot.seats.find(player => player.id === id)?.username ?? "The checked player";
   // "Lisa", "Lisa and Hank", "Lisa, Thomas and Hank", or "nobody".
   const names = (value: unknown) => {
@@ -652,6 +652,49 @@ function littleGirlResult(snapshot: WerewolvesSnapshot, step: WerewolvesStep): s
   };
   const target = name(step.data?.targetId);
   return `${target} visited ${names(step.data?.wentToIds)}. ${target} was visited by ${names(step.data?.visitedByIds)}.`;
+}
+
+/** A private result or earlier choice as a sentence, or null when it adds nothing to the other results. */
+function privateResultText(snapshot: WerewolvesSnapshot, userId: string, key: string, value: unknown): string | null {
+  if (!isRecord(value)) return null;
+  const name = (id: unknown) => snapshot.seats.find(player => player.id === id)?.username ?? "a player";
+  const target = name(value.targetId);
+  const pair = Array.isArray(value.targetIds) ? value.targetIds.map(name).join(" and ") : "nobody";
+  switch (key) {
+    case "seer-check":
+    case "sniffer-check":
+      return value.result === "role" ? `${target} is the ${roleName(snapshot, value.role as WerewolvesRoleId)}.` : `Thumbs-down for ${target}: you do not learn their role.`;
+    case "guard-check":
+      return value.result === "thumbs-up"
+        ? `Thumbs-up: ${target} or one of their neighbours is a Werewolf.`
+        : `Thumbs-down: the dog did not detect a Werewolf at ${target} or their neighbours.`;
+    case "little-girl-check":
+      return littleGirlResult(snapshot, { data: value });
+    case "throatcutter-result":
+      return value.targetId === userId ? "Your throat was cut." : `You cut the throat of ${target}.`;
+    case "wolf-warning":
+      return `The Wise Wolf gave a thumbs-down on ${target}.`;
+    case "action:wolf-target":
+      return `The Werewolves attacked ${target}.`;
+    case "action:old-knight-target":
+      return `You protected ${target}.`;
+    case "action:wolfchild-target":
+      return `You imitate ${target}.`;
+    case "action:lovers":
+      return `You made ${pair} fall in love.`;
+    case "action:defiler-mark":
+      return `You made yourself, ${pair} smelly.`;
+    case "action:alchemist-actions": {
+      const used = [value.usePotion === true && `used the potion on ${name(value.saveTarget)}`, value.usePoison === true && `poisoned ${name(value.poisonTarget)}`].filter(Boolean);
+      return used.length ? `You ${used.join(" and ")}.` : null;
+    }
+    case "action:big-bad-wolf-kill":
+      return `You killed ${target}.`;
+    case "action:hunter-shot":
+      return value.pass === true ? "You chose not to shoot." : `You shot ${target}.`;
+    default:
+      return null;
+  }
 }
 
 function RoleCheckResult({ snapshot, step }: { snapshot: WerewolvesSnapshot; step: WerewolvesStep }) {
@@ -966,6 +1009,8 @@ function GMControls({ snapshot, userId, send }: Pick<GameLobbyProps<WerewolvesSn
   const step = snapshot.currentStep;
   const [notice, setNotice] = useState("");
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
+  const [confirmRewind, setConfirmRewind] = useState(false);
+  useEffect(() => { setConfirmRewind(false); }, [historyIndex]);
   useEffect(() => { setNotice(""); }, [step?.id]);
   if (!snapshot.isGM || !step || snapshot.phase !== "playing") return null;
   const history = snapshot.stepHistory ?? [];
@@ -989,15 +1034,9 @@ function GMControls({ snapshot, userId, send }: Pick<GameLobbyProps<WerewolvesSn
     const choice = (value: Record<string, unknown>) => Object.entries(value)
       .filter(([key]) => key !== "userId")
       .map(([key, value]) => `${key.replace(/([A-Z])/g, " $1")}: ${formatValue(value)}`).join(" · ");
-    const originalChoice = previous.override ?? previous.chosen
-      ?? (Object.keys(previous.submissions).length === 1 ? Object.values(previous.submissions)[0] : null);
-    const editableStep = previous.step;
-    const editGMActionStep = { ...editableStep, actorId: editableStep.actorId ?? editableStep.voterId
-      ?? (editableStep.actorMode === "mayor" ? snapshot.mayorId ?? undefined : undefined)
-      ?? userId };
     return <HostControlsTab>
       <div className="werewolves-gm-panel werewolves-history-panel">
-        <p className="werewolves-history-status">Previous step — changing a choice replays later steps. Later effects that depended on the old choice are removed.</p>
+        <p className="werewolves-history-status">Previous step — {previous.canRewind ? "go back to it to change what was chosen." : "you can only go back to steps of the current and previous day."}</p>
         <div className="werewolves-step-head">
           <span className="pill">{previous.step.phase} · Day {previous.step.day}</span>
           <span className="pill">{previous.step.kind}</span>
@@ -1009,18 +1048,17 @@ function GMControls({ snapshot, userId, send }: Pick<GameLobbyProps<WerewolvesSn
           {!previous.override && Object.keys(previous.submissions).length === 0 && previous.chosen && <p className="werewolves-history-choice"><strong>Recorded choice</strong><span>{choice(previous.chosen)}</span></p>}
           {!previous.override && !previous.chosen && Object.keys(previous.submissions).length === 0 && <p className="werewolves-history-empty">No player choice was recorded for this step.</p>}
         </div>
-        {GM_CHOICE_STEPS.has(editableStep.kind) && <div className="werewolves-history-edit">
-          <strong>Change recorded choice</strong>
-          <ActionForm
-            key={`history-${editableStep.id}-${JSON.stringify(originalChoice)}`}
-            snapshot={snapshot}
-            step={editGMActionStep}
-            actorId={editGMActionStep.actorId}
-            inline
-            initialAction={isRecord(originalChoice) ? originalChoice : null}
-            onSubmit={value => send({ type: "edit_history", historyStepId: editableStep.id, value })}
-            submitLabel="Apply retroactive change"
-          />
+        {previous.canRewind && <div className="werewolves-history-edit">
+          {confirmRewind ? <>
+            <p>Everything that happened after this step will be undone and has to be played again. Go back?</p>
+            <div className="row">
+              <button type="button" className="danger" onClick={() => {
+                send({ type: "rewind", historyStepId: previous.step.id });
+                setHistoryIndex(null);
+              }}>Yes, go back</button>
+              <button type="button" onClick={() => setConfirmRewind(false)}>Cancel</button>
+            </div>
+          </> : <button type="button" onClick={() => setConfirmRewind(true)}>Go back to this step</button>}
         </div>}
         {historyNavigation}
       </div>
@@ -1178,7 +1216,6 @@ function GMControls({ snapshot, userId, send }: Pick<GameLobbyProps<WerewolvesSn
       </div>}
       {step.optional && <p className="muted small">Optional step: confirm to pass, or select a GM choice before confirming.</p>}
       {notice && <p className="muted small">{notice}</p>}
-      {snapshot.settings.moonCards && step.kind === "discussion" && <p className="muted small">Mark rule violations by selecting the player in the village list below.</p>}
       <div className="werewolves-gm-footer">
         <button className="primary" disabled={(PRIVATE_RESULT_STEPS.has(step.kind) && initialGMAction?.acknowledged !== true)
           || wolfTargetBlocker(snapshot, step) !== null
@@ -1199,6 +1236,9 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
   const privateDataVisible = gm || showSecret;
   const currentStep = snapshot.currentStep;
   const currentKind = currentStep?.kind;
+  const privateResults = Object.entries(snapshot.privateResults ?? {})
+    .map(([key, value]) => [key, privateResultText(snapshot, userId, key, value)] as const)
+    .filter(([, text]) => text !== null);
 
   return <>
     <PlayerActions {...{ snapshot, userId, send }} />
@@ -1250,9 +1290,9 @@ function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay, send }: Pick
     {snapshot.guardianSpirit && <p className="werewolves-status">Guardian Spirit tonight: <strong>{snapshot.guardianSpirit.username ?? "a player"}</strong></p>}
     {!isDisplay && !gm && showSecret && snapshot.wolfchildTarget === userId && <p className="werewolves-status">A Wolfchild is imitating you.</p>}
     {!isDisplay && privateDataVisible && snapshot.privatePrompt?.kind !== "lovers-meet" && snapshot.lovers?.includes(userId) && <p className="werewolves-status">You are in love with {snapshot.seats.find(seat => seat.id === snapshot.lovers?.find(id => id !== userId))?.username ?? "your partner"}.</p>}
-    {privateDataVisible && snapshot.privateResults && Object.keys(snapshot.privateResults).length > 0 && <section className="card werewolves-private-results">
+    {privateDataVisible && privateResults.length > 0 && <section className="card werewolves-private-results">
       <h3>Private results</h3>
-      {Object.entries(snapshot.privateResults).map(([key, value]) => <p key={key}><strong>{key.replaceAll("-", " ")}:</strong> {isRecord(value) ? JSON.stringify(value) : String(value)}</p>)}
+      {privateResults.map(([key, text]) => <p key={key}>{text}</p>)}
     </section>}
     <GMControls {...{ snapshot, userId, send }} />
     </div>

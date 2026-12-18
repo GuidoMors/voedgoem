@@ -93,6 +93,8 @@ export interface WerewolvesSnapshot extends BaseSnapshot {
     override: Record<string, unknown> | null;
     chosen: Record<string, unknown> | null;
     names: Record<string, string>;
+    /** Whether the GM can still go back to this step. */
+    canRewind?: boolean;
   }[];
   sparedPlayerIds: string[];
   stepsRemaining?: WerewolvesStep[];
