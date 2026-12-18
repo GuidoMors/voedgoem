@@ -1,10 +1,14 @@
 # Contributor instructions
 
 - Use one `feature/<kebab-case-name>` branch for all implementation requests
-  in a session. Create it from `main` before the first edit, only when the
-  worktree is clean and `main` is current or can be checked out safely. Keep
-  subsequent requests in the same session on that branch. If coordinated
-  server work is needed, use the same branch name in both repositories.
+  in a session, in its own git worktree, because several sessions may work at
+  once. Before the first edit, create it from `main` without switching the main
+  checkout: `git worktree add -b feature/<name> ../worktrees/<name>/voedgoem main`.
+  Create the sibling server worktree next to it, with the same branch name; the
+  frontend tests need both. Keep subsequent requests in the same session there.
+- Do not edit, switch branches or commit in the main checkout or in another
+  session's worktree, unless the user asks for it or your session already has
+  unfinished work there.
 - Read [README.md](./README.md) and the affected game's guide, if present, before changing game UI. Preserve their agreed interaction and styling requirements.
 - Keep game-specific technical and interaction documentation in that game's `src/games/<id>/` folder; keep cross-game guidance in the project README.
 - Keep each game's CSS in `src/games/<id>/styles.css`, including its hub and statistics themes; reserve `src/styles.css` for shared styles. Import game styles globally in `src/main.tsx`.
@@ -25,11 +29,19 @@ Only run this after the user explicitly says to close, commit, push, merge,
 or release the session. Do not investigate branch history or re-run broad
 validation unless the close operation reports a conflict or failure.
 
-1. Commit every currently dirty feature worktree with a concise message and
-   the required Copilot co-author trailer.
-2. Push the current feature branch in each repository.
-3. Switch to `main`, fast-forward or merge the pushed feature branch once,
-   push `main`, and return to a clean worktree.
+1. Commit only your own session's changes, in your own worktree, with a concise
+   message and the co-author trailer your tool requires. Leave changes from other
+   sessions alone, even when they are uncommitted.
+2. Push your feature branch in each repository you changed.
+3. Merge one session at a time, without switching any checkout to `main`. In your
+   worktree, run `git fetch origin` and `git merge origin/main`. If that brought
+   in new commits, rerun the tests. Then run `git push origin HEAD:main`. If the
+   push is rejected, another session merged first: repeat this step. Never force
+   the push.
 4. Add only a brief Markdown handoff note listing the change, commits and
    validation; commit and push that documentation only if it is new.
 5. Do not deploy, run remote migrations, or amend/rebase existing commits.
+6. Bring local `main` up to date: if the main checkout is on `main` and clean, run
+   `git merge --ff-only origin/main` there; if it is on another branch, run
+   `git fetch origin main:main` instead. Then remove your own worktree with
+   `git worktree remove`. Do not force it, and leave other worktrees alone.
