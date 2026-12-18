@@ -1,29 +1,29 @@
-import { useEffect, useRef, useState } from "react";
-import { PIECE_COLORS } from "./engine";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { PIECE_COLORS } from "./draw";
 import type { TeamSnapshot } from "./types";
 
 interface Props {
   team: TeamSnapshot;
   cellSize: number;
   // The viewer's own piece gets a ghost and a bright outline.
-  myId?: string;
-  dim?: boolean;
+  myId: string;
+  // Wraps the main board, e.g. with the garbage warning and the countdown.
+  frame: (canvases: ReactNode) => ReactNode;
 }
 
 const LANE_WIDTH = 10;
 const MOBILE_VIEW_COLUMNS = 20;
 const DESKTOP_VIEW_COLUMNS = 50;
 
-export function TeamBoardView({ team, cellSize, myId, dim }: Props) {
+export function TeamBoardView({ team, cellSize, myId, frame }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const mobileCanvas = useRef<HTMLCanvasElement>(null);
   const previewCanvas = useRef<HTMLCanvasElement>(null);
   const [mobileCellSize, setMobileCellSize] = useState(() => Math.max(8, Math.min(20, Math.floor((window.innerWidth - 64) / MOBILE_VIEW_COLUMNS))));
-  const isPlayerBoard = myId !== undefined;
-  const mobileColumns = Math.min(team.width, isPlayerBoard ? MOBILE_VIEW_COLUMNS : team.width);
+  const mobileColumns = Math.min(team.width, MOBILE_VIEW_COLUMNS);
   const mobileWidth = mobileColumns * mobileCellSize;
   const mobileHeight = team.rows * mobileCellSize;
-  const desktopColumns = Math.min(team.width, isPlayerBoard ? DESKTOP_VIEW_COLUMNS : team.width);
+  const desktopColumns = Math.min(team.width, DESKTOP_VIEW_COLUMNS);
   const desktopWidth = desktopColumns * cellSize;
   const desktopHeight = team.rows * cellSize;
 
@@ -96,17 +96,19 @@ export function TeamBoardView({ team, cellSize, myId, dim }: Props) {
     const desktopStart = Math.max(0, Math.min(team.width - desktopColumns, Math.floor(focusColumn - desktopColumns / 2)));
     draw(canvas.current, cellSize, desktopColumns, desktopStart);
     draw(mobileCanvas.current, mobileCellSize, mobileColumns, mobileStart);
-    if (isPlayerBoard && team.width > MOBILE_VIEW_COLUMNS) draw(previewCanvas.current, Math.max(2, Math.floor(360 / team.width)), team.width, 0);
-  }, [team, cellSize, mobileCellSize, mobileColumns, desktopColumns, myId, isPlayerBoard]);
+    if (team.width > MOBILE_VIEW_COLUMNS) draw(previewCanvas.current, Math.max(2, Math.floor(360 / team.width)), team.width, 0);
+  }, [team, cellSize, mobileCellSize, mobileColumns, desktopColumns, myId]);
 
   return (
     <>
-      <canvas ref={canvas} className={`board-canvas team-canvas team-canvas-desktop ${dim ? "dim" : ""}`} width={desktopWidth} height={desktopHeight} />
-      <canvas ref={mobileCanvas} className={`board-canvas team-canvas team-canvas-mobile ${dim ? "dim" : ""}`} width={mobileWidth} height={mobileHeight} />
-      {isPlayerBoard && team.width > MOBILE_VIEW_COLUMNS && (
+      {frame(<>
+        <canvas ref={canvas} className="board-canvas team-canvas team-canvas-desktop" width={desktopWidth} height={desktopHeight} />
+        <canvas ref={mobileCanvas} className="board-canvas team-canvas team-canvas-mobile" width={mobileWidth} height={mobileHeight} />
+      </>)}
+      {team.width > MOBILE_VIEW_COLUMNS && (
         <div className={`team-board-preview-wrap ${team.width > DESKTOP_VIEW_COLUMNS ? "team-board-preview-desktop" : ""}`}>
           <p className="muted small">Entire team board</p>
-          <canvas ref={previewCanvas} className={`board-canvas team-canvas team-board-preview ${dim ? "dim" : ""}`} width={team.width * Math.max(2, Math.floor(360 / team.width))} height={team.rows * Math.max(2, Math.floor(360 / team.width))} />
+          <canvas ref={previewCanvas} className="board-canvas team-canvas team-board-preview" width={team.width * Math.max(2, Math.floor(360 / team.width))} height={team.rows * Math.max(2, Math.floor(360 / team.width))} />
         </div>
       )}
     </>

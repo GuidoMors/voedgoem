@@ -1,71 +1,83 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { COLS, GHOST_OFFSET, PIECE_COLORS, ROWS, TetrisGame, previewShape } from "./engine";
+import { pieceCells, previewShape, spawnShape, type Action } from "./core";
+import { PIECE_COLORS } from "./draw";
+import { PRESS_TIMEOUT_MS, apply, boardOf, ghostCells, replay, unconfirmed, type Press } from "./predict";
+import type { TeamSnapshot } from "./types";
+import { isGameKey } from "./useControls";
 
-test("solo Tetris creates a 10 by 20 board and spawns a valid piece", () => {
-  const game = new TetrisGame(12345);
+function snapshot(change: Partial<TeamSnapshot> = {}, ack = 0, queue = [3, 4, 5, 6]): TeamSnapshot {
+  return {
+    index: 0, width: 10, rows: 20, board: "0".repeat(200), alive: true, score: 0, lines: 0, level: 1, incoming: 0,
+    pieces: [{ id: "me", ...spawnShape(2), serial: 1, cells: [], ghost: [] }],
+    members: [{ id: "me", username: "me", connected: true, out: false, next: queue[0], queue, ack }],
+    ...change
+  };
+}
+const press = (seq: number, action: Action, serial = 1, at = 0): Press => ({ seq, action, serial, at });
 
-  assert.equal(game.board.length, ROWS);
-  assert.ok(game.board.every(row => row.length === COLS));
-  assert.ok(game.piece);
-  assert.ok(game.piece.type >= 1 && game.piece.type <= 7);
-  assert.equal(game.score, 0);
-  assert.equal(game.lines, 0);
-  assert.equal(game.level, 1);
+test("solo Tetris shares its piece rules with the server", async t => {
+  const own = await readFile(new URL("./core.ts", import.meta.url), "utf8");
+  let server: string;
+  try {
+    server = await readFile(new URL("../../../../voedgoem-server/src/games/tetris/core.ts", import.meta.url), "utf8");
+  } catch {
+    return t.skip("the server repository is not next to this one");
+  }
+  assert.equal(own.replaceAll("\r\n", "\n"), server.replaceAll("\r\n", "\n"), "copy core.ts to both repositories");
 });
 
-test("solo Tetris movement, rotation and gravity preserve board bounds", () => {
-  const game = new TetrisGame(12345);
-  game.piece = { type: 3, rotation: 0, x: 3, y: 5 };
-
-  assert.equal(game.moveLeft(), true);
-  assert.equal(game.moveRight(), true);
-  assert.equal(game.rotate(1), true);
-  assert.equal(game.softDrop(), true);
-  assert.equal(game.score, 1);
-
-  game.piece = { type: 1, rotation: 0, x: 0, y: 5 };
-  assert.equal(game.moveLeft(), false);
-  assert.equal(game.moveRight(), true);
-
-  game.tick();
-  assert.ok(game.piece.y >= 5);
+test("solo Tetris shows key presses before the server confirms them", () => {
+  const board = replay(snapshot(), [press(1, "left"), press(2, "down")]);
+  assert.equal(board.piece!.x, 3);
+  assert.equal(board.piece!.y, 1);
 });
 
-test("solo Tetris hard drop locks pieces and awards drop distance", () => {
-  const game = new TetrisGame(12345);
-  game.piece = { type: 2, rotation: 0, x: 4, y: 0 };
-
-  game.hardDrop();
-
-  assert.ok(game.score >= 36);
-  assert.ok(game.board.flat().some(Boolean));
-  assert.ok(game.piece);
-  assert.ok(game.next >= 1 && game.next <= 7);
+test("solo Tetris replays only unconfirmed key presses", () => {
+  const presses = [press(1, "left"), press(2, "left"), press(3, "left", 1, 5000)];
+  assert.deepEqual(unconfirmed(presses, snapshot({}, 1), 100).map(item => item.seq), [2, 3]);
+  assert.deepEqual(unconfirmed(presses, snapshot(), PRESS_TIMEOUT_MS).map(item => item.seq), [3], "lost ones expire");
 });
 
-test("solo Tetris clears a complete line and updates score and level", () => {
-  const game = new TetrisGame(12345);
-  for (let x = 0; x < 6; x++) game.board[ROWS - 1][x] = 1;
-  game.piece = { type: 1, rotation: 0, x: 6, y: ROWS - 2 };
-
-  game.hardDrop();
-
-  assert.equal(game.lines, 1);
-  assert.equal(game.score, 100);
-  assert.ok(game.board[ROWS - 1].every(cell => cell === 0));
+test("solo Tetris ignores key presses meant for a piece that already locked", () => {
+  assert.equal(replay(snapshot(), [press(1, "left", 0)]).piece!.x, 4);
 });
 
-test("solo Tetris exposes ghost cells and next-piece previews", () => {
-  const game = new TetrisGame(12345);
-  const view = game.viewCells();
-  const nonGhostCount = view.filter(value => value > 0 && value <= 7).length;
-  const ghostCount = view.filter(value => value > GHOST_OFFSET).length;
+test("solo Tetris predicts hard drops, cleared lines and the next piece", () => {
+  const cells = Array<number>(200).fill(0);
+  for (let x = 0; x < 10; x++) if (x !== 4 && x !== 5) cells[190 + x] = 1;
+  const board = replay(snapshot({ board: cells.join("") }), [press(1, "hard"), press(2, "left", 2)]);
+  assert.deepEqual(board.cells.slice(190), [0, 0, 0, 0, 2, 2, 0, 0, 0, 0]);
+  assert.equal(board.piece!.type, 3);
+  assert.equal(board.piece!.serial, 2);
+  assert.equal(board.piece!.x, 2);
+  assert.deepEqual(board.queue, [4, 5, 6]);
+});
 
-  assert.equal(view.length, COLS * ROWS);
-  assert.ok(nonGhostCount >= 4);
-  assert.ok(ghostCount >= 4);
+test("solo Tetris prediction stays valid when it runs out of known pieces", () => {
+  let board = boardOf(snapshot({}, 0, [3]));
+  for (let i = 0; i < 5; i++) board = apply(board, "hard");
+  assert.equal(board.piece, null);
+  assert.deepEqual(ghostCells(board), []);
+});
+
+test("solo Tetris draws a ghost on the stack and previews every piece", () => {
+  assert.ok(ghostCells(boardOf(snapshot())).every(([, y]) => y >= 18));
+  for (let type = 1; type <= 7; type++) {
+    assert.equal(previewShape(type).flat().filter(Boolean).length, 4);
+    assert.ok(pieceCells(spawnShape(type)).every(([, y]) => y >= 0));
+  }
   assert.equal(PIECE_COLORS.length, 9);
-  assert.equal(previewShape(game.next).flat().some(Boolean), true);
 });
 
+test("solo Tetris leaves keys alone while typing, in pop-ups and in browser shortcuts", () => {
+  const event = (inside: string | null, keys = {}) => ({
+    ctrlKey: false, metaKey: false, altKey: false, ...keys,
+    target: { closest: (selector: string) => (inside && selector.includes(inside) ? {} : null) } as unknown as EventTarget
+  });
+  assert.equal(isGameKey(event(null)), true);
+  assert.equal(isGameKey(event("input")), false);
+  assert.equal(isGameKey(event("[role=dialog]")), false);
+  assert.equal(isGameKey(event(null, { ctrlKey: true })), false);
+});

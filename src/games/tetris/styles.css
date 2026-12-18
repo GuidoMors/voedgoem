@@ -137,6 +137,117 @@ body[data-game="tetris"] {
     opacity: .7;
   }
 
+  .mini-board .board-canvas {
+    width: var(--board-width);
+    height: auto;
+    margin: 0 auto;
+  }
+
+  /* Garbage warning, countdown and connection state around the player's board */
+  .tetris-frame {
+    display: flex;
+    gap: 6px;
+    flex: 0 0 auto;
+    max-width: 100%;
+  }
+
+  .tetris-board-wrap {
+    position: relative;
+    min-width: 0;
+  }
+
+  .tetris-board-wrap.waiting .board-canvas {
+    filter: brightness(.6);
+  }
+
+  .garbage-bar {
+    position: relative;
+    flex: none;
+    width: 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .garbage-bar i {
+    position: absolute;
+    inset: auto 0 0;
+    background: var(--neon);
+    transition: height .12s;
+  }
+
+  .tetris-countdown,
+  .tetris-offline {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+
+  .tetris-countdown {
+    font: 72px/1 'Press Start 2P', 'Courier New', monospace;
+    color: #fff;
+    text-shadow: 0 0 14px var(--neon), 0 0 40px var(--neon);
+    animation: tetris-count .9s ease-out both;
+  }
+
+  .tetris-countdown.go {
+    font-size: 44px;
+  }
+
+  .tetris-offline {
+    background: rgba(0, 0, 0, .6);
+    font-size: 20px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tetris-countdown {
+      animation: none;
+    }
+  }
+
+  /* Watching: spectators and players who are out */
+  .tetris-watch-head h2,
+  .tetris-watch-head p {
+    margin: 0;
+  }
+
+  .tetris-watch-head {
+    margin-bottom: 14px;
+  }
+
+  .tetris-own-result {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 360px;
+    margin: 0 0 14px;
+    padding: 8px 12px;
+    border: 1px solid var(--neon);
+    border-radius: 10px;
+    background: var(--themegrey);
+  }
+
+  .tetris-battle-option {
+    flex-flow: row nowrap;
+  }
+
+  .tetris-battle-option input {
+    flex: none;
+    width: auto;
+    margin: 0;
+  }
+
+  .tetris-spectate {
+    margin-top: 12px;
+  }
+
+  .tetris-results-actions {
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
   .mini-name {
     font-size: 13px;
     margin-top: 4px;
@@ -237,7 +348,7 @@ body[data-game="tetris"] {
       display: none;
     }
 
-    &:has(.tetris-player, .team-card) .topbar {
+    &:has(.tetris-player, .team-card, .tetris-watch) .topbar {
       position: fixed;
       top: 8px;
       right: 8px;
@@ -250,19 +361,19 @@ body[data-game="tetris"] {
       overflow-y: auto;
     }
 
-    &:has(.tetris-player, .team-card) .topbar:has(.menu.open) {
+    &:has(.tetris-player, .team-card, .tetris-watch) .topbar:has(.menu.open) {
       width: min(420px, calc(100vw - 16px));
     }
 
-    &:has(.tetris-player, .team-card) .topbar .brand {
+    &:has(.tetris-player, .team-card, .tetris-watch) .topbar .brand {
       display: none;
     }
 
-    &:has(.tetris-player, .team-card) .topbar button.burger {
+    &:has(.tetris-player, .team-card, .tetris-watch) .topbar button.burger {
       display: inline-block;
     }
 
-    &:has(.tetris-player, .team-card) .topbar .menu {
+    &:has(.tetris-player, .team-card, .tetris-watch) .topbar .menu {
       display: none;
       flex-basis: 100%;
       flex-direction: column;
@@ -271,10 +382,10 @@ body[data-game="tetris"] {
       padding-top: 12px;
     }
 
-    &:has(.tetris-player, .team-card) .topbar .menu.open { display: flex; }
-    &:has(.tetris-player, .team-card) .topbar .menu nav { flex-direction: column; flex: none; }
-    &:has(.tetris-player, .team-card) .topbar .menu nav a { padding: 12px; font-size: 18px; }
-    &:has(.tetris-player, .team-card) .topbar .menu .who { justify-content: space-between; flex-wrap: wrap; }
+    &:has(.tetris-player, .team-card, .tetris-watch) .topbar .menu.open { display: flex; }
+    &:has(.tetris-player, .team-card, .tetris-watch) .topbar .menu nav { flex-direction: column; flex: none; }
+    &:has(.tetris-player, .team-card, .tetris-watch) .topbar .menu nav a { padding: 12px; font-size: 18px; }
+    &:has(.tetris-player, .team-card, .tetris-watch) .topbar .menu .who { justify-content: space-between; flex-wrap: wrap; }
 
     & .page:has(.tetris-player) {
       max-width: none;
@@ -290,6 +401,11 @@ body[data-game="tetris"] {
       max-height: 100dvh;
       gap: 0;
       flex-wrap: nowrap;
+    }
+
+    /* Opponents stay hidden while you play on a phone. */
+    & .playing-layout .boards {
+      display: none;
     }
 
     .tetris-player-card,
@@ -339,7 +455,12 @@ body[data-game="tetris"] {
       width: 100%;
       padding: 6px;
       font-size: 18px;
-      touch-action: manipulation;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .tetris-player .touch-controls.waiting {
+      opacity: .45;
     }
     .control-left { grid-column: 1; grid-row: 1; }
     .control-down { grid-column: 2; grid-row: 1; }
@@ -430,6 +551,44 @@ body[data-game="tetris"] {
     }
   }
 
+  /* Watching on phones: one status line, then boards across the full width */
+  @media (pointer: coarse), (max-width: 700px) {
+    & .page:has(.tetris-watch) {
+      padding: 0 12px 16px;
+    }
+    & .page:has(.tetris-watch) > .row.between {
+      display: none;
+    }
+    .tetris-watch-head {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      min-height: 64px;
+      margin: 0 -12px 6px;
+      padding: 12px 84px 8px 16px;
+      background: var(--themeblack);
+    }
+    .tetris-watch .boards {
+      display: grid;
+      grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
+      gap: 14px 10px;
+    }
+    .tetris-watch .mini-board {
+      min-width: 0;
+      text-align: left;
+    }
+    .tetris-watch .mini-board .board-canvas {
+      width: min(100%, calc((100dvh - 190px) * var(--board-ratio)));
+    }
+    .tetris-watch .mini-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tetris-own-result {
+      max-width: none;
+    }
+  }
+
   @media (min-width: 701px) {
     .team-board-preview-wrap.team-board-preview-desktop {
       display: block;
@@ -446,4 +605,10 @@ body[data-game="tetris"] {
     --font-big: var(--font-small);
   }
 
+}
+
+@keyframes tetris-count {
+  from { transform: scale(1.6); opacity: 0; }
+  25% { transform: none; opacity: 1; }
+  to { opacity: .75; }
 }

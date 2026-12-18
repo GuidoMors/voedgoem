@@ -4,26 +4,19 @@ export interface PlayerSnapshot {
   id: string;
   username: string;
   alive: boolean;
-  score: number;
-  lines: number;
-  level: number;
   connected: boolean;
-  board: string;
   team: number | null;
-}
-
-export interface ResultRow {
-  id: string;
-  username: string;
-  score: number;
-  lines: number;
-  level: number;
 }
 
 export interface TeamPiece {
   id: string;
   type: number;
+  rotation: number;
+  x: number;
+  y: number;
+  serial: number;
   cells: [number, number][];
+  // Empty in free-for-all, where the player's own client works it out.
   ghost: [number, number][];
 }
 
@@ -33,8 +26,12 @@ export interface TeamMember {
   connected: boolean;
   out: boolean;
   next: number | null;
+  // Free-for-all only, for move prediction: the next few pieces and the last confirmed key press.
+  queue?: number[];
+  ack?: number;
 }
 
+// One board in play. In free-for-all every player has a one-member team.
 export interface TeamSnapshot {
   index: number;
   width: number;
@@ -44,6 +41,8 @@ export interface TeamSnapshot {
   score: number;
   lines: number;
   level: number;
+  // Garbage rows on their way.
+  incoming: number;
   pieces: TeamPiece[];
   members: TeamMember[];
 }
@@ -58,13 +57,14 @@ export interface TeamResult {
 
 export interface TetrisSnapshot extends BaseSnapshot {
   game: "tetris";
-  seed: number;
   round: number;
   // 0 means everyone plays their own board.
   teamCount: number;
+  // The host's setting, and whether this round really is a battle (it needs two boards).
   battleEnabled: boolean;
+  battle: boolean;
+  countdownMs: number;
   players: PlayerSnapshot[];
-  results: ResultRow[];
   teams: TeamSnapshot[];
   teamResults: TeamResult[];
 }

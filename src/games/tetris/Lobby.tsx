@@ -1,27 +1,25 @@
-import { useState } from "react";
+import type { CSSProperties } from "react";
 import { Person } from "../../avatar/Avatar";
 import { HostControlsTab } from "../../components/HostControlsTab";
 import { KickButton } from "../../components/KickButton";
 import type { GameLobbyProps, Send } from "../types";
-import { BoardView, parseBoard } from "./BoardView";
-import { TeamBoardView } from "./TeamBoardView";
+import { COLS } from "./core";
+import { MiniBoard } from "./MiniBoard";
 import { TEAM_COLORS, TeamPlayer } from "./TeamPlayer";
 import { TetrisPlayer } from "./TetrisPlayer";
-import type { TetrisSnapshot } from "./types";
+import type { TeamSnapshot, TetrisSnapshot } from "./types";
+
+const teamColor = (index: number) => TEAM_COLORS[index % TEAM_COLORS.length];
 
 type LobbySnapshot = TetrisSnapshot;
 
-export function TetrisLobby({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<TetrisSnapshot>) {
-  const me = snapshot.players.find(player => player.id === userId);
+export function TetrisLobby({ snapshot, userId, isHost, isAdmin, connected = true, send }: GameLobbyProps<TetrisSnapshot> & { connected?: boolean }) {
+  const joined = snapshot.players.some(player => player.id === userId);
   return (
     <>
-      {snapshot.phase === "lobby" && <Waiting snapshot={snapshot} joined={!!me} userId={userId} isHost={isHost} isAdmin={isAdmin} send={send} />}
-      {snapshot.phase === "playing" && (snapshot.teamCount > 0
-        ? <TeamsPlaying snapshot={snapshot} userId={userId} send={send} />
-        : <Playing snapshot={snapshot} userId={userId} send={send} />)}
-      {snapshot.phase === "results" && (snapshot.teamCount > 0
-        ? <TeamResults snapshot={snapshot} userId={userId} isHost={isHost} send={send} />
-        : <Results snapshot={snapshot} userId={userId} isHost={isHost} send={send} />)}
+      {snapshot.phase === "lobby" && <Waiting snapshot={snapshot} joined={joined} userId={userId} isHost={isHost} isAdmin={isAdmin} send={send} />}
+      {snapshot.phase === "playing" && <Playing key={snapshot.round} snapshot={snapshot} userId={userId} connected={connected} send={send} />}
+      {snapshot.phase === "results" && <Results snapshot={snapshot} userId={userId} isHost={isHost} send={send} />}
     </>
   );
 }
@@ -54,6 +52,7 @@ function Waiting({ snapshot, joined, userId, isHost, isAdmin, send }: { snapshot
           <ul className="names">{snapshot.players.map(player => <li key={player.id} className="row between"><Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} /><KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} /></li>)}</ul>
         )}
         {!joined && !teamMode && <button className="primary" disabled={full} onClick={() => send({ type: "join" })}>{full ? "Game is full" : "Join the game"}</button>}
+        {joined && <button className="tetris-spectate" onClick={() => send({ type: "leave" })}>Spectate</button>}
       </section>
       <section className="card">
         <h2>Spectators <span className="pill">{snapshot.spectators.length}</span></h2>
@@ -71,8 +70,8 @@ function Waiting({ snapshot, joined, userId, isHost, isAdmin, send }: { snapshot
           </select>
         </label>
         {teamMode && <p className="muted small">{snapshot.teamCount === 1 ? "Everyone shares one board, 10 columns per player. Each player's pieces drop in at their own lane." : "Teammates share one board, 10 columns per player. Each player's pieces drop in at their own lane."}</p>}
-        {teamMode && snapshot.teamCount > 1 && (
-          <label className="row">
+        {snapshot.teamCount !== 1 && (
+          <label className="row tetris-battle-option">
             <input
               type="checkbox"
               checked={snapshot.battleEnabled}
@@ -81,6 +80,7 @@ function Waiting({ snapshot, joined, userId, isHost, isAdmin, send }: { snapshot
             Battle mode
           </label>
         )}
+        {snapshot.teamCount !== 1 && snapshot.battleEnabled && <p className="muted small">Clearing 2 or more lines at once sends garbage to the next {teamMode ? "team" : "player"} still playing. The last one standing wins once they have the highest score.</p>}
         {teamMode && <button disabled={snapshot.players.length < 2} onClick={() => send({ type: "shuffle" })}>Shuffle teams</button>}
         <button className="primary" disabled={snapshot.players.length === 0} onClick={() => send({ type: "start" })}>Start game</button>
         {snapshot.players.length === 0 && <p className="muted small">At least one player must join first.</p>}
@@ -90,49 +90,75 @@ function Waiting({ snapshot, joined, userId, isHost, isAdmin, send }: { snapshot
   );
 }
 
-function TeamsPlaying({ snapshot, userId, send }: { snapshot: LobbySnapshot; userId: string; send: Send }) {
-  const mine = snapshot.teams.find(team => team.members.some(member => member.id === userId));
-  const others = snapshot.teams.filter(team => team !== mine);
-  const alive = snapshot.teams.filter(team => team.alive).length;
-  return (
-    <div>
-      <div className="playing-layout">
-        {mine && (
-          <section className="card team-card" style={{ borderColor: TEAM_COLORS[mine.index % TEAM_COLORS.length] }}>
-            <h2 style={{ color: TEAM_COLORS[mine.index % TEAM_COLORS.length] }}>Team {mine.index + 1}{!mine.alive && " · out"}</h2>
-            <TeamPlayer team={mine} userId={userId} send={send} />
-            <p className="muted small tetris-alive-count">{alive} team{alive === 1 ? "" : "s"} still playing.</p>
-          </section>
-        )}
-        {!mine && <section className="card"><h2>Spectating</h2><p className="muted">A round is in progress. You'll be able to join the next one.</p><p className="muted small tetris-alive-count">{alive} team{alive === 1 ? "" : "s"} still playing.</p></section>}
-        <section className="boards">
-          {(mine ? others : snapshot.teams).map(team => (
-            <div key={team.index} className={`mini-board ${team.alive ? "" : "out"}`}>
-              <TeamBoardView team={team} cellSize={Math.max(4, Math.min(12, Math.floor(360 / team.width)))} dim={!team.alive} />
-              <div className="mini-name" style={{ color: TEAM_COLORS[team.index % TEAM_COLORS.length] }}>Team {team.index + 1}{!team.alive && " · out"}</div>
-              <div className="muted small">{team.members.map(member => member.username).join(", ")}</div>
-              <div className="muted small other-score">Score: {team.score}</div>
-            </div>
-          ))}
-        </section>
+function Playing({ snapshot, userId, connected, send }: { snapshot: LobbySnapshot; userId: string; connected: boolean; send: Send }) {
+  const { teams, battle, countdownMs } = snapshot;
+  const teamMode = snapshot.teamCount > 0;
+  const mine = teams.find(team => team.members.some(member => member.id === userId));
+  const playing = !!mine?.alive && !mine.members.find(member => member.id === userId)?.out;
+  const alive = teams.filter(team => team.alive).length;
+  const counted = `${teamMode ? "team" : "player"}${teams.length === 1 ? "" : "s"}`;
+
+  if (!mine || !playing) {
+    // Your own finished board is left out; a team that plays on without you is still worth watching.
+    const shown = teams.filter(team => team !== mine || team.alive);
+    return (
+      <div className="tetris-watch">
+        <div className="tetris-watch-head">
+          <h2>{mine ? "Watching" : "Spectating"}</h2>
+          <p className="muted small">{alive} of {teams.length} {counted} still playing</p>
+        </div>
+        {mine && <p className="tetris-own-result"><span>{teamMode && !mine.alive ? "Your team is out" : "You're out"}</span><span>{mine.score} points</span></p>}
+        <Boards teams={shown} teamMode={teamMode} />
       </div>
+    );
+  }
+  return (
+    <div className="playing-layout">
+      <section className={`card ${teamMode ? "team-card" : "tetris-player-card"}`} style={teamMode ? { borderColor: teamColor(mine.index) } : undefined}>
+        {teamMode && <h2 style={{ color: teamColor(mine.index) }}>Team {mine.index + 1}</h2>}
+        {teamMode
+          ? <TeamPlayer {...{ team: mine, userId, battle, countdownMs, connected, send }} />
+          : <TetrisPlayer {...{ team: mine, battle, countdownMs, connected, send }} />}
+        <p className="muted small tetris-alive-count">{alive} of {teams.length} {counted} still playing.</p>
+      </section>
+      <Boards teams={teams.filter(team => team !== mine)} teamMode={teamMode} />
     </div>
   );
 }
 
-function TeamResults({ snapshot, userId, isHost, send }: { snapshot: LobbySnapshot; userId: string; isHost: boolean; send: Send }) {
+function Boards({ teams, teamMode }: { teams: TeamSnapshot[]; teamMode: boolean }) {
+  // Phones: one large board, two columns for up to four, three for more. Wide team boards get a full row each.
+  const columns = teams.length <= 1 || teams.some(team => team.width > COLS) ? 1 : teams.length <= 4 ? 2 : 3;
+  return (
+    <section className="boards" style={{ "--board-columns": columns } as CSSProperties}>
+      {teams.map(team => (
+        <div key={team.index} className={`mini-board ${team.alive ? "" : "out"}`} style={{ "--board-width": `${Math.min(team.width * 12, 360)}px`, "--board-ratio": team.width / team.rows } as CSSProperties}>
+          <MiniBoard team={team} />
+          <div className="mini-name" style={teamMode ? { color: teamColor(team.index) } : undefined}>
+            {teamMode ? `Team ${team.index + 1}` : <Person id={team.members[0].id} name={team.members[0].username} size={22} />}{!team.alive && " · out"}
+          </div>
+          {teamMode && <div className="muted small">{team.members.map(member => member.username).join(", ")}</div>}
+          <div className="muted small other-score">Score: {team.score}</div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Results({ snapshot, userId, isHost, send }: { snapshot: LobbySnapshot; userId: string; isHost: boolean; send: Send }) {
+  const teamMode = snapshot.teamCount > 0;
   return (
     <section className="card results">
-      <h2>Final team scores</h2>
+      <h2>{teamMode ? "Final team scores" : "Final scores"}</h2>
       <div className="table-wrap">
       <table>
-        <thead><tr><th>#</th><th>Team</th><th>Players</th><th>Score</th><th>Lines</th><th>Level</th></tr></thead>
+        <thead><tr><th>#</th>{teamMode && <th>Team</th>}<th>{teamMode ? "Players" : "Player"}</th><th>Score</th><th>Lines</th><th>Level</th></tr></thead>
         <tbody>
           {snapshot.teamResults.map((row, index) => (
             <tr key={row.index} className={row.members.some(member => member.id === userId) ? "me" : ""}>
               <td>{index + 1}</td>
-              <td style={{ color: TEAM_COLORS[row.index % TEAM_COLORS.length] }}>Team {row.index + 1}</td>
-              <td>{row.members.map(member => <span key={member.id} className="team-result-person"><Person id={member.id} name={member.username} size={20} /></span>)}</td>
+              {teamMode && <td style={{ color: teamColor(row.index) }}>Team {row.index + 1}</td>}
+              <td>{row.members.map(member => <span key={member.id} className="team-result-person"><Person id={member.id} name={member.username} size={teamMode ? 20 : undefined} /></span>)}</td>
               <td>{row.score}</td><td>{row.lines}</td><td>{row.level}</td>
             </tr>
           ))}
@@ -140,67 +166,11 @@ function TeamResults({ snapshot, userId, isHost, send }: { snapshot: LobbySnapsh
       </table>
       </div>
       {isHost
-        ? <button className="primary" onClick={() => send({ type: "exit" })}>Back to lobby</button>
-        : <p className="muted small">Waiting for {snapshot.host.name} to return to the lobby.</p>}
-    </section>
-  );
-}
-
-function Playing({ snapshot, userId, send }: { snapshot: LobbySnapshot; userId: string; send: Send }) {
-  const me = snapshot.players.find(player => player.id === userId);
-  const [, setFinished] = useState(false);
-  const others = snapshot.players.filter(player => player.id !== userId);
-  const alive = snapshot.players.filter(player => player.alive).length;
-
-  return (
-    <div>
-      <div className="playing-layout">
-        {me?.alive && (
-          <section className="card tetris-player-card">
-            <TetrisPlayer
-              key={snapshot.round}
-              seed={snapshot.seed}
-              onState={stats => send({ type: "state", ...stats })}
-              onGameOver={stats => { setFinished(true); send({ type: "gameover", score: stats.score, lines: stats.lines, level: stats.level }); }}
-            />
-            <p className="muted small tetris-alive-count">{alive} player{alive === 1 ? "" : "s"} still playing.</p>
-          </section>
-        )}
-        {me && !me.alive && <section className="card"><h2>You're out</h2><p>Final score <strong>{me.score}</strong> · {me.lines} lines. Waiting for the others to finish…</p><p className="muted small tetris-alive-count">{alive} player{alive === 1 ? "" : "s"} still playing.</p></section>}
-        {!me && <section className="card"><h2>Spectating</h2><p className="muted">A round is in progress. You'll be able to join the next one.</p><p className="muted small tetris-alive-count">{alive} player{alive === 1 ? "" : "s"} still playing.</p></section>}
-        <section className="boards">
-          {(me ? others : snapshot.players).map(player => (
-            <div key={player.id} className={`mini-board ${player.alive ? "" : "out"}`}>
-              <BoardView cells={parseBoard(player.board)} cellSize={12} dim={!player.alive} />
-              <div className="mini-name"><Person id={player.id} name={player.username} size={22} />{!player.alive && " · out"}</div>
-              <div className="muted small other-score">Score: {player.score}</div>
-            </div>
-          ))}
-        </section>
-      </div>
-    </div>
-  );
-}
-
-function Results({ snapshot, userId, isHost, send }: { snapshot: LobbySnapshot; userId: string; isHost: boolean; send: Send }) {
-  return (
-    <section className="card results">
-      <h2>Final scores</h2>
-      <div className="table-wrap">
-      <table>
-        <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Lines</th><th>Level</th></tr></thead>
-        <tbody>
-          {snapshot.results.map((row, index) => (
-            <tr key={row.id} className={row.id === userId ? "me" : ""}>
-              <td>{index + 1}</td><td><Person id={row.id} name={row.username} /></td><td>{row.score}</td><td>{row.lines}</td><td>{row.level}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
-      {isHost
-        ? <button className="primary" onClick={() => send({ type: "exit" })}>Back to lobby</button>
-        : <p className="muted small">Waiting for {snapshot.host.name} to return to the lobby.</p>}
+        ? <div className="row tetris-results-actions">
+            <button className="primary" onClick={() => send({ type: "again" })}>{teamMode ? "Play again with same teams" : "Play again"}</button>
+            <button onClick={() => send({ type: "exit" })}>Back to lobby</button>
+          </div>
+        : <p className="muted small">Waiting for {snapshot.host.name} to start another round or return to the lobby.</p>}
     </section>
   );
 }

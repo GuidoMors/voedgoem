@@ -102,12 +102,12 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
     onBotControlOptionsChange(bots.map(({ id, username }) => ({ id, username })));
   }, [snapshot, user.isAdmin, onBotControlOptionsChange]);
   const endGame = useCallback(() => {
-    if ((snapshot?.game === "cookaloor" || (snapshot?.game === "droewgoem" && !user.isDisplay)) &&
+    if ((snapshot?.game === "cookaloor" || (snapshot?.game === "tetris" && !user.isDisplay) || (snapshot?.game === "droewgoem" && !user.isDisplay)) &&
         snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin)) {
       send({ type: "abort" });
     }
   }, [snapshot?.game, snapshot?.phase, snapshot?.host.id, user.id, user.isAdmin, user.isDisplay, send]);
-  const hasEndGame = (snapshot?.game === "cookaloor" || (snapshot?.game === "droewgoem" && (snapshot.step !== "error" || user.isAdmin) && !user.isDisplay)) &&
+  const hasEndGame = (snapshot?.game === "cookaloor" || (snapshot?.game === "tetris" && !user.isDisplay) || (snapshot?.game === "droewgoem" && (snapshot.step !== "error" || user.isAdmin) && !user.isDisplay)) &&
     snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin);
   const canReturnToLobby = snapshot?.game === "droewgoem" && snapshot.phase === "results" && snapshot.mode === "rounds" &&
     (snapshot.host.id === user.id || user.isAdmin) && !user.isDisplay;

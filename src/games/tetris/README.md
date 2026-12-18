@@ -1,39 +1,52 @@
 # Tetris frontend guide
 
-Players start as spectators and join a free-for-all game or a team in the
-waiting lobby. The host chooses free-for-all or up to eight teams, can shuffle
-teams and starts the game when at least one player has joined. Results remain
-visible until the host returns the lobby to the waiting room.
+Players start as spectators and join free-for-all or a team in the waiting
+lobby. The host picks free-for-all or up to eight teams, can shuffle teams and
+can turn on battle mode (not with one shared team). Joined players can press
+Spectate to give up their seat, only before the game starts.
 
-In free-for-all each player has a separate board with the same piece sequence.
-Team members instead share one board, ten columns wide per member, with a
-separate entry lane for each player. Team score, lines and level are shared.
-The server simulates team play; the solo game runs on the client.
+The server simulates every board; see the sibling server's Tetris guide for the
+rules. In free-for-all each player has their own board with the same piece
+order. Team members share one board, ten columns wide per member, with an entry
+lane each.
 
-`Lobby.tsx` selects the waiting, playing and results views. `TetrisPlayer.tsx`
-and `BoardView.tsx` render solo play, while `TeamPlayer.tsx` and
-`TeamBoardView.tsx` render team play. Coordinate protocol or rules changes with
-the sibling server's Tetris implementation and preserve spectator views.
+## Files
 
-On narrow screens Tetris uses an edge-to-edge fullscreen playing layout. The
-page heading is hidden during play; a floating hamburger keeps site navigation
-accessible without resizing the board. Score, level and next-piece are shown as
-small adjacent blocks. Lines are not shown while a
-match is running on desktop or mobile; they remain in the results table.
+- `Lobby.tsx`: waiting, playing, watching and results views.
+- `TetrisPlayer.tsx`: a free-for-all player's board. `predict.ts` applies the
+  player's own key presses at once and replays the unconfirmed ones on top of
+  every snapshot, so controls do not wait for the server.
+- `TeamPlayer.tsx`, `TeamBoardView.tsx`: the shared team board. Team play is
+  not predicted.
+- `MiniBoard.tsx`: other boards, for opponents and spectators.
+- `PlayerParts.tsx`: countdown, garbage warning bar, next piece, touch buttons.
+- `useControls.ts`: keyboard and touch input.
+- `core.ts`: piece rules. **Identical copy in the server repository**; a test
+  fails when the two differ.
 
-Mobile controls are below the board in a 3-column, 2-row grid:
+## Agreed behavior
 
-- Row 1: left, down one tile, right
-- Row 2: rotate left, hard drop, rotate right
+- A 3-2-1-GO countdown covers the board; the first piece is already visible.
+- Holding a key repeats it. Moving and soft drop use the player's keyboard
+  speed; rotate and hard drop repeat at a fixed, slower rate. Touch buttons
+  repeat too.
+- Keys are ignored while typing, in pop-ups such as chat, and in browser
+  shortcuts. The game keeps running while chat is open.
+- Only one next piece is shown and there is no hold piece, by choice.
+- Lines are not shown during a match, only in the results.
+- The host or an admin can end a game from the top bar. After a round the host
+  chooses "Play again" (same teams) or "Back to lobby".
 
-Controls use 46px-high touch targets and remain available for both solo and
-team play. The team viewport follows the player's piece while the dedicated
-test suite covers the engine rules.
+## Phones
 
-Team lobbies can enable battle mode from the host controls before starting.
-In battle mode, teams attack the next alive team in team order and garbage
-is sent for double, triple and Tetris clears.
+Playing is edge-to-edge with a floating menu button. Controls sit below the
+board in a 3-column, 2-row grid of 46px-high buttons: left, down, right, then
+rotate left, hard drop, rotate right. Opponents are hidden while playing.
 
-Run the dedicated frontend engine suite with:
+Spectators and players who are out see one status line and the boards across the
+full width: one large board, two columns for up to four, three for more, and a
+full row for each wide team board.
+
+## Tests
 
 `npm test -- --test-name-pattern="solo Tetris"`
