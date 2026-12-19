@@ -1,5 +1,12 @@
 # Repository Handoff
 
+## Session close: Dworf fixes and animations
+
+- Merged server `e11daff` and frontend `7e55e95` to `main` from `feature/dworf-fixes`.
+- Fixes leaving mid-game, targeting and dealing; adds working bots, monster and goal animations, and the restored side layout.
+- Validated with server tests (815 pass), frontend tests (113 pass), type-checks, the frontend build and headless browser checks.
+- No deployment or remote migration was performed.
+
 ## Session close: Werewolves lobby, rules and role fixes
 
 - Merged server `6e29a87` and frontend `9e10d29` to `main` from `feature/werewolves-lobby-cleanup`.
