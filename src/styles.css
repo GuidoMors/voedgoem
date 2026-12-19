@@ -1483,7 +1483,7 @@ option {
   color: #fff;
 }
 /* Neon sign buttons */
-button:not([class*="cn-"]):not([class*="dworf-"]):not(.swatch):not(.link):not(.ts-word):not(.blokus-cell),
+button:not(:where([class*="ww-"])):not([class*="cn-"]):not([class*="dworf-"]):not(.swatch):not(.link):not(.ts-word):not(.blokus-cell),
 .button {
   position: relative;
   background: transparent;
@@ -1495,14 +1495,14 @@ button:not([class*="cn-"]):not([class*="dworf-"]):not(.swatch):not(.link):not(.t
   box-shadow: 0 0 .7em rgba(var(--neon-rgb), .55), inset 0 0 .7em rgba(var(--neon-rgb), .3);
   transition: background .15s, color .15s, box-shadow .15s;
 }
-button:not([class*="cn-"]):not([class*="dworf-"]):not(.swatch):not(.link):not(.ts-word):not(.blokus-cell):hover:not(:disabled),
+button:not(:where([class*="ww-"])):not([class*="cn-"]):not([class*="dworf-"]):not(.swatch):not(.link):not(.ts-word):not(.blokus-cell):hover:not(:disabled),
 .button:hover {
   background: var(--neon);
   color: var(--themeblack);
   text-shadow: none;
   box-shadow: 0 0 1.4em var(--neon), 0 0 .4em var(--neon);
 }
-button:disabled {
+button:not(:where([class*="ww-"])):disabled {
   opacity: .4;
   box-shadow: none;
   text-shadow: none;
@@ -1819,7 +1819,7 @@ button.primary:disabled {
   filter: grayscale(1);
 }
 /* Disabled buttons: darker and flat, winning over every theme's button rules */
-button:not(.cn-card):not(.dworf-card):not(.dworf-cell):not(.ts-word):not(.swatch):disabled:disabled:disabled {
+button:not(:where([class*="ww-"])):not(.cn-card):not(.dworf-card):not(.dworf-cell):not(.ts-word):not(.swatch):disabled:disabled:disabled {
   filter: brightness(.45) grayscale(.6) !important;
   cursor: not-allowed !important;
   box-shadow: none !important;
@@ -1830,7 +1830,7 @@ body[data-game] button.primary:disabled:disabled:disabled {
 }
 /* Disabled buttons win over every theme rule (those use several :not() selectors) */
 html body button.primary:not(.cn-card):not(.dworf-card):not(.dworf-cell):not(.ts-word):not(.swatch):disabled:disabled:disabled:disabled:disabled:disabled:disabled,
-html body button:not(.cn-card):not(.dworf-card):not(.dworf-cell):not(.ts-word):not(.swatch):disabled:disabled:disabled:disabled:disabled:disabled:disabled,
+html body button:not(:where([class*="ww-"])):not(.cn-card):not(.dworf-card):not(.dworf-cell):not(.ts-word):not(.swatch):disabled:disabled:disabled:disabled:disabled:disabled:disabled,
 html body .button[disabled] {
   filter: brightness(.5) !important;
   cursor: not-allowed !important;

@@ -417,35 +417,10 @@ test("Cookaloor preserves board input and keeps game status in the recipe drawer
   assert.ok(!css.includes("Trebuchet MS"), "Cookaloor must not use a Voedgoem-like display font");
 });
 
-test("Werewolves player prompts render first and remain visually prominent", async () => {
-  const lobby = await readFile(new URL("./games/werewolves/Lobby.tsx", import.meta.url), "utf8");
-  const css = await readFile(new URL("./games/werewolves/styles.css", import.meta.url), "utf8");
-  const promptIndex = lobby.indexOf("<PlayerActions {...{ snapshot, userId, send }} />");
-  const headerIndex = lobby.indexOf('<div className="werewolves-game-header">');
-  assert.ok(promptIndex >= 0, "Werewolves prompt must render");
-  assert.ok(headerIndex > promptIndex, "Werewolves prompt must render above the game header");
-  assert.ok(css.includes("position: sticky"), "Werewolves prompt must remain near the top while scrolling");
-  assert.ok(css.includes("box-shadow:"), "Werewolves prompt container must have a glow");
-});
-
-test("Werewolves mobile history uses readable choice cards and stacked navigation", async () => {
-  const lobby = await readFile(new URL("./games/werewolves/Lobby.tsx", import.meta.url), "utf8");
-  const css = await readFile(new URL("./games/werewolves/styles.css", import.meta.url), "utf8");
-  assert.ok(lobby.includes("werewolves-history-panel"), "history panel needs a dedicated readable wrapper");
-  assert.ok(lobby.includes("werewolves-history-choice"), "history choices need structured rows");
-  assert.ok(css.includes("grid-template-columns: 1fr"), "mobile history should stack content");
-  assert.ok(css.includes("min-height: 44px"), "mobile history navigation needs touch targets");
-});
-
-test("Big Bad Wolf action defaults to Pass", async () => {
-  const lobby = await readFile(new URL("./games/werewolves/Lobby.tsx", import.meta.url), "utf8");
-  assert.ok(lobby.includes('kind === "big-bad-wolf" && action?.kill !== true'), "Big Bad Wolf draft must default to Pass");
-  assert.ok(lobby.includes(">KILL</button>"), "Big Bad Wolf must offer a KILL option");
-});
-
-test("Werewolves lynch result renders a GM outcome forecast", async () => {
-  const lobby = await readFile(new URL("./games/werewolves/Lobby.tsx", import.meta.url), "utf8");
-  assert.ok(lobby.includes("werewolves-lynch-outcome"), "lynch result must render a dedicated outcome panel");
-  assert.ok(lobby.includes("Following steps"), "lynch outcome must list following steps");
-  assert.ok(lobby.includes("lynchOutcome"), "frontend must consume the server lynch outcome");
+test("Werewolves keeps the player's turn in view and its buttons large enough to tap", async () => {
+  const css = (await readFile(new URL("./games/werewolves/styles.css", import.meta.url), "utf8")).replace(/\r\n/g, "\n");
+  assert.match(css, /\.ww-band \{\n\s+position: sticky;\n\s+bottom: 0;/, "the bar with the player's turn must stay at the bottom of the screen");
+  assert.match(css, /\.ww-bottom \{\n\s+position: sticky;/, "the phone's bar and buttons must stay at the bottom of the screen");
+  assert.match(css, /\.ww-confirm \{[^}]*min-height: 46px/, "buttons need touch targets");
+  assert.match(css, /prefers-reduced-motion: reduce/, "nightfall and the fire must respect reduced motion");
 });

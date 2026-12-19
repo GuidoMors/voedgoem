@@ -7,11 +7,13 @@ export interface ChatMessage {
   createdAt: number;
 }
 
-export function ChatPanel({ messages, onSend, status, error }: {
+export function ChatPanel({ messages, onSend, status, error, username }: {
   messages: ChatMessage[];
   onSend: (text: string) => void;
   status?: string;
   error?: string | null;
+  /** The reader, so that a game can style their own messages differently. */
+  username?: string;
 }) {
   const [text, setText] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
@@ -35,7 +37,7 @@ export function ChatPanel({ messages, onSend, status, error }: {
       <div className="chat-messages" role="log" aria-live="polite" aria-label="Chat messages">
         {messages.length === 0 && <p className="muted chat-empty">No messages yet. Start the conversation.</p>}
         {messages.map(message => (
-          <article key={message.id} className="chat-message">
+          <article key={message.id} className="chat-message" data-own={message.username === username || undefined}>
             <div className="chat-message-head">
               <strong>{message.username}</strong>
               <time dateTime={new Date(message.createdAt).toISOString()}>{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>

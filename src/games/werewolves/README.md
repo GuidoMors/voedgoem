@@ -1,76 +1,107 @@
 # Werewolves frontend guide
 
-The game is guided by a GM through setup, night and day steps. The GM sees
-upcoming steps and can record or adjust eligible player choices before
-confirming the current step. The Previous and Next controls show completed
-steps from history. The GM can replace a replayable confirmed choice and
-apply it retroactively; later steps are replayed and old date-specific effects
-do not leak into a later day. Private acknowledgement, pretend and determined
-lynch steps remain non-editable.
+The game takes place in a snowy village: every player is a house around a fire
+(night) or a bell (day). A GM guides the game through setup, night and day steps.
+The sibling server owns the step queue, validation, role visibility and outcomes.
+Never infer hidden roles or eligibility in public UI: everything on the screen
+comes from the viewer's own snapshot.
 
-Mayor nominations start with No selected for every eligible player. Players
-and the GM can change those selections before the GM confirms the step.
+## Files
 
-Private results and prompts are visible only to the intended player and GM.
-Where a step requires acknowledgement, the player or GM can record the
-response and the GM cannot continue until it is confirmed. Undrafted roles
-that are in the role pool can produce a GM-only pretend step, with no player
-action or effect; roles outside the pool are skipped.
+| File | Contents |
+| --- | --- |
+| `Lobby.tsx` | Entry point: the rules button with the lobby or the game |
+| `LobbyScreen.tsx` | The lobby: seats, people, game setup |
+| `Game.tsx` | The running game and the results, for players, GM, spectators and displays |
+| `GameMaster.tsx` | The GM's script, controls per step, history and confirmation |
+| `choice.tsx` | `useStepChoice`: what a player or the GM can choose in a step |
+| `houses.ts` | What each house shows; decides what is public and what is secret |
+| `Village.tsx`, `marks.ts`, `art.ts` | Drawing the houses, their marks and the landscape |
+| `Scene.tsx` | Sky, sun and moon, nightfall and daybreak, layout widths |
+| `panels.tsx` | Rules, Chronicle, role card, Moon card, private results |
+| `logic.ts` | Texts and rules of the screen, without React |
 
-When a seated player has an active prompt, the prompt card is rendered above
-the game header and remains sticky near the top of the screen. It has a
-gold-toned glow so action-required prompts are immediately visible on desktop
-and mobile.
+## Village
 
-The Big Bad Wolf control starts in the Pass state. Selecting a player activates
-the ability; confirming an untouched step does not reveal or activate it.
+There are six house drawings. `houseShapes` gives each player one that stays the
+same when seats move. Up to 18 houses fit on a desktop; on phones the oval grows
+down the page. Public marks always show: mayor's banner, smell, death, out of town,
+ghosts, lynch votes. Private marks (lovers, imitation, cut throat, results of a
+check) show only to the GM, or to a player who revealed their secrets. The role bar
+has the colour of the role's faction: yellow for villagers, red for werewolves,
+moon white for neutral. It stays, muted, when the player is dead.
 
-GM step history is presented as labeled choice cards. On mobile the history
-prompt, choice name/value pairs and navigation stack vertically, with 44px
-navigation targets and no horizontal overflow.
+Glow of a house: yellow can be chosen, orange can be chosen and someone else in the
+pack chose it, red is your own choice (green by day). During the lynch vote, spared
+houses are smaller and a faded green, and the others bigger, and the bar shows
+who spared whom (`SpareChain`).
 
-The lynch-result GM panel shows the exact outcome: the target and role reveal
-status, death or Fool individual victory, possible Judge intervention,
-death-triggered abilities and the following steps. Normal players and display
-accounts do not receive this GM-only forecast.
+## Choices and secrets
 
-After **Return to lobby**, the existing village seats and their seating order
-remain. Match roles and match state are cleared, so the previous players can
-configure and start the next match together.
+The bar at the bottom says what happens now. It turns red with a question when the
+player has to act. Players choose by picking a glowing house, and can clear their
+choice until the GM confirms.
 
-The village shows public death and reveal information. Lovers and Wolfchild
-imitation relationships are always visible to the GM, but players see their
-own relationship indicators only during the relevant meeting or acknowledgement
-step, or while viewing their secret role. A private Throatcutter victim may see
-a red broken border only with secret information enabled; the GM always sees it.
-Display accounts and unrelated players receive no Throatcutter reveal. A victorious Fool is publicly revealed and
-out of play without being recorded as dead.
+**Reveal secrets** shows the role card and everything private. While secrets are
+hidden, a secret turn only says "Choose a player" and every other living player's
+house glows, so that a bystander cannot read the role from the screen. Private
+results and the lovers' meeting say "There is a message for you" until the player
+reveals their secrets. A new private step must be added to `SECRET_STEPS` or
+`PRIVATE_RESULT_STEPS` in `logic.ts`. Display accounts never show private facts.
 
-`Lobby.tsx` renders the village, player actions and GM controls; `types.ts`
-describes the frontend snapshot. The sibling server owns the step queue,
-validation, role visibility and outcomes. Never infer hidden roles or eligibility
-in public UI: use the appropriate viewer-specific server snapshot.
+A new step kind needs its texts in `STEP_TEXTS`, and a place in `pickLimit` if a
+player is chosen by picking a house.
 
-When changing these flows, test GM, affected player, unrelated player and
-display views, including required confirmations and historical navigation.
-Use isolated fixtures rather than taking actions in a live game.
+## Game Master
 
-## Mobile layout
+The script lists the current step and what comes next. Completed steps and the steps
+of the next day or night are in lists that open with a click; the completed ones also
+open when the GM looks back at one of them. Picking a
+completed step shows its choices and a way to go back to it: everything after it is
+undone and played again. The GM sees who voted for what, can record a choice for
+each player, or decide for the step.
+Up to three possible answers are buttons beside each other; more become a dropdown
+(`StepAnswers` in `choice.tsx`). The GM cannot continue while a required private
+result has not been acknowledged.
 
-Game styles live in `styles.css`. At widths up to 760px, the village seats
-form an oval that fits the screen and grows down the page as seats are added.
-There is no horizontal or nested village scrolling. Role visibility
-and the lover, imitation and throat-cut indicators use the same server snapshot
-and conditions in both layouts; a player can also see their own role on the
-mobile table while their secret role is shown. At hamburger-menu widths, the
-rules button is an accessible info icon beside the menu.
+The Big Bad Wolf passes unless an attack is chosen. The lynch result shows exactly
+what confirming does: the target and role reveal, a Fool's victory, a possible Judge
+intervention and the following steps. Undrafted roles in the pool produce a GM-only
+pretend step.
 
-Mobile setup uses a compact two-column role picker, with single-column
-settings and rules descriptions. Connected/offline pills appear below player
-names in the mobile lobby. Buttons and text inputs have at least 44px
-touch targets; text inputs use 16px type to avoid focus zoom. GM choices wrap
-within the screen, and the confirmation summary appears before its button.
-The GM's current-step controls appear below the village, followed by upcoming
-steps and public events. Upcoming steps start collapsed and expand without a
-height limit. Check 320px, 390px and 760px layouts with long names and a full
-village, including GM, player and display views.
+## Lobby
+
+Admins and the GM pick a house or a name to select that person; the bar then offers
+the actions: move a seat, make Game Master, remove. Changes to the game setup count
+only after **Save setup**. After **Return to lobby** the seats and their order remain.
+
+## Day and night
+
+Nightfall and daybreak take `TURN_SECONDS`. The colours are registered custom
+properties in `styles.css`, so that they change gradually. The page's
+`data-ww-time` and `data-ww-turning` attributes drive them. With reduced motion the
+change is immediate. The results are at night when the werewolves win.
+
+## Layouts
+
+Above 1100px there are columns beside the village. Below that, the bar sits above
+buttons that open the cards, the Chronicle and the GM's script. The GM's bar
+(`GMBar`) holds all controls of the current step; it scrolls inside when there are
+many votes, and can be folded by its title to see the village. The explanation of a
+step is closed there until the GM opens it, and then stays open for the next steps. The test bots open from the
+top bar, next to **Rules** (`TestBots`). Where the top bar has a hamburger menu
+(700px and below), the test bots and **Exit game** (`HostArea`) are in that menu. At 760px
+and below the village is an upright oval. There is no horizontal scrolling, buttons
+are at least 44px high and text inputs use 16px type or larger.
+
+The statistics window is the shared `StatsPage`, styled near the top of `styles.css`.
+Its tiles and columns are found by the `data-stat` key of the server's statistics; on
+phones the role columns show only their symbol. The chat window is the shared
+`ChatPanel`, styled there too; `data-own` marks the reader's own messages.
+
+The bar in the hub is at the top of `styles.css`, with its drawings in
+`public/werewolves/`.
+
+When changing these flows, test the GM, affected player, unrelated player, spectator
+and display views at 320px, 390px, 760px and desktop widths, with long names and a
+full village. Use isolated fixtures rather than taking actions in a live game.

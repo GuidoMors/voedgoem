@@ -1,1737 +1,2992 @@
-.lobby-list li.hub-lobby[data-game="werewolves"] {
-  --hub-surface: #15191f;
-  --hub-panel: #202631;
-  --hub-edge: #45505e;
-  --hub-panel-font-color: #d1d8e2;
-  --hub-sub-text-color: #abb4c1;
-  --hub-font: system-ui,sans-serif;
-  --hub-sub-font: 'Tilt Neon',system-ui,sans-serif;
-  --hub-radius: 8px;
-  --hub-shadow: none;
-  --hub-text: #f2f4f7;
+/* The colours of the village change during nightfall and daybreak; as registered properties they can do so gradually. */
+@property --ww-sky { syntax: "<color>"; inherits: true; initial-value: #1c3158; }
+@property --ww-back { syntax: "<color>"; inherits: true; initial-value: #16294a; }
+@property --ww-front { syntax: "<color>"; inherits: true; initial-value: #0c1730; }
+@property --ww-ground { syntax: "<color>"; inherits: true; initial-value: #34527a; }
+@property --ww-carve { syntax: "<color>"; inherits: true; initial-value: #4a6a93; }
+@property --ww-panel { syntax: "<color>"; inherits: true; initial-value: #0e1a30; }
+@property --ww-wall { syntax: "<color>"; inherits: true; initial-value: #14223d; }
+@property --ww-roof { syntax: "<color>"; inherits: true; initial-value: #0b1427; }
+@property --ww-snow { syntax: "<color>"; inherits: true; initial-value: #c3d5e3; }
+@property --ww-dead-wall { syntax: "<color>"; inherits: true; initial-value: #263f61; }
+@property --ww-dead-roof { syntax: "<color>"; inherits: true; initial-value: #1d3150; }
+@property --ww-dead-snow { syntax: "<color>"; inherits: true; initial-value: #8ea6bd; }
+@property --ww-text { syntax: "<color>"; inherits: true; initial-value: #eef3f5; }
+@property --ww-muted { syntax: "<color>"; inherits: true; initial-value: #b3c3d2; }
+@property --ww-sub { syntax: "<color>"; inherits: true; initial-value: #dbe6ee; }
+
+/* The place for the host's buttons in the site menu takes no room in other games. */
+#werewolves-host-slot:empty,
+#werewolves-bots-slot:empty {
+  display: none;
 }
 
+/* The bar in the hub: a piece of the village at night */
 .lobby-list li.hub-lobby[data-game="werewolves"] {
-  --hub-surface: #15191f;
-  --hub-panel: #202631;
-  --hub-edge: #45505e;
-  --hub-panel-font-color: #d1d8e2;
-  --hub-sub-text-color: #abb4c1;
-  --hub-font: system-ui,sans-serif;
-  --hub-sub-font: 'Tilt Neon',system-ui,sans-serif;
-  --hub-radius: 8px;
+  --hub-surface: #1c3158;
+  --hub-panel: #e8ecd6;
+  --hub-edge: transparent;
+  --hub-panel-font-color: #14233f;
+  --hub-sub-text-color: #dbe6ee;
+  --hub-font: 'Alegreya Sans', system-ui, sans-serif;
+  --hub-panel-font: 'Alegreya Sans', system-ui, sans-serif;
+  --hub-sub-font: 'Alegreya Sans', system-ui, sans-serif;
+  --hub-sub-font-size: 16px;
+  --hub-radius: 0px;
   --hub-shadow: none;
-  --hub-text: #f2f4f7;
+  --hub-text: #ffffff;
+}
+.lobby-list li.hub-lobby[data-game="werewolves"] > .hub-lobby-bar {
+  gap: 12px;
+  padding: 0 290px 4px 12px;
+  border: 0;
+  background: #1c3158 url("/werewolves/hub-bar.svg") right bottom / auto 120px no-repeat;
+}
+.lobby-list li.hub-lobby[data-game="werewolves"]:has(.row > :nth-child(3)) > .hub-lobby-bar {
+  padding-right: 190px;
+  background-image: url("/werewolves/hub-bar-short.svg");
+}
+.lobby-list li.hub-lobby[data-game="werewolves"] .game-pill {
+  flex: none;
+  margin: 0;
+  min-height: 30px;
+  padding: 0 10px 0 7px;
+  border: 0 !important;
+  font-size: 16px;
+  font-weight: 800;
+}
+.lobby-list li.hub-lobby[data-game="werewolves"] .game-favicon {
+  width: 21px;
+  height: 21px;
+}
+.lobby-list li.hub-lobby[data-game="werewolves"] strong {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Grenze Gotisch', serif;
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.lobby-list li.hub-lobby[data-game="werewolves"] .lobby-player-count {
+  flex: none;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff !important;
+}
+.lobby-list li.hub-lobby[data-game="werewolves"] .lobby-player-count span {
+  display: none;
+}
+.lobby-list li.hub-lobby[data-game="werewolves"] .hub-lock {
+  flex: none;
+  width: 15px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  background: url("/werewolves/lock.svg") center / contain no-repeat !important;
+  font-size: 0;
+}
+.lobby-list li.hub-lobby[data-game="werewolves"] .lobby-hosted-by {
+  flex: none;
+  margin: 0;
+  font-style: normal;
+}
+/* On the narrowest phones the count gets its own line, left of the moon. */
+@media (max-width: 360px) {
+  .lobby-list li.hub-lobby[data-game="werewolves"] .lobby-player-count {
+    flex: 1 0 100%;
+  }
+}
+@media (max-width: 700px) {
+  .lobby-list li.hub-lobby[data-game="werewolves"] > .hub-lobby-bar,
+  .lobby-list li.hub-lobby[data-game="werewolves"]:has(.row > :nth-child(3)) > .hub-lobby-bar {
+    align-content: flex-start;
+    gap: 4px 10px;
+    min-height: 84px;
+    padding: 9px 12px 12px;
+    background-image: url("/werewolves/hub-bar-phone.svg");
+  }
+  .lobby-list li.hub-lobby[data-game="werewolves"] strong {
+    font-size: 27px;
+  }
 }
 
 .modal.admin-modal[data-game="werewolves"] {
-  --admin-surface: #17120f;
-  --admin-panel: #2a1d12;
-  --admin-input: #17120f;
-  --admin-edge: #d0a56b;
-  --admin-text: #efe4d0;
-  --admin-muted: #cfbda7;
-  --admin-accent: #f1cf9f;
-  --admin-radius: 5px;
-  --font-big: system-ui, sans-serif;
-  --font-small: system-ui, sans-serif;
+  --admin-surface: #0e1a30;
+  --admin-panel: #16294a;
+  --admin-input: #0b1427;
+  --admin-edge: #4a6a93;
+  --admin-text: #eef3f5;
+  --admin-muted: #b3c3d2;
+  --admin-accent: #ffd35a;
+  --admin-radius: 0px;
+  --font-big: 'Grenze Gotisch', serif;
+  --font-small: 'Alegreya Sans', system-ui, sans-serif;
 }
-
 .modal.stats-modal[data-game="werewolves"] {
-  --stats-edge: rgba(156,163,175,.55);
+  --stats-edge: #4a6a93;
   --stats-glow: rgba(0, 0, 0, 0);
-  --stats-surface: #14161a;
-  --stats-panel: #1d2026;
-  --stats-text: #e5e7eb;
-  --stats-muted: #e5e7eb;
-  --stats-accent: #9ca3af;
-  --font-big: system-ui, sans-serif;
-  --font-small: system-ui, sans-serif;
+  --stats-surface: #0e1a30;
+  --stats-panel: #16294a;
+  --stats-text: #eef3f5;
+  --stats-muted: #b3c3d2;
+  --stats-accent: #ffd35a;
+  --stats-border-radius: 0px;
+  --font-big: 'Grenze Gotisch', serif;
+  --font-small: 'Alegreya Sans', system-ui, sans-serif;
 }
+/* The statistics, in the same style as the game. The id in :not() matches nothing; it
+   only makes these rules stronger than the shared ones, which all use !important. */
+.modal.stats-modal[data-game="werewolves"]:not(#_) {
+  padding: 0;
+  border: 0 !important;
+  background: #1c3158 !important;
+  box-shadow: none !important;
+  font: 500 17px/1.36 'Alegreya Sans', system-ui, sans-serif;
 
-.modal.stats-modal[data-game] .stats-page .stats-tab[data-tab-game="werewolves"] {
-  --t-edge: rgba(156,163,175,.55); --t-glow: rgba(0,0,0,0); --t-surface: #14161a; --t-panel: #1d2026; --t-text: #e5e7eb; --t-accent: #9ca3af;
-  font-family: system-ui, sans-serif;
-}
-
-.modal.stats-modal[data-game="werewolves"] { --stats-border-radius: 5px; }
-
-body[data-game="werewolves"] {
-
-  & .modal.chat-modal[data-game="werewolves"] {
-    --chat-surface: #17120f;
-    --chat-panel: #2a1d12;
-    --chat-edge: #d0a56b;
-    --chat-text: #efe4d0;
-    --chat-muted: #b7a48d;
+  & :is(.card, .stat, .pill, button, input, select) {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  & :is(button, input, select):focus-visible {
+    outline: 3px solid #ffd35a;
+    outline-offset: 2px;
   }
 
-  /* Werewolves lobby and table */
-  .werewolves-game {
-    display: grid;
-    gap: 16px;
+  /* The bar with the game and the close button */
+  & .modal-head {
+    flex-wrap: nowrap;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #0e1a30;
+  }
+  & .modal-head-slot {
+    padding: 0 12px;
+  }
+  & .stats-game-picker select {
+    min-width: 0;
+    min-height: 50px;
+    padding: 4px 34px 4px 12px;
+    border: 0 !important;
+    appearance: none;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%23ffffff' d='M0 0h12L6 8z'/%3E%3C/svg%3E") right 12px center / 12px no-repeat !important;
+    color: #ffffff !important;
+    font: 800 18px/1.2 'Alegreya Sans', system-ui, sans-serif;
+    cursor: pointer;
+  }
+  & .stats-game-picker option {
+    background: #0e1a30;
+    color: #ffffff;
+  }
+  & .modal-head > button {
+    flex: none;
+    width: 50px;
+    min-width: 50px;
+    height: 50px;
+    min-height: 50px;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    background: #ffffff !important;
+    color: #14233f !important;
+    font: 800 20px/1 'Alegreya Sans', system-ui, sans-serif;
+  }
+  & .modal-head > button:hover {
+    background: #dfe7ee !important;
+  }
+  & .modal-body {
+    padding: 0;
+    scrollbar-color: #8094aa #0e1a30;
+  }
+  & .stats-page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  & .stats-page > :is(.muted, .error) {
+    padding: 24px;
+  }
+  & .stats-page .card {
+    margin: 0;
+    padding: 22px 24px 26px;
+    border: 0 !important;
+    background: none !important;
+  }
+  & .stats-page h2 {
+    margin: 0 0 14px;
+    color: #ffffff !important;
+    font: 700 36px/1.05 'Grenze Gotisch', serif;
   }
 
-  .werewolves-heading,
-  .werewolves-game-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+  /* Your own numbers: the village at night, with a tile in the colour of each faction */
+  & .stats-page .card:has(.stat-grid) {
+    padding-bottom: 74px;
+    background: #1c3158 url("/werewolves/hub-bar.svg") right bottom no-repeat !important;
   }
-
-  .werewolves-heading h2,
-  .werewolves-game-header h2 {
+  & .stat-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
     margin: 0;
   }
-
-  .werewolves-heading .eyebrow,
-  .werewolves-game-header .eyebrow {
-    margin: 0 0 4px;
-    text-transform: uppercase;
-    letter-spacing: .12em;
-    font-size: .75rem;
-    color: var(--muted);
+  & .stats-page .stat {
+    --tile: #0e1a30;
+    --ink: #ffffff;
+    position: relative;
+    justify-content: flex-end;
+    gap: 2px;
+    min-height: 124px;
+    padding: 12px 14px;
+    border: 0 !important;
+    background: var(--tile) !important;
+    color: var(--ink);
+  }
+  & .stats-page .stat strong {
+    color: var(--ink) !important;
+    font: 700 46px/1 'Grenze Gotisch', serif;
+  }
+  & .stats-page .stat span {
+    color: var(--ink) !important;
+    font: 700 16px/1.2 'Alegreya Sans', system-ui, sans-serif;
+  }
+  & .stats-page .stat[data-stat="winRate"] { --tile: #ffffff; --ink: #14233f; }
+  & .stats-page .stat[data-stat="werewolfRate"] { --tile: #b3242b; }
+  & .stats-page .stat[data-stat="villagerRate"] { --tile: #f2c53d; --ink: #1a2634; }
+  & .stats-page .stat[data-stat="foolRate"] { --tile: #e8ecd6; --ink: #1a2634; }
+  & [data-stat="werewolfRate"] { --icon: url("/werewolves/roles/werewolf.svg"); }
+  & [data-stat="villagerRate"] { --icon: url("/werewolves/roles/villager.svg"); }
+  & [data-stat="foolRate"] { --icon: url("/werewolves/roles/fool.svg"); }
+  & :is(.stat, th):is([data-stat="werewolfRate"], [data-stat="villagerRate"], [data-stat="foolRate"])::before {
+    content: "";
+    background: currentColor;
+    mask: var(--icon) center / contain no-repeat;
+  }
+  & .stat::before {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 38px;
+    height: 38px;
   }
 
-  .werewolves-lobby-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(260px, .75fr);
-    gap: 16px;
-    align-items: start;
+  /* Everyone */
+  & .stats-page .card:has(.stats-table) {
+    background: #0e1a30 !important;
   }
-
-  .werewolves-lobby-grid > .card,
-  .werewolves-game .host-controls-panel {
-    min-width: 0;
+  & .stats-page .pill {
+    margin-left: 6px;
+    padding: 2px 9px;
+    border: 0 !important;
+    background: #4a6a93 !important;
+    color: #ffffff !important;
+    font: 800 17px/1.2 'Alegreya Sans', system-ui, sans-serif;
+    vertical-align: middle;
   }
-
-  .werewolves-gm-seat,
-  .werewolves-lobby-seats li,
-  .werewolves-player-list li,
-  .werewolves-results li {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-    padding: 8px;
-    border-bottom: 1px solid rgba(255,255,255,.12);
+  & .stats-player-tools {
+    gap: 10px 24px;
+    margin: 0 0 14px;
   }
-
-  .werewolves-gm-seat {
-    margin-bottom: 10px;
-    background: rgba(130, 80, 190, .15);
-    border-radius: 6px;
+  & .stats-page :is(.stats-player-tools, .stats-pagination) :is(input, button) {
+    min-height: 44px;
+    padding: 4px 13px;
+    border: 2px solid #8094aa !important;
+    background: transparent !important;
+    color: #ffffff !important;
+    font: 700 16px/1.2 'Alegreya Sans', system-ui, sans-serif;
   }
-
-  .werewolves-gm-seat > strong {
-    margin-right: auto;
+  & .stats-page .stats-player-tools input:focus {
+    border-color: #ffd35a !important;
   }
-
-  .werewolves-lobby-seats,
-  .werewolves-player-list,
-  .werewolves-results ul {
-    list-style: none;
-    padding: 0;
-    margin: 8px 0 14px;
+  & .stats-page :is(.stats-player-tools, .stats-pagination) button:hover:not(:disabled) {
+    background: #ffffff !important;
+    color: #14233f !important;
   }
-
-  .werewolves-lobby-person,
-  .werewolves-player-list li > .person,
-  .werewolves-results li > .person {
-    flex: 1;
-    min-width: 0;
+  & .stats-page .stats-pagination button:disabled {
+    border-color: #4a6a93 !important;
+    color: #8fa3b8 !important;
+    opacity: 1 !important;
   }
-
-  .werewolves-lobby-person {
-    display: flex;
-    align-items: center;
-    gap: 9px;
+  & .stats-page .stats-table {
+    width: 100%;
+    border-collapse: collapse;
   }
-
-  .werewolves-lobby-person > .person {
-    flex: 1;
-    min-width: 0;
+  & .stats-page .stats-table :is(th, td) {
+    padding: 8px 10px;
+    border: 0;
+    border-top: 1px solid #2c4266 !important;
+    font: 700 17px/1.2 'Alegreya Sans', system-ui, sans-serif;
   }
-
-  .werewolves-seat-number {
-    display: inline-grid;
-    place-items: center;
+  & .stats-page .stats-table th {
+    border-top: 0 !important;
+    color: #b3c3d2 !important;
+    font-size: 15px;
+    letter-spacing: 0;
+    text-transform: none;
+    vertical-align: bottom;
+  }
+  & th::before {
+    display: block;
     width: 24px;
     height: 24px;
-    border-radius: 50%;
-    background: rgba(255,255,255,.12);
-    font-weight: 700;
+    margin: 0 auto 4px;
   }
-
-  .werewolves-admin-gm,
-  .werewolves-settings {
-    display: grid;
-    gap: 10px;
+  & .stats-page .stats-table tr.me td,
+  & .stats-page .stats-table tr.me .person-name {
+    background: #ffffff !important;
+    color: #14233f !important;
+  }
+  & .stats-page .stats-pagination {
     margin-top: 16px;
   }
 
-  .werewolves-admin-gm label,
-  .werewolves-settings label:not(.werewolves-check) {
-    display: grid;
-    gap: 6px;
-  }
-
-  .werewolves-settings {
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    align-items: end;
-  }
-
-  .werewolves-settings small {
-    color: var(--muted);
-  }
-
-  .werewolves-check {
-    display: flex !important;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .werewolves-check input {
-    width: auto;
-  }
-
-  .werewolves-role-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    gap: 8px;
-  }
-
-  .werewolves-role-card {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 66px;
-    padding: 8px;
-    text-align: left;
-    border: 2px solid rgba(255,255,255,.18);
-    border-radius: 8px;
-    background: rgba(255,255,255,.05);
-    color: inherit;
-  }
-
-  button.werewolves-role-card {
-    cursor: pointer;
-  }
-
-  & button.werewolves-role-card {
-    background: transparent !important;
-  }
-
-  & button.werewolves-role-card.selected.werewolf {
-    background: #7f1d1d !important;
-    color: #fff !important;
-  }
-
-  & button.werewolves-role-card.selected.neutral {
-    background: #374151 !important;
-    color: #fff !important;
-  }
-
-  & button.werewolves-role-card.selected.villager {
-    background: #facc15 !important;
-    color: #422006 !important;
-  }
-
-  .werewolves-role-card > span {
-    display: grid;
-    gap: 3px;
-  }
-
-  .werewolves-role-card small {
-    text-transform: capitalize;
-    color: var(--muted);
-  }
-
-  & button.werewolves-role-card small {
-    color: inherit;
-  }
-
-  .werewolves-role-icon {
-    object-fit: contain;
-    flex: 0 0 auto;
-  }
-
-  .werewolves-rules {
-    display: grid;
-    gap: 12px;
-  }
-
-  .werewolves-rules h2 {
-    margin: 8px 0 0;
-  }
-
-  .werewolves-rules ul {
-    padding-left: 22px;
-  }
-
-  .werewolves-rule-role {
-    padding: 10px;
-    border: 1px solid rgba(255,255,255,.12);
-    border-radius: 8px;
-    background-color: var(--border);
-  }
-
-  .werewolves-rule-role.werewolf {
-    background-color: #7f1d1d;
-    color: #fff;
-  }
-
-  .werewolves-rule-role.neutral {
-    background-color: #374151;
-    color: #fff;
-  }
-
-  .werewolves-rule-role.villager {
-    background-color: #facc15;
-    color: #422006;
-  }
-
-  .werewolves-rule-role .werewolves-role-card small {
-    color: inherit;
-  }
-
-  .werewolves-rule-role .werewolves-role-card {
-    border: 0;
-    padding: 0;
-    background: transparent;
-  }
-
-  .werewolves-rule-role p {
-    margin: 8px 0 0;
-  }
-
-  .werewolves-death-preview {
-    margin: 0 0 8px;
-    font-size: .85rem;
-  }
-
-  .werewolves-death-preview img {
-    vertical-align: middle;
-  }
-
-  .werewolves-how-to-play p {
-    margin: 0 0 8px;
-  }
-
-  .werewolves-rule-role .werewolves-rule-summary {
-    font-weight: 600;
-  }
-
-  .werewolves-rule-details {
-    margin: 8px 0 0;
-    padding: 8px 10px 8px 26px;
-    border-radius: 6px;
-    background: rgba(0,0,0,.18);
-    font-size: .82rem;
-    line-height: 1.4;
-  }
-
-  .werewolves-rule-details li + li {
-    margin-top: 3px;
-  }
-
-  .werewolves-game-header .row {
-    justify-content: flex-end;
-  }
-
-  .werewolves-gm-navigation {
-    justify-content: flex-end;
-    margin-top: 12px;
-  }
-
-  & .werewolves-history-status {
-    margin: 0 0 10px;
-    color: var(--muted);
-    font-size: 14px;
-  }
-
-  & .werewolves-history-choices {
-    display: grid;
-    gap: 8px;
-    margin-top: 12px;
-  }
-
-  & .werewolves-history-choice {
-    display: grid;
-    grid-template-columns: minmax(90px, 160px) minmax(0, 1fr);
-    gap: 8px 12px;
-    margin: 0;
-    padding: 10px;
-    border: 1px solid rgba(208, 165, 107, .28);
-    border-radius: 6px;
-    background: rgba(255, 255, 255, .035);
-    line-height: 1.45;
-  }
-
-  & .werewolves-history-choice strong {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  & .werewolves-history-choice span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  & .werewolves-history-empty {
-    margin: 0;
-    padding: 10px;
-    color: var(--muted);
-    border: 1px dashed rgba(208, 165, 107, .35);
-    border-radius: 6px;
-  }
-
-  & .werewolves-history-edit {
-    display: grid;
-    gap: 8px;
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid rgba(208, 165, 107, .45);
-    border-radius: 8px;
-    background: rgba(208, 165, 107, .08);
-  }
-
-  & .werewolves-lynch-outcome {
-    display: grid;
-    gap: 8px;
-    margin: 12px 0;
-    padding: 12px;
-    border: 1px solid rgba(208, 165, 107, .55);
-    border-radius: 8px;
-    background: rgba(208, 165, 107, .08);
-  }
-
-  & .werewolves-lynch-outcome h3,
-  & .werewolves-lynch-outcome p {
-    margin: 0;
-  }
-
-  & .werewolves-lynch-outcome ul {
-    display: grid;
-    gap: 4px;
-    margin: 6px 0 0;
-    padding-left: 20px;
-  }
-
-  .werewolves-gm-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 12px;
-  }
-
-  .werewolves-gm-footer .werewolves-gm-navigation {
-    margin-top: 0;
-    margin-left: auto;
-  }
-
-  .werewolves-confirm-summary {
-    flex: 1;
-    min-width: 180px;
-    overflow-wrap: anywhere;
-  }
-
-  & button.werewolves-secret-button[aria-pressed="false"] {
-    background: #b91c1c !important;
-    color: #fff !important;
-  }
-
-  .werewolves-secret-button[aria-pressed="true"] {
-    background: #eab308;
-    color: #201600;
-  }
-
-  .werewolves-private-role {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 14px;
-    border: 2px solid rgba(255,255,255,.2);
-    border-radius: 10px;
-    background: rgba(255,255,255,.06);
-  }
-
-  .werewolves-private-role strong {
-    font-size: 1.35rem;
-  }
-
-  .werewolves-private-role p {
-    margin: 4px 0;
-  }
-
-  .werewolves-private-role.werewolf {
-    border-color: #dc2626;
-    background: rgba(127, 29, 29, .24);
-  }
-
-  .werewolves-private-role.villager {
-    border-color: #60a5fa;
-    background: rgba(30, 58, 138, .22);
-  }
-
-  .werewolves-private-role.neutral {
-    border-color: #c084fc;
-    background: rgba(88, 28, 135, .2);
-  }
-
-  .werewolves-gm-banner,
-  .werewolves-public-step,
-  .werewolves-status {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px;
-    border: 1px solid rgba(255,255,255,.18);
-    border-radius: 8px;
-    background: rgba(255,255,255,.06);
-  }
-
-  .werewolves-gm-banner {
-    display: none;
-  }
-
-  .werewolves-public-step strong {
-    flex: 1;
-  }
-
-  .werewolves-circle-wrap {
-    width: min(100%, 840px);
-    margin: 0 auto;
-    padding: 10px;
-    overflow: hidden;
-  }
-
-  .werewolves-circle {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 1.45;
-    min-height: 340px;
-    border: 3px solid #6b4a2f;
-    border-radius: 50%;
-    background: radial-gradient(ellipse, rgba(120,76,45,.22) 0 40%, rgba(30,22,18,.1) 41% 100%);
-  }
-
-  .werewolves-circle::before {
-    content: "";
-    position: absolute;
-    inset: 14%;
-    border: 2px dashed rgba(220,190,150,.25);
-    border-radius: 50%;
-  }
-
-  .werewolves-circle-table {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    display: grid;
-    gap: 5px;
-    transform: translate(-50%, -50%);
-    text-align: center;
-    color: var(--muted);
-  }
-
-  .werewolves-circle-seat {
-    position: absolute;
-    display: grid;
-    justify-items: center;
-    gap: 3px;
-    width: 120px;
-    max-width: 28%;
-    padding: 6px;
-    transform: translate(-50%, -50%);
-    border: 2px solid transparent;
-    border-radius: 8px;
-    background: rgba(10,10,20,.85);
-    text-align: center;
-    overflow-wrap: anywhere;
-  }
-
-  .werewolves-circle-seat-number {
-    display: none;
-  }
-
-  .werewolves-circle-seat.self {
-    border-color: #c084fc;
-  }
-
-  & .werewolves-circle-seat.mayor {
-    border: 2px solid #facc15 !important;
-  }
-
-  & .werewolves-circle-seat.imitated {
-    border: 2px solid #f97316 !important;
-  }
-
-  & .werewolves-circle-seat.imitated.dead {
-    filter: none;
-  }
-
-  & .werewolves-circle-seat.lover {
-    border: 2px solid #ec4899 !important;
-  }
-
-  & .werewolves-circle-seat.lover.imitated {
-    outline: 2px solid #f97316;
-    outline-offset: 3px;
-  }
-
-  & .werewolves-circle-seat.throat-cut {
-    border: 2px dashed #dc2626 !important;
-    filter: none;
-  }
-
-  .werewolves-circle-seat.spared {
-    border-color: #4ade80;
-    background: rgba(20, 70, 42, .94);
-  }
-
-  .werewolves-circle-seat.current-voter {
-    border-color: #facc15;
-    box-shadow: 0 0 0 3px rgba(250,204,21,.28);
-  }
-
-  .werewolves-circle-seat.lynch-target {
-    border-color: #f87171;
-    background: rgba(100, 25, 30, .96);
-    box-shadow: 0 0 0 3px rgba(248,113,113,.3);
-  }
-
-  .werewolves-voting-mark {
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: #facc15;
-    color: #281d00;
-    font-size: .68rem;
-    font-weight: 700;
-  }
-
-  .werewolves-spared-mark {
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: #4ade80;
-    color: #10251a;
-    font-size: .68rem;
-    font-weight: 700;
-  }
-
-  .werewolves-lynch-target-mark {
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: #f87171;
-    color: #2b0909;
-    font-size: .68rem;
-    font-weight: 700;
-  }
-
-  .werewolves-lynch-announcement {
-    padding: 12px;
-    border: 1px solid #f87171;
-    border-radius: 8px;
-    background: rgba(127, 29, 29, .28);
-    font-size: 1.1rem;
-    font-weight: 700;
-  }
-
-  .werewolves-circle-seat.dead {
-    opacity: .58;
-    filter: grayscale(.85);
-  }
-
-  .werewolves-dead-mark {
-    position: absolute;
-    top: -7px;
-    right: 2px;
-    font-size: 1.6rem;
-    color: #f87171;
-  }
-
-  .werewolves-seat-role {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    font-size: .7rem;
-    background: var(--themesubmain);
-    padding: 3px;
-    color: black;
-  }
-
-  .werewolves-seat-role.neutral {
-    background: #374151;
-    color: #fff;
-  }
-
-  .werewolves-seat-role.villager {
-    background: #facc15;
-    color: #422006;
-  }
-
-  .werewolves-seat-role.werewolf {
-    background: #7f1d1d;
-    color: #fff;
-  }
-
-  .werewolves-player-action,
-  .werewolves-gm-seats,
-  .werewolves-events,
-  .werewolves-results,
-  .werewolves-private-results {
-    min-width: 0;
-  }
-
-  .werewolves-gm-seats {
-    display: none;
-  }
-
-  .werewolves-action-form {
-    display: grid;
-    gap: 10px;
-    margin-top: 10px;
-  }
-
-  & .werewolves-player-action {
-    position: sticky;
-    top: 8px;
-    z-index: 30;
-    border: 1px solid rgba(208, 165, 107, .85);
-    background: rgba(36, 27, 18, .98);
-    box-shadow:
-      0 0 18px rgba(208, 165, 107, .48),
-      0 8px 24px rgba(0, 0, 0, .42);
-  }
-
-  .werewolves-action-form label {
-    display: grid;
-    gap: 5px;
-  }
-
-  .werewolves-action-form label.werewolves-check {
-    display: flex;
-  }
-
-  .werewolves-action-form input,
-  .werewolves-action-form select {
-    max-width: 100%;
-  }
-
-  .werewolves-step-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .werewolves-step-prompt {
-    font-size: 1.1rem;
-  }
-
-  .werewolves-submissions {
-    padding: 10px;
-    margin: 10px 0;
-    border: 1px solid rgba(255,255,255,.14);
-    border-radius: 8px;
-  }
-
-  .werewolves-submissions p {
-    margin: 6px 0;
-    overflow-wrap: anywhere;
-  }
-
-  .werewolves-gm-entry {
-    display: grid;
-    gap: 8px;
-    margin: 10px 0;
-  }
-
-  .werewolves-sniffer-result p {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .werewolves-death-reveal {
-    margin: 10px 0;
-  }
-
-  .werewolves-death-reveal h3 {
-    margin: 0 0 6px;
-  }
-
-  .werewolves-death-reveal-name {
-    font-size: 1.6rem;
-    line-height: 1.2;
-  }
-
-  .werewolves-death-reveal .werewolves-revealed-role {
-    font-size: 1.25rem;
-  }
-
-  .werewolves-death-reveal p.small {
-    margin: 6px 0 0;
-  }
-
-  .werewolves-revealed-role {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    border: 2px solid;
-  }
-
-  .werewolves-revealed-role.werewolf {
-    border-color: #dc2626;
-  }
-
-  .werewolves-revealed-role.villager {
-    border-color: #facc15;
-  }
-
-  .werewolves-revealed-role.neutral {
-    border-color: #9ca3af;
-  }
-
-  .werewolves-step-list {
-    margin-top: 14px;
-  }
-
-  .werewolves-step-list ol {
-    padding-left: 24px;
-  }
-
-  .werewolves-player-list li.dead {
-    opacity: .62;
-    text-decoration: line-through;
-  }
-
-  .werewolves-player-list li.silenced {
-    border-left: 3px solid #facc15;
-  }
-
-  .werewolves-village-layout {
-    position: relative;
-  }
-
-  .werewolves-game-content {
-    display: contents;
-  }
-
-  .werewolves-rules-mobile,
-  .werewolves-upcoming-toggle,
-  .werewolves-own-role-mobile {
-    display: none;
-  }
-
-  .werewolves-gm-choice-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 10px 0;
-  }
-
-  .werewolves-gm-choice-row > .werewolves-action-form {
-    flex: 1;
-    min-width: 220px;
-    margin: 0;
-  }
-
-  .werewolves-action-inline,
-  .werewolves-action-inline .werewolves-inline-options {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .werewolves-gm-choice-row > strong {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex: 0 0 140px;
-  }
-
-  .werewolves-potion-controls,
-  .werewolves-potion-targets {
-    flex-basis: 100%;
-  }
-
-  .werewolves-potion-targets {
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-  }
-
-  .werewolves-inline-options button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  & .werewolves-action-inline button[aria-pressed="true"] {
-    background: #eab308 !important;
-    color: #201600 !important;
-  }
-
-  .werewolves-village-layout > .werewolves-upcoming {
-    position: absolute;
-    top: 10px;
-    right: calc(100% + 20px);
-    width: 300px;
-    max-height: 580px;
-    overflow-y: auto;
-    overflow-wrap: anywhere;
-  }
-
-  .werewolves-village-layout > .werewolves-events {
-    position: absolute;
-    top: 10px;
-    left: calc(100% + 20px);
-    width: 300px;
-    max-height: 580px;
-    overflow-y: auto;
-    overflow-wrap: anywhere;
-  }
-
-  .werewolves-events ol {
-    display: grid;
-    gap: 6px;
-    padding-left: 24px;
-    list-style: disc;
-  }
-
-  .werewolves-results li.winner {
-    border-left: 3px solid #4ade80;
-    background: rgba(34,197,94,.12);
-  }
-
   @media (max-width: 760px) {
-    & .werewolves-player-action {
-      top: 6px;
+    & .stat-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
     }
-    .werewolves-lobby-grid {
-      grid-template-columns: 1fr;
+    & .stats-page .stat {
+      grid-column: span 2;
+      min-height: 112px;
+      padding: 10px;
     }
-    .werewolves-heading,
-  .werewolves-game-header {
-      align-items: flex-start;
+    & .stats-page .stat:nth-child(-n + 2) {
+      grid-column: span 3;
+      min-height: 82px;
     }
-    .werewolves-game-header {
-      flex-direction: column;
+    & .stats-page .stat strong {
+      font-size: 38px;
     }
-    .werewolves-game-header .row {
-      justify-content: flex-start;
+    & .stats-page .stat span {
+      font-size: 15px;
     }
-    .werewolves-circle-wrap {
-      padding: 0;
-    }
-    .werewolves-circle {
-      min-height: 300px;
-    }
-    .werewolves-circle-seat {
-      width: 96px;
-      padding: 4px;
-      font-size: .8rem;
-    }
-    .werewolves-seat-role {
-      font-size: .6rem;
-    }
-  }
-
-  /* ===== Werewolves: muted grey lobby; the circle table keeps its brown ===== */
-  & {
-    --neon-rgb: 156, 163, 175;
-    --neon: rgb(var(--neon-rgb));
-    --neon-soft: rgb(200, 205, 213);
-    --thememain: rgb(156, 163, 175);
-    --themesubmain: rgb(107, 114, 128);
-    --themeblack: #14161a;
-    --themegrey: #1d2026;
-    --themelog: #1a1d22;
-    --themewhite: #e5e7eb;
-    --muted: #9ca3af;
-    --card: var(--themelog);
-    --border: rgba(var(--neon-rgb), .45);
-    --accent: var(--neon);
-    --font-big: system-ui, sans-serif;
-  }
-
-  & .werewolves-circle-table {
-    color: #c9a77c;
-  }
-
-  /* Werewolves: no neon glow, small corner radius */
-  & *,
-  & *::before,
-  & *::after {
-    text-shadow: none !important;
-  }
-
-  & :is(.card, .modal, button, .button, input, select, textarea, .pill, .topbar, header, .menu, [class*="werewolves-"]):not(.werewolves-circle):not(.werewolves-role-icon),
-  & :is(.card, button, .button, input, select, textarea, .pill, [class*="werewolves-"]):not(.werewolves-circle):not(.werewolves-role-icon)::before {
-    box-shadow: none !important;
-    border-radius: 5px !important;
-  }
-
-  & :is(.card, .modal, button, .button, input, select, textarea, .pill):not(:disabled):not(.werewolves-ghost-glow) {
-    filter: none !important;
-  }
-
-  & .card,
-  & :is(button, .button, input, select, textarea) {
-    border-color: rgba(156, 163, 175, .35) !important;
-  }
-
-  & .werewolves-circle-seat.self,
-  & .werewolves-circle-seat.spared,
-  & .werewolves-circle-seat.current-voter,
-  & .werewolves-circle-seat.lynch-target {
-    border-radius: 5px !important;
-  }
-
-  @media (max-width: 760px) {
-    & .page {
-      padding: 16px 12px;
-    }
-    & .werewolves-game {
-      gap: 12px;
-      min-width: 0;
-      font-size: 16px;
-      line-height: 1.45;
-    }
-    & :is(.werewolves-game, .werewolves-rules) :is(h2, h3) {
-      font-family: system-ui, sans-serif;
-      font-size: 18px;
-      font-weight: 650;
-      letter-spacing: normal;
-    }
-    & .werewolves-game .muted {
-      color: #b4bcc7;
-    }
-    & :is(.werewolves-game, .bot-panel) :is(button, input, select) {
-      min-height: 44px;
-      max-width: 100%;
-      font-size: 16px;
-    }
-    & :is(.werewolves-game, .bot-panel) button {
-      min-width: 44px;
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
-    & .werewolves-game :is(button, input, select):focus-visible {
-      outline: 2px solid #e5e7eb;
-      outline-offset: 3px;
-    }
-    & .werewolves-game input[type="checkbox"] {
-      width: 22px;
-      height: 22px;
-      min-height: 22px;
-      flex: 0 0 22px;
-    }
-    & .werewolves-game .card {
-      padding: 12px;
-      margin-bottom: 0;
-    }
-    & .werewolves-game .host-controls-tab {
-      margin: 0;
-    }
-    & :is(.werewolves-heading, .werewolves-game-header) {
-      align-items: stretch;
-      gap: 10px;
-    }
-    & .werewolves-heading > div {
-      min-width: 0;
-      flex: 1;
-    }
-    & .werewolves-game-header .row {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      width: 100%;
-    }
-    & .werewolves-game-header .row > :only-child {
-      grid-column: 1 / -1;
-    }
-    & .werewolves-role-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    & .werewolves-role-card {
-      min-width: 0;
-      min-height: 100px;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 8px;
-      line-height: 1.3;
-      text-align: center;
-    }
-    & .werewolves-role-grid .werewolves-role-card {
-      font-size: 14px;
-    }
-    & .werewolves-role-card > span {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    & .werewolves-role-card .werewolves-role-icon {
+    & .stat::before {
+      top: 10px;
+      right: 10px;
       width: 30px;
       height: 30px;
     }
-    & .werewolves-rules .werewolves-role-grid {
-      grid-template-columns: 1fr;
+  }
+  @media (max-width: 560px) {
+    & .stats-page .card {
+      padding: 16px 14px 20px;
     }
-    & .werewolves-rules .werewolves-role-card {
-      flex-direction: row;
-      justify-content: flex-start;
-      min-height: 44px;
-      text-align: left;
+    & .stats-page .card:has(.stat-grid) {
+      padding-bottom: 66px;
+      background-image: url("/werewolves/hub-bar-phone.svg") !important;
     }
-    & .werewolves-rules {
-      font-size: 16px;
-      line-height: 1.45;
+    & .stats-page h2 {
+      font-size: 30px;
     }
-    & .modal-head button {
-      min-width: 44px;
-      min-height: 44px;
+    & .stats-player-tools form:first-child input {
+      flex: 1 1 0;
+      width: 0;
     }
-    & .werewolves-settings {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
+    & .stats-page .stat:nth-child(n + 3) {
+      min-height: 136px;
     }
-    & .werewolves-admin-gm {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    & .werewolves-admin-gm :is(label, select) {
+    /* Every column fits without scrolling sideways: the roles are shown as their symbols. */
+    & .stats-page .stats-table {
       min-width: 0;
+      table-layout: fixed;
     }
-    & .werewolves-check {
-      min-height: 44px;
-      padding: 6px 0;
-    }
-    & :is(.werewolves-lobby-seats li, .werewolves-gm-seat, .werewolves-results li) {
-      flex-wrap: wrap;
-    }
-    & .werewolves-lobby-person {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-    }
-    & .werewolves-lobby-person > .pill {
-      margin-left: 0;
-    }
-    & .werewolves-game .person-name {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    & .werewolves-public-step {
-      flex-direction: column;
-      align-items: center;
-      margin: 0;
-      text-align: center;
-    }
-    & .werewolves-public-step .pill {
-      margin: 0;
-    }
-    & .werewolves-public-step strong {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    & :is(.werewolves-private-role, .werewolves-status) {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    & .werewolves-private-role > div {
-      min-width: 0;
-    }
-    & .werewolves-status {
-      flex-wrap: wrap;
-    }
-    & .werewolves-game-content {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-width: 0;
-    }
-    & .werewolves-village-layout {
-      display: contents;
-    }
-    & .werewolves-village-layout > :is(.werewolves-upcoming, .werewolves-events) {
-      position: static;
-      width: auto;
-      max-height: none;
-      margin: 0;
-      overflow: visible;
-    }
-    & .werewolves-upcoming {
-      order: 3;
-    }
-    & .werewolves-events {
-      order: 4;
-    }
-    & .werewolves-game-content > .host-controls-tab {
-      order: 2;
-    }
-    & .werewolves-game-content > :not(.werewolves-village-layout):not(.host-controls-tab) {
-      order: 5;
-    }
-    & .werewolves-upcoming-heading {
-      display: none;
-    }
-    & button.werewolves-upcoming-toggle {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      width: 100%;
-      text-align: left;
-    }
-    & .werewolves-upcoming-content:not(.open) {
-      display: none;
-    }
-    & .werewolves-step-list summary {
-      min-height: 44px;
-      padding: 8px 0;
-      cursor: pointer;
-    }
-    & .werewolves-circle-wrap {
-      order: 1;
-      width: 100%;
-      padding: 0;
-      overflow: visible;
-    }
-    & .werewolves-circle {
-      width: 100%;
-      min-height: max(400px, calc((var(--werewolves-seat-rows) - 1) * 170px + 400px));
-      aspect-ratio: 1;
-      border: 1px solid #6b4a2f;
-      border-radius: 50%;
-    }
-    & .werewolves-circle::before {
-      display: block;
-    }
-    & .werewolves-circle-table {
-      max-width: 24%;
-      overflow-wrap: anywhere;
-    }
-    & .werewolves-circle-seat {
-      position: absolute;
-      left: var(--seat-mobile-x) !important;
-      top: var(--seat-mobile-y) !important;
-      width: 90px;
-      max-width: none;
-      min-width: 0;
-      padding: 3px;
-      font-size: 11px;
-      align-content: start;
-      gap: 3px;
-    }
-    & .werewolves-circle-seat-number {
-      display: block;
-      position: absolute;
-      left: 6px;
-      top: 4px;
-      color: #b4bcc7;
-      font-size: 11px;
-    }
-    & .werewolves-circle-seat .person {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      width: 100%;
-      min-width: 0;
-    }
-    & .werewolves-circle-seat .avatar {
-      margin-top: 0;
-      width: 22px !important;
-      height: 33px !important;
-    }
-    & .werewolves-circle-seat .pill {
-      margin: 0;
-      max-width: 100%;
+    & .stats-page .stats-table th {
+      position: relative;
       white-space: normal;
-      font-size: 12px;
     }
-    & .werewolves-seat-role {
-      align-self: center;
-      max-width: 100%;
-      padding: 2px;
-      font-size: 10px;
-      line-height: 1.3;
+    & .stats-page .stats-table th:first-child {
+      width: 34%;
     }
-    & .werewolves-own-role-mobile {
-      display: flex;
-    }
-    & .werewolves-seat-role .werewolves-role-icon {
-      width: 16px;
-      height: 16px;
-    }
-    & .werewolves-gm-choice-row {
-      gap: 6px;
-    }
-    & .werewolves-gm-choice-row > strong {
-      flex: 0 1 auto;
-      max-width: 100px;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    & .werewolves-gm-choice-row > .werewolves-action-form {
-      min-width: 0;
-      flex: 1 1 105px;
-    }
-    & .werewolves-inline-options {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      width: 100%;
-      min-width: 0;
-    }
-    & .werewolves-inline-options > span {
-      grid-column: 1 / -1;
-    }
-    & .werewolves-inline-options button {
-      min-width: 0;
-      font-size: 14px;
-      text-align: left;
-    }
-    & .werewolves-gm-footer {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 10px;
-    }
-    & .werewolves-confirm-summary {
-      order: 1;
-      min-width: 0;
-      font-size: 14px;
-    }
-    & .werewolves-gm-footer > button {
-      order: 2;
-      width: 100%;
-    }
-    & .werewolves-gm-footer .werewolves-gm-navigation {
-      order: 3;
-      margin: 0;
-    }
-    & .werewolves-gm-navigation button {
-      flex: 1 1 120px;
-      min-height: 44px;
-      white-space: normal;
-      line-height: 1.25;
-    }
-    & .werewolves-history-panel {
-      width: 100%;
-      min-width: 0;
-      max-height: none;
-    }
-    & .werewolves-history-status {
-      font-size: 13px;
-      line-height: 1.45;
-    }
-    & .werewolves-history-choice {
-      grid-template-columns: 1fr;
-      gap: 4px;
-      font-size: 14px;
-    }
-    & .werewolves-history-choice strong {
+    & .stats-page .stats-table :is(th, td) {
+      padding: 7px 2px;
       font-size: 15px;
     }
-    & .werewolves-gm-navigation {
+    & .stats-page .stats-table th {
+      font-size: 13px;
+    }
+    & .stats-page .stats-table :is(th, td):first-child {
+      padding-left: 6px;
+      text-align: left;
+    }
+    & .stats-page .stats-table td:first-child {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    & .stats-table th:is([data-stat="werewolfRate"], [data-stat="villagerRate"], [data-stat="foolRate"]) > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    & .stats-page .stats-pagination {
       display: grid;
-      grid-template-columns: 1fr;
-      width: 100%;
-      gap: 8px;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
-    & .werewolves-gm-navigation button {
-      width: 100%;
-      flex: none;
-    }
-    & .bot-panel > .row {
-      align-items: stretch;
-    }
-    & .bot-panel > .row > .row {
-      flex-basis: 100%;
-    }
-    & .bot-panel > .row > .row > button {
-      flex: 1 1 140px;
+    & .stats-page .stats-pagination span {
+      grid-row: 1;
+      grid-column: 1 / -1;
     }
   }
-
-  @media (max-width: 700px) {
-    & #werewolves-rules-slot {
-      margin-left: auto;
-    }
-    & .topbar button.burger {
-      margin-left: 6px;
-    }
-    & button.werewolves-rules-mobile {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 44px;
-      min-height: 44px;
-      padding: 4px;
-      font-size: 24px;
-      line-height: 1;
-    }
-    & .werewolves-rules-desktop {
-      display: none;
-    }
-  }
-
 }
-
-body[data-game="werewolves"] .werewolves-win-check-title {
-  margin: 0 0 .35rem;
-  font-size: 1.4rem;
-  font-weight: 700;
-}
-
-body[data-game="werewolves"] .werewolves-role-card.plain {
-  background: transparent;
-}
-body[data-game="werewolves"] .werewolves-role-card.plain.selected.werewolf {
-  background: #7f1d1d;
-  color: #fff;
-}
-body[data-game="werewolves"] .werewolves-role-card.plain.selected.villager {
-  background: #facc15;
-  color: #422006;
-}
-body[data-game="werewolves"] .werewolves-role-card.plain.selected small {
-  color: inherit;
-}
-body[data-game="werewolves"] .werewolves-role-stepper {
-  display: flex !important;
-  align-items: center;
-  gap: 6px;
-}
-body[data-game="werewolves"] .werewolves-role-stepper button {
-  min-width: 30px;
-  padding: 2px 8px;
-}
-body[data-game="werewolves"] .werewolves-role-stepper output {
-  min-width: 1.4em;
-  text-align: center;
-  font-weight: 700;
-}
-body[data-game="werewolves"] .werewolves-role-count {
-  margin-left: auto;
-  font-size: 1.3rem;
-  font-weight: 700;
-}
-
-body[data-game="werewolves"] .werewolves-settings {
+/* The chat, in the same style. Only the messages scroll. */
+.modal.chat-modal[data-game="werewolves"]:not(#_) {
   display: flex;
   flex-direction: column;
-  gap: 0;
-  margin-top: 16px;
-  border: 1px solid rgba(255,255,255,.14);
-  border-radius: 8px;
-  overflow: hidden;
-}
-body[data-game="werewolves"] .werewolves-setting {
-  display: flex !important;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 14px;
-  border-bottom: 1px solid rgba(255,255,255,.1);
-  cursor: default;
-}
-body[data-game="werewolves"] label.werewolves-setting {
-  cursor: pointer;
-}
-body[data-game="werewolves"] .werewolves-setting-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-body[data-game="werewolves"] .werewolves-setting-text small {
-  color: var(--muted);
-}
-body[data-game="werewolves"] .werewolves-setting .werewolves-role-stepper {
-  flex: 0 0 auto;
-}
-body[data-game="werewolves"] .werewolves-switch {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: 0 0 auto;
-  position: relative;
-  width: 44px !important;
-  height: 24px;
-  margin: 0;
+  width: min(820px, 100%);
   padding: 0;
-  border: 1px solid rgba(255,255,255,.25);
-  border-radius: 999px;
-  background: rgba(255,255,255,.08);
-  cursor: pointer;
-  transition: background .15s ease, border-color .15s ease;
-}
-body[data-game="werewolves"] .werewolves-switch::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #d1d5db;
-  transition: transform .15s ease, background .15s ease;
-}
-body[data-game="werewolves"] .werewolves-switch:checked {
-  background: #facc15;
-  border-color: #facc15;
-}
-body[data-game="werewolves"] .werewolves-switch:checked::after {
-  transform: translateX(20px);
-  background: #422006;
-}
-body[data-game="werewolves"] .werewolves-switch:focus-visible {
-  outline: 2px solid #facc15;
-  outline-offset: 2px;
-}
-body[data-game="werewolves"] .werewolves-settings-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 14px;
-  background: rgba(255,255,255,.03);
-}
-body[data-game="werewolves"] .werewolves-settings-footer p {
-  margin: 0;
-}
-@media (max-width: 640px) {
-  body[data-game="werewolves"] .werewolves-settings-footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-body[data-game="werewolves"] .werewolves-settings {
-  align-items: stretch;
-}
-body[data-game="werewolves"] .werewolves-settings > .werewolves-setting {
-  width: 100%;
-  box-sizing: border-box;
-}
-body[data-game="werewolves"] .werewolves-settings .werewolves-switch {
-  min-width: 44px;
-  max-width: 44px;
-  min-height: 24px;
-  height: 24px;
-}
-
-body[data-game="werewolves"] .werewolves-moon-cards {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-}
-body[data-game="werewolves"] .werewolves-moon-cards > .werewolves-moon-card {
-  flex: 0 1 340px;
-  min-width: 0;
-}
-body[data-game="werewolves"] .werewolves-moon-prompt {
-  text-align: center;
-}
-body[data-game="werewolves"] .werewolves-action-form button.werewolves-moon-card,
-body[data-game="werewolves"] .werewolves-action-form button.werewolves-moon-card[aria-pressed="true"],
-body[data-game="werewolves"] .werewolves-moon-pool button.werewolves-moon-card,
-body[data-game="werewolves"] .werewolves-moon-pool button.werewolves-moon-card[aria-pressed="true"] {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 8px;
-  height: auto;
-  white-space: normal;
-  text-align: left;
-  background: var(--border) !important;
-  color: inherit !important;
-  border: 2px solid rgba(255,255,255,.12) !important;
-}
-body[data-game="werewolves"] .werewolves-action-form button.werewolves-moon-card:hover,
-body[data-game="werewolves"] .werewolves-moon-pool button.werewolves-moon-card:hover {
-  border-color: rgba(255,255,255,.4) !important;
-}
-body[data-game="werewolves"] .werewolves-action-form button.werewolves-moon-card[aria-pressed="true"],
-body[data-game="werewolves"] .werewolves-moon-pool button.werewolves-moon-card[aria-pressed="true"] {
-  border-color: #facc15 !important;
-}
-body[data-game="werewolves"] .werewolves-moon-pool button.werewolves-moon-card[aria-pressed="false"] > * {
-  opacity: .5;
-}
-body[data-game="werewolves"] .werewolves-moon-pool {
-  display: grid;
-  gap: 12px;
-  padding: 12px 14px;
-  border-bottom: 1px solid rgba(255,255,255,.1);
-}
-body[data-game="werewolves"] .werewolves-moon-pool .error {
-  margin: 0;
-}
-body[data-game="werewolves"] .werewolves-moon-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-weight: 400;
-}
-body[data-game="werewolves"] .werewolves-moon-title {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-}
-body[data-game="werewolves"] .werewolves-moon-title strong {
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-body[data-game="werewolves"] .werewolves-moon-icon {
-  flex: 0 0 auto;
-  color: #facc15;
-}
-body[data-game="werewolves"] .werewolves-moon-rule {
-  font-size: 1rem;
-  font-weight: 400;
-}
-body[data-game="werewolves"] .werewolves-moon-condition {
-  font-size: 13px;
-  font-style: italic;
-  font-weight: 400;
-}
-
-body[data-game="werewolves"] .werewolves-smelly-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border-color: #84cc16;
-  background: #365314;
-  color: #ecfccb;
-}
-@media (max-width: 640px) {
-  body[data-game="werewolves"] .werewolves-moon-pool .werewolves-role-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-body[data-game="werewolves"] .werewolves-symbol {
-  display: inline-grid;
-  place-items: center;
-  padding: 6px;
-  border-radius: 8px;
-  background: #6b7280;
-}
-body[data-game="werewolves"] .werewolves-symbol.villager {
-  background: #facc15;
-}
-body[data-game="werewolves"] .werewolves-symbol.werewolf {
-  background: #b91c1c;
-}
-body[data-game="werewolves"] .werewolves-symbol.empty {
-  width: 44px;
-  height: 44px;
-  border: 2px dashed rgba(255,255,255,.25);
-  background: transparent;
-  box-sizing: content-box;
-  padding: 4px;
-}
-body[data-game="werewolves"] .werewolves-ghost-picker {
-  width: 100%;
-  min-width: 0;
-}
-body[data-game="werewolves"] .werewolves-ghost-symbols {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-body[data-game="werewolves"] .werewolves-ghost-picker button {
-  min-width: 0;
-  min-height: 0;
-  padding: 0 !important;
   border: 0 !important;
-  background: transparent !important;
-  color: inherit !important;
+  overflow: hidden;
+  background: #0e1a30 !important;
   box-shadow: none !important;
+  color: #eef3f5 !important;
+  font: 500 17px/1.36 'Alegreya Sans', system-ui, sans-serif;
+
+  & :is(button, input, .chat-messages, .chat-message) {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  & :is(button, input):focus-visible {
+    outline: 3px solid #ffd35a;
+    outline-offset: 2px;
+  }
+  & .modal-head {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 0;
+    margin: 0;
+    padding: 0 0 0 18px;
+    border: 0;
+    background: #0e1a30;
+  }
+  & .modal-head h2 {
+    margin: 0;
+    color: #ffffff !important;
+    font: 700 32px/1 'Grenze Gotisch', serif;
+  }
+  & .modal-head > button {
+    flex: none;
+    width: 50px;
+    min-width: 50px;
+    height: 50px;
+    min-height: 50px;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    background: #ffffff !important;
+    color: #14233f !important;
+    font: 800 20px/1 'Alegreya Sans', system-ui, sans-serif;
+  }
+  & .modal-head > button:hover {
+    background: #dfe7ee !important;
+  }
+  & .modal-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    background: none !important;
+  }
+  & .chat-panel {
+    gap: 0;
+    min-height: 0;
+  }
+  & .chat-panel > :is(.chat-status, .error) {
+    flex: none;
+    margin: 0;
+    padding: 2px 18px 10px;
+    font-size: 16px;
+  }
+  /* The village at night; the messages scroll over it. */
+  & .chat-messages {
+    min-height: 0;
+    max-height: none;
+    padding: 16px 18px;
+    border: 0;
+    background: #1c3158 url("/werewolves/hub-bar.svg") right bottom no-repeat;
+    scrollbar-color: #8094aa #0e1a30;
+  }
+  & .chat-empty {
+    color: #dbe5ee;
+    font-size: 18px;
+    text-align: center;
+  }
+  & .chat-message {
+    flex: none;
+    align-self: flex-start;
+    max-width: 82%;
+    padding: 8px 13px 10px;
+    border: 0;
+    background: #0e1a30;
+    color: #ffffff;
+  }
+  & .chat-message[data-own] {
+    align-self: flex-end;
+    background: #ffffff;
+    color: #14233f;
+  }
+  & .chat-message-head strong {
+    color: #ffd35a;
+    font-weight: 800;
+  }
+  & .chat-message-head time {
+    color: #b3c3d2;
+    font-size: 14px;
+  }
+  & .chat-message[data-own] .chat-message-head :is(strong, time) {
+    color: #4a5d76;
+  }
+  & .chat-message p {
+    margin: 1px 0 0;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+  & .chat-compose {
+    flex: none;
+    gap: 10px;
+    padding: 14px 18px 8px;
+  }
+  & .chat-compose :is(input, button) {
+    min-height: 48px;
+    margin: 0;
+    font: 700 17px/1.2 'Alegreya Sans', system-ui, sans-serif;
+  }
+  & .chat-compose input {
+    padding: 4px 13px;
+    border: 2px solid #8094aa !important;
+    background: transparent !important;
+    color: #ffffff !important;
+  }
+  & .chat-compose input::placeholder {
+    color: #b3c3d2;
+    opacity: 1;
+  }
+  & .chat-compose input:focus {
+    border-color: #ffd35a !important;
+  }
+  & .chat-compose button {
+    padding: 4px 24px;
+    border: 2px solid #ffffff !important;
+    background: #ffffff !important;
+    color: #14233f !important;
+    font-weight: 800;
+  }
+  & .chat-compose button:hover:not(:disabled) {
+    background: #dfe7ee !important;
+  }
+  & .chat-compose button:disabled {
+    border-color: #4a6a93 !important;
+    background: transparent !important;
+    color: #8fa3b8 !important;
+    opacity: 1 !important;
+  }
+  & .chat-retention {
+    flex: none;
+    padding: 0 18px 12px;
+    color: #b3c3d2;
+    font-size: 15px;
+  }
+  @media (max-width: 560px) {
+    & .modal-head {
+      padding-left: 14px;
+    }
+    & .chat-messages {
+      padding: 12px;
+      background-image: url("/werewolves/hub-bar-phone.svg");
+    }
+    & .chat-message {
+      max-width: 88%;
+    }
+    & .chat-compose {
+      padding: 12px 12px 8px;
+    }
+    & .chat-compose button {
+      padding: 4px 18px;
+    }
+    & .chat-retention {
+      padding: 0 12px 10px;
+      font-size: 14px;
+    }
+  }
 }
-body[data-game="werewolves"] .werewolves-ghost-picker button:not(:disabled):hover .werewolves-symbol {
-  outline: 2px solid #fff;
+.modal.stats-modal[data-game] .stats-page .stats-tab[data-tab-game="werewolves"] {
+  --t-edge: #4a6a93;
+  --t-glow: rgba(0, 0, 0, 0);
+  --t-surface: #0e1a30;
+  --t-panel: #16294a;
+  --t-text: #eef3f5;
+  --t-accent: #ffd35a;
+  font-family: 'Alegreya Sans', system-ui, sans-serif;
 }
-body[data-game="werewolves"] .werewolves-ghost-picker > p {
-  margin: 8px 0;
-  text-align: center;
+.modal:is(.stats-modal, .admin-modal, .chat-modal)[data-game="werewolves"] :is(h1, h2) {
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0;
 }
-body[data-game="werewolves"] .werewolves-ghost-palette {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 10px 6px;
+
+@keyframes ww-flame {
+  0%, 100% { transform: scale(1, 1); }
+  40% { transform: scale(.95, 1.07); }
+  70% { transform: scale(1.04, .96); }
 }
-body[data-game="werewolves"] .werewolves-ghost-palette button {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 4px;
-  color: inherit;
+@keyframes ww-flicker {
+  0%, 100% { opacity: 1; }
+  40% { opacity: .84; }
+  70% { opacity: .95; }
 }
-body[data-game="werewolves"] .werewolves-ghost-palette small {
-  font-size: 12px;
-  line-height: 1.2;
-  white-space: normal;
+@keyframes ww-sky-ring {
+  0% { opacity: 0; transform: scale(.94); animation-timing-function: cubic-bezier(.45, .05, .55, .95); }
+  58% { opacity: 1; transform: scale(1); animation-timing-function: cubic-bezier(.45, .05, .55, .95); }
+  100% { opacity: 0; transform: scale(1.03); }
 }
-body[data-game="werewolves"] .werewolves-ghost-message {
-  text-align: center;
+@keyframes ww-toll {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(9deg); }
+  40% { transform: rotate(-8deg); }
+  60% { transform: rotate(5deg); }
+  80% { transform: rotate(-3deg); }
 }
-body[data-game="werewolves"] .werewolves-ghost-message p {
-  margin: 0 0 10px;
-}
-@media (max-width: 640px) {
-  body[data-game="werewolves"] .werewolves-ghost-symbols {
+
+body[data-game="werewolves"] {
+  /* Night. The same value as TURN_SECONDS in Scene.tsx. */
+  --ww-turn: 4s;
+  --ww-sky: #1c3158;
+  --ww-back: #16294a;
+  --ww-front: #0c1730;
+  --ww-ground: #34527a;
+  --ww-carve: #4a6a93;
+  --ww-panel: #0e1a30;
+  --ww-wall: #14223d;
+  --ww-roof: #0b1427;
+  --ww-snow: #c3d5e3;
+  --ww-dead-wall: #263f61;
+  --ww-dead-roof: #1d3150;
+  --ww-dead-snow: #8ea6bd;
+  --ww-text: #eef3f5;
+  --ww-muted: #b3c3d2;
+  --ww-sub: #dbe6ee;
+  --ww-window: #ffb545;
+  --ww-dead-window: #1a2c49;
+  --ww-line: #4a6a93;
+  --ww-can: #ffcf5c;
+  --ww-can-rim: #ffe39a;
+  --ww-other: #ff7a14;
+  --ww-on: #ff2b3a;
+  --ww-on-rim: #ff3d3d;
+  --ww-shadow: rgb(11 20 39 / .35);
+  --ww-ink: #14233f;
+  --ww-red: #b3242b;
+  --ww-title: 'Grenze Gotisch', serif;
+
+  --neon: #e8ecd6;
+  --neon-rgb: 232, 236, 214;
+  --neon-soft: #dbe6ee;
+  --danger-rgb: 255, 138, 138;
+  --themeblack: #0e1a30;
+  --themewhite: #eef3f5;
+  --themelog: #16294a;
+  --card: #16294a;
+  --border: #4a6a93;
+  --muted: #b3c3d2;
+  --font-big: 'Grenze Gotisch', serif;
+  --font-small: 'Alegreya Sans', system-ui, sans-serif;
+  background: var(--ww-ground);
+  color: var(--ww-text);
+
+  &[data-ww-time="day"] {
+    --ww-sky: #b9ced3;
+    --ww-back: #7f9ba3;
+    --ww-front: #33505a;
+    --ww-ground: #e9efee;
+    --ww-carve: #cddadb;
+    --ww-panel: #ffffff;
+    --ww-wall: #93372d;
+    --ww-roof: #27303c;
+    --ww-snow: #ffffff;
+    --ww-dead-wall: #b5c1c5;
+    --ww-dead-roof: #8f9fa6;
+    --ww-dead-snow: #ffffff;
+    --ww-text: #1a2634;
+    --ww-muted: #4c5c6b;
+    --ww-sub: #465564;
+    --ww-window: #ffe2a0;
+    --ww-dead-window: #8f9fa6;
+    --ww-line: #8797ab;
+    --ww-can: #eab530;
+    --ww-can-rim: #d99a00;
+    --ww-other: #f07a1a;
+    --ww-on: #35ab70;
+    --ww-on-rim: #1f7a4d;
+    --ww-shadow: rgb(26 38 52 / .14);
+  }
+
+  &[data-ww-turning] {
+    --ww-slow: calc(var(--ww-turn) * .5) ease-in-out calc(var(--ww-turn) * .2);
+    --ww-quick: calc(var(--ww-turn) * .04) linear calc(var(--ww-turn) * .43);
+    transition: --ww-sky var(--ww-slow), --ww-back var(--ww-slow), --ww-front var(--ww-slow), --ww-ground var(--ww-slow), --ww-carve var(--ww-slow),
+      --ww-panel var(--ww-slow), --ww-wall var(--ww-slow), --ww-roof var(--ww-slow), --ww-snow var(--ww-slow), --ww-dead-wall var(--ww-slow),
+      --ww-dead-roof var(--ww-slow), --ww-dead-snow var(--ww-slow), --ww-text var(--ww-quick), --ww-muted var(--ww-quick), --ww-sub var(--ww-quick);
+  }
+
+  & .modal.chat-modal[data-game="werewolves"] {
+    --chat-surface: #0e1a30;
+    --chat-panel: #16294a;
+    --chat-edge: #8fa9c6;
+    --chat-text: #eef3f5;
+    --chat-muted: #b3c3d2;
+    box-shadow: none !important;
+  }
+  & .modal.card,
+  & .modal :is(button, .card, input, select) {
+    box-shadow: none;
+    text-shadow: none;
+  }
+  & .modal {
+    border-radius: 0;
+  }
+  & :is(h1, h2, h3, .error, .success) {
+    text-shadow: none;
+    letter-spacing: 0;
+  }
+
+  /* Top bar */
+  & .shell,
+  & .shell > main,
+  & .page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  & .page {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  & .topbar {
+    min-height: 52px;
+    padding: 0 28px;
+    gap: 0;
+    border: 0;
+    box-shadow: none;
+    background: var(--ww-panel);
+    color: var(--ww-text);
+    font-size: 17px;
+  }
+  & .topbar .brand {
+    margin-right: auto;
+    font-size: 14px;
+    color: var(--ww-text);
+    text-shadow: none;
+  }
+  & .topbar .menu {
+    flex: none;
+    gap: 6px;
+  }
+  & .topbar nav {
+    gap: 0;
+  }
+  & #site-topbar :is(nav a, .profile-link, .button, .ww-top-link, .burger) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ww-text);
+    font: 500 17px/1.2 'Alegreya Sans', system-ui, sans-serif;
+    text-shadow: none;
+    cursor: pointer;
+  }
+  & #site-topbar :is(nav a, .profile-link, .button, .ww-top-link):hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  & #site-topbar .burger {
+    display: none;
+    font-size: 24px;
+  }
+  & :is(a, button, summary, input):focus-visible {
+    outline: 3px solid #ffd35a;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #14233f;
+  }
+  & .page > :is(.lobby-notice, .cn-status) {
+    margin: 0;
+    padding: 8px 28px;
+    border: 0;
+    border-radius: 0;
+    background: #ffd35a;
+    color: #14233f;
+    text-align: center;
+    text-shadow: none;
+  }
+  @media (max-width: 700px) {
+    & .topbar {
+      min-height: 48px;
+      padding: 0 4px 0 16px;
+      gap: 0;
+    }
+    & .topbar .brand {
+      font-size: 12px;
+    }
+    & #site-topbar .burger {
+      display: inline-flex;
+      justify-content: center;
+      width: 48px;
+      margin: 0;
+    }
+    & .topbar .menu {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      padding: 0 0 10px;
+      gap: 0;
+    }
+    & .topbar .who {
+      margin-right: 12px;
+    }
+  }
+
+  /* Landscape */
+  .ww-scene {
+    --ww-disc: 168px;
+    overflow-x: clip;
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    isolation: isolate;
+    color: var(--ww-text);
+    font-family: 'Alegreya Sans', system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  .ww-scene.phone {
+    --ww-disc: 112px;
+  }
+  .ww-scene :where(p, h1, h2, h3, ul, ol, dl, dd) {
+    margin: 0;
+    padding: 0;
+  }
+  .ww-scene :where(ol, ul) {
+    list-style: none;
+  }
+  .ww-scene :where(h1, h2, h3) {
+    font-family: var(--ww-title);
+    font-weight: 700;
+    color: inherit;
+  }
+  .ww-scene h2 {
+    font-size: 28px;
+    line-height: 1.1;
+  }
+  .ww-sky {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: var(--ww-sky);
+    pointer-events: none;
+  }
+  .ww-land {
+    position: absolute;
+    left: 50%;
+    top: 22px;
+    width: 7200px;
+    height: 400px;
+    margin-left: -3600px;
+  }
+  .ww-land .back { fill: var(--ww-back); }
+  .ww-land .front { fill: var(--ww-front); }
+  .ww-land .ground { fill: var(--ww-ground); }
+  .ww-ground {
+    position: absolute;
+    inset: 420px 0 0;
+    background: var(--ww-ground);
+  }
+  .phone .ww-land {
+    top: -48px;
+  }
+  .phone .ww-ground {
+    top: 350px;
+  }
+  .ww-sky-glow {
+    --glow: 300px;
+    position: absolute;
+    top: 192px;
+    width: 0;
+    height: 0;
+  }
+  .ww-sky-glow.sunset { left: calc(50% + var(--glow)); }
+  .ww-sky-glow.sunrise { left: calc(50% - var(--glow)); }
+  .ww-sky-glow span {
+    position: absolute;
+    left: calc(-1 * var(--r));
+    top: calc(-.62 * var(--r));
+    width: calc(2 * var(--r));
+    height: calc(1.24 * var(--r));
+    border-radius: 50%;
+    opacity: 0;
+  }
+  .ww-sky-glow span:nth-child(1) { --r: 620px; background: #7d5273; }
+  .ww-sky-glow span:nth-child(2) { --r: 430px; background: #cf6a5c; }
+  .ww-sky-glow span:nth-child(3) { --r: 250px; background: #f3a257; }
+  .ww-sky-glow.sunrise span:nth-child(1) { background: #8f8bb5; }
+  .ww-sky-glow.sunrise span:nth-child(2) { background: #e6a3a0; }
+  .ww-sky-glow.sunrise span:nth-child(3) { background: #f8d48c; }
+  .phone .ww-sky-glow {
+    --glow: 105px;
+    top: 124px;
+  }
+  .phone .ww-sky-glow span:nth-child(1) { --r: 290px; }
+  .phone .ww-sky-glow span:nth-child(2) { --r: 200px; }
+  .phone .ww-sky-glow span:nth-child(3) { --r: 118px; }
+  .ww-sky.evening .ww-sky-glow {
+    --glow: 0px;
+    top: 198px;
+  }
+  .ww-sky.evening .ww-sky-glow span {
+    top: calc(-.72 * var(--r));
+    height: calc(1.44 * var(--r));
+    opacity: 1;
+  }
+  .ww-sky.evening .ww-sky-glow span:nth-child(1) { --r: 440px; }
+  .ww-sky.evening .ww-sky-glow span:nth-child(2) { --r: 315px; }
+  .ww-sky.evening .ww-sky-glow span:nth-child(3) { --r: 200px; }
+  .phone .ww-sky.evening .ww-sky-glow { top: 128px; }
+  .phone .ww-sky.evening .ww-sky-glow span:nth-child(1) { --r: 230px; }
+  .phone .ww-sky.evening .ww-sky-glow span:nth-child(2) { --r: 165px; }
+  .phone .ww-sky.evening .ww-sky-glow span:nth-child(3) { --r: 105px; }
+  &[data-ww-turning="dusk"] .sunset span,
+  &[data-ww-turning="dawn"] .sunrise span {
+    animation: ww-sky-ring calc(var(--ww-turn) * .9) calc(var(--ww-turn) * var(--after)) linear both;
+  }
+  .sunset span:nth-child(3) { --after: .275; }
+  .sunset span:nth-child(2) { --after: .325; }
+  .sunset span:nth-child(1) { --after: .375; }
+  .sunrise span:nth-child(3) { --after: 0; }
+  .sunrise span:nth-child(2) { --after: .05; }
+  .sunrise span:nth-child(1) { --after: .1; }
+
+  .ww-wheel {
+    --wheel: 960px;
+    position: absolute;
+    left: calc(50% - var(--wheel) / 2);
+    top: 90px;
+    width: var(--wheel);
+    height: var(--wheel);
+  }
+  .phone .ww-wheel {
+    --wheel: 440px;
+    top: 62px;
+  }
+  .ww-wheel .ww-disc {
+    position: absolute;
+    left: calc(50% - var(--ww-disc) / 2);
+    top: calc(var(--ww-disc) / -2);
+  }
+  &[data-ww-turning] :is(.ww-wheel, .ww-wheel .ww-disc) {
+    transition: transform calc(var(--ww-turn) * .92) cubic-bezier(.5, .05, .5, .95);
+  }
+  &[data-ww-turning="dusk"] :is(.ww-wheel.moon, .ww-wheel.moon .ww-disc),
+  &[data-ww-turning="dawn"] :is(.ww-wheel.sun, .ww-wheel.sun .ww-disc) {
+    transition-delay: calc(var(--ww-turn) * -.25);
+  }
+  .ww-disc {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--ww-disc);
+    height: var(--ww-disc);
+    border-radius: 50%;
+    font: 700 calc(var(--ww-disc) * .32)/1 var(--ww-title);
+    white-space: nowrap;
+  }
+  .ww-disc.moon { background: #e8ecd6; color: #14233f; }
+  .ww-disc.sun { background: #f6d05c; color: #1d2a3a; }
+  .ww-disc > * {
+    margin-bottom: calc(var(--ww-disc) * .1) !important;
+    font-size: inherit;
+    line-height: 1;
+  }
+  .ww-disc > .long {
+    font-size: .8em;
+  }
+  .ww-disc-front {
+    margin-top: 6px;
+    opacity: 0;
+  }
+  .ww-disc-front.risen {
+    opacity: 1;
+  }
+  .phone .ww-disc-front {
+    margin-bottom: -14px;
+  }
+  &[data-ww-turning] .ww-disc-front.risen {
+    transition: opacity calc(var(--ww-turn) * .1) linear;
+  }
+
+  /* Columns */
+  .ww-columns {
+    display: flex;
+    flex: 1 0 auto;
+    justify-content: center;
+    gap: 20px;
+    padding: 0 24px 10px;
+  }
+  .ww-side {
+    flex: 1 1 206px;
+    min-width: 0;
+    max-width: 236px;
+    padding-top: 16px;
+  }
+  .gm .ww-side {
+    flex-basis: 240px;
+    max-width: 290px;
+  }
+  .ww-side > * + *,
+  .ww-below > * + *,
+  .ww-sheet > * + * {
+    margin-top: 14px;
+  }
+  .ww-middle {
+    display: flex;
+    flex: 999 1 540px;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    max-width: 912px;
+  }
+  .phone .ww-columns {
+    flex-grow: 0;
+    padding: 0;
+  }
+  .ww-below {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 12px 20px;
+  }
+  .ww-panel {
+    padding: 14px 18px 16px;
+    background: var(--ww-panel);
+    overflow-wrap: anywhere;
+  }
+  .ww-panel p {
+    margin-top: 6px;
+  }
+  .ww-town p,
+  .ww-lobby-name p {
+    font: 700 40px/1 var(--ww-title);
+    overflow-wrap: anywhere;
+  }
+  .ww-town ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin-top: 6px;
+  }
+  .ww-town [aria-current] {
+    font-weight: 800;
+    text-decoration: underline 3px;
+    text-underline-offset: 4px;
+  }
+  .ww-lobby-name span {
+    display: block;
+    margin-top: 5px;
+    color: var(--ww-sub);
+  }
+  .tablet .ww-lobby-name {
+    padding: 16px 0 10px;
+    text-align: center;
+  }
+  .ww-chronicle {
+    font-size: 16px;
+    color: var(--ww-muted);
+  }
+  .ww-chronicle h3 {
+    margin: 12px 0 4px;
+    font: 800 16px/1.3 'Alegreya Sans', system-ui, sans-serif;
+    color: var(--ww-text);
+  }
+  .ww-chronicle strong {
+    color: var(--ww-text);
+  }
+
+  /* Village */
+  .ww-icon {
+    display: inline-block;
+    flex: none;
+    background: currentColor;
+    mask: center / contain no-repeat;
+  }
+  .ww-village {
+    --house: clamp(50px, 9.4cqw, 80px);
+    position: relative;
+    flex: none;
+    width: 100%;
+    container-type: inline-size;
+  }
+  .phone .ww-village {
+    --house: 58px;
+  }
+  .ww-rings {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .ww-ring {
+    fill: none;
+    stroke: var(--ww-carve);
+    stroke-linecap: round;
+  }
+  .ww-ring.lit {
+    stroke: color-mix(in srgb, #ff8c3c calc((5 - var(--ring)) * 20%), #4a6a93);
+  }
+  .ww-glow {
+    animation: ww-flicker 1.7s ease-in-out infinite;
+  }
+  .ww-center {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform: translate(-50%, -55%);
+    text-align: center;
+  }
+  .ww-hearth {
+    position: relative;
+    width: 80px;
+    height: 92px;
+  }
+  .ww-hearth > * {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 94%;
+  }
+  .ww-hearth svg {
+    display: block;
+    overflow: visible;
+  }
+  .ww-fire {
+    width: 74px;
+    height: 85px;
+    margin: 5px 0 0 3px;
+    transform-origin: 50% 90%;
+    animation: ww-flame 1.7s ease-in-out infinite;
+  }
+  .ww-bell-frame { fill: #27303c; }
+  .ww-bell-bronze { fill: #a8741a; transform-origin: 40px 20px; }
+  .ww-count {
+    margin-top: 6px !important;
+    padding: 2px 8px;
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .ww-moon-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    margin-top: 10px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 0;
+    background: #e8ecd6;
+    color: #14233f;
+    font: 700 20px/1 var(--ww-title);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .ww-moon-chip svg {
+    width: 19px;
+    height: 19px;
+  }
+  .ww-grows {
+    opacity: 0;
+    transform: scale(.4);
+  }
+  .ww-ring.lit {
+    opacity: 0;
+  }
+  &:not([data-ww-time="day"]) .ww-game .ww-fire-only,
+  &[data-ww-time="day"] .ww-game .ww-bell-only,
+  .ww-lobby .ww-bell-only {
+    opacity: 1;
+    transform: none;
+  }
+  &:not([data-ww-time="day"]) .ww-game .ww-ring.lit {
+    opacity: 1;
+  }
+  .ww-lobby .ww-bell-frame { fill: #0b1427; }
+  .ww-lobby .ww-bell-bronze { fill: #e0a83a; }
+  &[data-ww-turning] .ww-grows {
+    transition: transform calc(var(--ww-turn) * .2) cubic-bezier(.3, 1.5, .6, 1), opacity calc(var(--ww-turn) * .12) linear;
+  }
+  &[data-ww-turning="dusk"] .ww-fire-only,
+  &[data-ww-turning="dawn"] .ww-bell-only {
+    transition-delay: calc(var(--ww-turn) * .5);
+  }
+  &[data-ww-turning="dusk"] .ww-bell-only {
+    transition-delay: calc(var(--ww-turn) * .3);
+  }
+  &[data-ww-turning="dawn"] .ww-bell-bronze {
+    animation: ww-toll calc(var(--ww-turn) * .45) calc(var(--ww-turn) * .66) ease-in-out;
+  }
+  &[data-ww-turning] .ww-ring.lit {
+    transition: opacity calc(var(--ww-turn) * .16) ease-out;
+  }
+  &[data-ww-turning="dusk"] .ww-ring.lit {
+    transition-delay: calc(var(--ww-turn) * (.6 + var(--ring) * .055));
+  }
+  &[data-ww-turning="dawn"] .ww-ring.lit {
+    transition-delay: calc(var(--ww-turn) * (.08 + (4 - var(--ring)) * .04));
+  }
+
+  .ww-house {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: var(--house);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ww-text);
+    font: inherit;
+    text-align: center;
+    transform: translate(-50%, -50%);
+    transition: transform .2s ease-out;
+  }
+  button.ww-house {
+    cursor: pointer;
+  }
+  button.ww-house:hover {
+    background: none;
+    transform: translate(-50%, -54%);
+  }
+  .ww-house-art {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    transform-origin: 50% 100%;
+    transition: transform .2s ease-out;
+  }
+  .ww-shade { fill: var(--ww-shadow); }
+  .ww-wall { fill: var(--ww-wall); }
+  .ww-roof, .ww-door { fill: var(--ww-roof); }
+  .ww-snow { fill: var(--ww-snow); }
+  .ww-windows { fill: var(--ww-window); }
+  .ww-house.windows-wolf .ww-windows { fill: #ff4a3d; }
+  .ww-house.windows-ghost .ww-windows { fill: #8fd4f5; }
+  .ww-house.windows-dark .ww-windows { fill: #2b3848; }
+  &[data-ww-turning] .ww-windows {
+    transition: fill calc(var(--ww-turn) * .1) linear calc(var(--ww-turn) * (.3 + var(--light) * .022));
+  }
+  .ww-house.dead .ww-wall { fill: var(--ww-dead-wall); }
+  .ww-house.dead :is(.ww-roof, .ww-door) { fill: var(--ww-dead-roof); }
+  .ww-house.dead .ww-snow { fill: var(--ww-dead-snow); }
+  .ww-house.dead:not(.windows-ghost) .ww-windows { fill: var(--ww-dead-window); }
+  .ww-house.glow-can .ww-house-art { filter: drop-shadow(0 0 2px var(--ww-can-rim)) drop-shadow(0 0 8px var(--ww-can)); }
+  .ww-house.glow-other .ww-house-art { filter: drop-shadow(0 0 2px #ff9a3c) drop-shadow(0 0 9px var(--ww-other)) drop-shadow(0 0 5px var(--ww-other)); }
+  .ww-house.glow-on .ww-house-art { filter: drop-shadow(0 0 2px var(--ww-on-rim)) drop-shadow(0 0 12px var(--ww-on)); }
+  .ww-house.glow-tip .ww-house-art { filter: drop-shadow(0 0 3px #9fdcff) drop-shadow(0 0 10px #5fc4ff); }
+  .ww-house .person {
+    display: contents;
+  }
+  .ww-house .avatar {
+    position: absolute;
+    left: -8%;
+    top: 0;
+    width: 43% !important;
+    height: auto !important;
+    margin-top: 27.4%;
+    aspect-ratio: 2 / 3;
+    transform-origin: 134.9% 91.9%;
+    transition: transform .2s ease-out;
+    pointer-events: none;
+  }
+  .ww-house.big :is(.ww-house-art, .avatar) { transform: scale(1.14); }
+  .ww-house.small :is(.ww-house-art, .avatar) { transform: scale(.82); }
+  /* Spared in the lynch vote: out of danger, so a little faded and greenish. */
+  .ww-house.small .ww-wall { fill: #7c9384; }
+  .ww-house.small :is(.ww-roof, .ww-door) { fill: #4d6657; }
+  .ww-house.small .ww-snow { fill: #d9e8dc; }
+  .ww-house.small .ww-windows { fill: #d3dcae; }
+  .ww-house.small .avatar { filter: grayscale(.45); }
+  .ww-house :is(.dead, .lobby-person-disconnected) .avatar,
+  .ww-house.dead .avatar {
+    opacity: .5;
+    filter: grayscale(1);
+  }
+  .ww-house .person-name {
+    position: relative;
+    max-width: calc(var(--house) * 1.75);
+    margin-top: 5px;
+    padding: 0 7px 1px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.15;
+    color: inherit;
+    opacity: 1;
+  }
+  .phone .ww-house .person-name {
+    font-size: 15px;
+  }
+  .ww-house.dead .person-name {
+    color: var(--ww-muted);
+    text-decoration: line-through;
+  }
+  .ww-house:is(.you, .glow-on, [aria-pressed="true"]) .person-name {
+    background: #ffffff;
+    color: #14233f;
+  }
+  .ww-house.victim .person-name {
+    background: #f0343a;
+    color: #0b1427;
+  }
+  .ww-role-bar,
+  .ww-status {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 19px;
+    margin-top: 1px;
+    padding: 1px 6px 1px 4px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .phone :is(.ww-role-bar, .ww-status) {
+    font-size: 12px;
+  }
+  .ww-status {
+    padding: 1px 6px;
+  }
+  .ww-role-bar.villager { background: #f2c53d; color: #1a2634; }
+  .ww-role-bar.werewolf { background: #b3242b; color: #ffffff; }
+  .ww-role-bar.neutral { background: #e8ecd6; color: #1a2634; }
+  .ww-house.dead .ww-role-bar.villager { background: #bda65c; }
+  .ww-house.dead .ww-role-bar.werewolf { background: #7c3b42; }
+  .ww-house.dead .ww-role-bar.neutral { background: #aab3b4; }
+  .ww-status.red { background: #b3242b; color: #ffffff; }
+  .ww-status.green { background: #1f7a4d; color: #ffffff; }
+  .ww-status.gold { background: #ffd35a; color: #1a2634; }
+  .ww-status.orange { background: #ff9a3c; color: #1a2634; }
+  .ww-status.plain { color: var(--ww-sub); }
+  .ww-plot path {
+    fill: none;
+    stroke: #9fb6cc;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 9 9;
+  }
+  .ww-plot span {
+    margin-top: 5px;
+    font-size: 16px;
+    line-height: 1.15;
+    color: var(--ww-sub);
+  }
+
+  /* Cards */
+  .ww-own-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .ww-secret-card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 290px;
+    min-height: 286px;
+    margin-inline: auto;
+    border: 6px solid #ffffff;
+    background: #14233f;
+    overflow-wrap: anywhere;
+  }
+  .ww-own-card .ww-secret-card {
+    max-width: none;
+  }
+  .ww-card-back {
+    display: block;
+    width: 100%;
+    height: 274px;
+  }
+  .ww-faction.villager { background: #f2c53d; color: #1a2634; }
+  .ww-faction.werewolf { background: #b3242b; color: #ffffff; }
+  .ww-faction.neutral { background: #e8ecd6; color: #1a2634; }
+  .ww-secret-card.shown {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 12px 14px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .ww-secret-card.werewolf .ww-icon {
+    color: #0b1427;
+  }
+  .ww-secret-card h2 {
+    margin: 4px 0 2px;
+    font-size: 35px;
+    line-height: 1;
+  }
+  .ww-secret-card p,
+  .ww-secret-card details {
+    margin-top: 5px;
+  }
+  .ww-secret-card .ww-secret-fact {
+    font-weight: 700;
+  }
+  .ww-secret-card summary {
+    padding: 4px;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .ww-secret-card li {
+    margin-top: 4px;
+    text-align: left;
+  }
+  .ww-reveal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 46px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 0;
+    background: #ffffff;
+    color: #14233f;
+    font: 800 17px/1.1 'Alegreya Sans', system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .ww-reveal svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+  .ww-moon-card {
+    display: block;
+    padding: 12px 14px 14px;
+    border: 6px solid #ffffff;
+    border-radius: 0;
+    background: #e8ecd6;
+    color: #14233f;
+    font-size: 15px;
+    line-height: 1.28;
+    text-align: left;
+  }
+  .ww-moon-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 700 25px/1 var(--ww-title);
+  }
+  .ww-moon-title svg {
+    flex: none;
+    width: 26px;
+    height: 26px;
+  }
+  .ww-moon-title strong {
+    font-weight: inherit;
+  }
+  .ww-moon-condition {
+    display: block;
+    margin-top: 7px;
+    font-style: normal;
+    font-weight: 700;
+  }
+  .ww-moon-rule {
+    display: block;
+    margin-top: 7px;
+  }
+  .ww-moon-in-play > strong {
+    display: block;
+    margin-top: 8px;
+    font-weight: 800;
+  }
+  .ww-sheet .ww-moon-in-play {
+    max-width: 290px;
+    margin-inline: auto;
+  }
+  .ww-symbol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    background: #e8ecd6;
+    color: #14233f;
+  }
+  .ww-symbol.villager { background: #f2c53d; }
+  .ww-symbol.werewolf { background: #b3242b; color: #ffffff; }
+  .ww-moon-card .ww-symbol.neutral { background: #ffffff; }
+  .ww-symbol.empty {
+    width: 42px;
+    height: 42px;
+    border: 2px dashed #ffffff;
+    background: none;
+  }
+  .ww-ghost-symbols,
+  .ww-ghost-palette {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .ww-moon-in-play .ww-ghost-symbols {
+    margin-top: 8px;
+  }
+  .ww-ghost-symbols {
+    min-height: 44px;
+  }
+  .ww-ghost-palette {
+    max-width: 560px;
+    margin-top: 8px;
+  }
+  .ww-symbol-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .ww-symbol-button:hover {
+    background: none;
+  }
+
+  /* Bar at the bottom */
+  .ww-band {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 40px;
+    min-height: 76px;
+    padding: 12px 28px;
+    background: var(--ww-panel);
+  }
+  .ww-band.act {
+    background: #b3242b;
+    color: #ffffff;
+  }
+  .ww-lobby .ww-band:not(.act) {
+    background: #0e1a30;
+  }
+  .ww-band-text {
+    min-width: 0;
+    max-width: 780px;
+  }
+  .ww-title {
+    font: 700 34px/1.05 var(--ww-title);
+    overflow-wrap: anywhere;
+  }
+  .ww-title.long {
+    font: 700 21px/1.25 'Alegreya Sans', system-ui, sans-serif;
+  }
+  .ww-band .ww-note {
+    margin-top: 3px;
+    font-size: 17px;
+    line-height: 1.25;
+  }
+  /* The light blue of the Guardian Spirit's halo and glow. */
+  .ww-tip {
+    color: #9fdcff;
+    font-weight: 800;
+  }
+  .ww-band-extra,
+  .ww-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .ww-option,
+  .ww-ghost-button,
+  .ww-solid,
+  .ww-outline,
+  .ww-confirm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 4px 18px;
+    border: 2px solid currentColor;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: 800 17px/1.1 'Alegreya Sans', system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .ww-option[aria-pressed="true"],
+  .ww-solid {
+    border-color: #ffffff;
+    background: #ffffff;
+    color: #14233f;
+  }
+  .ww-solid {
+    padding: 4px 28px;
+    font-size: 19px;
+  }
+  &[data-ww-time="day"] .ww-band:not(.act) .ww-solid {
+    border-color: #b3242b;
+    background: #b3242b;
+    color: #ffffff;
+  }
+  .ww-ghost-button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .ww-outline {
+    width: 100%;
+    border-color: var(--ww-muted);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  :is(.ww-option, .ww-ghost-button, .ww-outline):hover:not(:disabled, [aria-pressed="true"]) {
+    background: rgb(128 148 170 / .28);
+  }
+  :is(.ww-solid, .ww-reveal, .ww-option[aria-pressed="true"]):hover:not(:disabled) {
+    background: #dfe7ee;
+  }
+  .ww-scene button:disabled {
+    cursor: default;
+    opacity: .5;
+  }
+  .ww-result {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .ww-result-role {
+    display: inline-flex;
+    padding: 5px;
+  }
+  .ww-band .ww-result-role.werewolf {
+    background: #0b1427;
+  }
+  .ww-town-name label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    font-weight: 800;
+  }
+  .ww-town-name input {
+    flex: 1 1 220px;
+    min-width: 0;
+    min-height: 46px;
+    border: 2px solid #8797ab;
+    border-radius: 0;
+    background: #ffffff;
+    color: #14233f;
+    font: 700 18px 'Alegreya Sans', system-ui, sans-serif;
+  }
+  .ww-moon-offers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .ww-moon-offers .ww-moon-card {
+    flex: 1 1 250px;
+    max-width: 380px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .ww-moon-offers .ww-moon-card[aria-pressed="true"] {
+    border-color: #ffd35a;
+    background: #ffffff;
+  }
+  .ww-chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-width: 0;
+    max-width: 860px;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .ww-chain li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .ww-chain svg {
+    flex: none;
+    width: 20px;
+  }
+  .ww-chain span {
+    min-width: 0;
+    padding: 3px 9px;
+    border: 2px solid currentColor;
+    overflow-wrap: anywhere;
+  }
+  .ww-chain [aria-current] span {
+    border-color: #14233f;
+    background: #14233f;
+    color: #ffffff;
+  }
+  .ww-band.act .ww-chain [aria-current] span {
+    border-color: #ffffff;
+    background: #ffffff;
+    color: #8f1a21;
+  }
+  .ww-chain .next {
+    border-style: dashed;
+  }
+  /* The chain is below the result. */
+  .ww-band.below {
+    flex-direction: column;
+  }
+  .ww-band.below .ww-chain {
+    justify-content: center;
+  }
+  .ww-band.below .ww-band-text {
+    text-align: center;
+  }
+  .phone .ww-band.below .ww-band-text {
+    flex: none;
+    text-align: left;
+  }
+  .phone .ww-band.below {
+    align-items: flex-start;
+  }
+  .phone .ww-band.below .ww-chain {
+    justify-content: flex-start;
+  }
+  .phone .ww-band:not(.below) .ww-chain {
+    flex: 1 1 100%;
+  }
+  .phone .ww-chain,
+  .ww-gm-panel .ww-chain {
+    gap: 5px;
+    font-size: 15px;
+  }
+  .ww-gm-panel .ww-chain {
+    margin: 8px 0 4px;
+  }
+  .phone .ww-chain li,
+  .ww-gm-panel .ww-chain li {
     gap: 5px;
   }
-  body[data-game="werewolves"] .werewolves-ghost-symbols .werewolves-symbol {
-    padding: 4px;
+  .phone .ww-chain svg,
+  .ww-gm-panel .ww-chain svg {
+    width: 14px;
   }
-  body[data-game="werewolves"] .werewolves-ghost-symbols .werewolves-symbol.empty {
-    padding: 2px;
+  .phone .ww-chain span,
+  .ww-gm-panel .ww-chain span {
+    padding: 2px 6px;
   }
-}
+  .ww-bottom {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+  }
+  .ww-bottom.tall {
+    position: relative;
+  }
+  .ww-bottom .ww-band {
+    position: static;
+  }
+  /* An open panel takes the place of the Moon cards; there is no room for both. */
+  .ww-bottom:has(.ww-sheet) .ww-band:has(.ww-moon-offers) {
+    display: none;
+  }
+  .phone .ww-band {
+    justify-content: flex-start;
+    gap: 8px 14px;
+    padding: 10px 14px;
+  }
+  .phone .ww-title {
+    font-size: 29px;
+  }
+  .phone .ww-title.long {
+    font-size: 18px;
+  }
+  .phone .ww-band .ww-note {
+    font-size: 16px;
+  }
+  .phone .ww-band-text {
+    flex: 1 1 100%;
+  }
+  .phone .ww-band-extra {
+    flex: 1 1 100%;
+  }
+  .phone .ww-band-extra .ww-options {
+    flex: 1 1 auto;
+  }
+  .phone .ww-band-extra :is(.ww-option, .ww-ghost-button, .ww-solid) {
+    flex: 1 1 auto;
+    padding-inline: 9px;
+    font-size: 16px;
+  }
+  .phone .ww-moon-offers .ww-moon-card {
+    padding: 7px 10px 8px;
+    border-width: 4px;
+    font-size: 14px;
+  }
+  .ww-nav-bar {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    min-height: 56px;
+    border-top: 1px solid var(--ww-line);
+    background: var(--ww-panel);
+  }
+  .ww-nav-bar:has(.ww-reveal) {
+    grid-template-columns: 1.5fr .7fr 1.1fr;
+  }
+  .ww-nav-bar .ww-reveal {
+    font-size: 16px;
+  }
+  .ww-nav {
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--ww-line);
+    border-radius: 0;
+    background: none;
+    color: var(--ww-text);
+    font: 800 16px 'Alegreya Sans', system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .ww-nav[aria-expanded="true"] {
+    background: rgb(128 148 170 / .3);
+  }
+  .ww-cards-icon {
+    display: block;
+    width: 34px;
+    height: 30px;
+    margin: 0 auto;
+  }
+  .ww-sheet {
+    position: absolute;
+    right: 12px;
+    bottom: 100%;
+    left: 12px;
+    max-width: 520px;
+    max-height: calc(100dvh - 260px);
+    margin: 0 auto 8px;
+    padding: 16px 18px;
+    overflow-y: auto;
+    background: var(--ww-panel);
+    box-shadow: 0 0 0 2px var(--ww-line);
+  }
+  .ww-sheet .ww-panel {
+    padding: 0;
+  }
 
-body[data-game="werewolves"] .werewolves-spirit-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-body[data-game="werewolves"] button.werewolves-ghost-glow {
-  background: #164e63 !important;
-  color: #ecfeff !important;
-  border-color: #a5f3fc !important;
-  /* A filter: the muted theme above removes box-shadows, and exempts only this button from its filter reset. */
-  filter: drop-shadow(0 0 5px #67e8f9) drop-shadow(0 0 12px rgba(103,232,249,.8));
-  animation: werewolves-ghost-glow 2s ease-in-out infinite alternate;
-}
-body[data-game="werewolves"] .werewolves-spirit-options button.werewolves-ghost-glow {
-  background: #155e75 !important;
-  color: #ecfeff !important;
-}
-body[data-game="werewolves"] .werewolves-spirit-note {
-  color: #a5f3fc;
-}
-@keyframes werewolves-ghost-glow {
-  from { filter: drop-shadow(0 0 2px #67e8f9) drop-shadow(0 0 5px rgba(103,232,249,.5)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  body[data-game="werewolves"] button.werewolves-ghost-glow {
-    animation: none;
+  /* Game Master */
+  .ww-script h2 {
+    margin: 0 10px 6px;
   }
-}
+  .ww-script {
+    padding-inline: 8px;
+  }
+  .ww-script h3 {
+    margin: 12px 10px 2px;
+    font-size: 24px;
+    line-height: 1.1;
+  }
+  .ww-script li {
+    padding: 5px 10px;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .ww-script .next li {
+    color: var(--ww-muted);
+  }
+  .ww-script li:has(button) {
+    padding: 0;
+  }
+  .ww-script details summary {
+    min-height: 40px;
+    padding: 9px 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ww-script-step {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 5px 10px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--ww-muted);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ww-script-step span {
+    display: block;
+    font-size: 15px;
+  }
+  .ww-script-step:hover {
+    background: rgb(128 148 170 / .2);
+  }
+  .ww-script-step[aria-pressed="true"] {
+    outline: 2px solid var(--ww-text);
+    outline-offset: -2px;
+    color: var(--ww-text);
+  }
+  .ww-script-step.now,
+  .ww-script-step.now:hover {
+    background: #b3242b;
+    color: #ffffff;
+    font-size: 17px;
+  }
+  .ww-script-buttons {
+    display: grid;
+    gap: 8px;
+    margin: 12px 8px 0;
+  }
+  .ww-scene .ww-gm-panel {
+    background: #ffffff;
+    color: #14233f;
+    font-size: 16px;
+  }
+  .ww-gm-panel {
+    --ww-muted: #465564;
+    --ww-line: #c9d3dc;
+  }
+  .ww-gm-panel h2 {
+    font-size: 32px;
+    line-height: 1.05;
+  }
+  .ww-gm-panel h3 {
+    margin-top: 12px;
+    font: 800 17px/1.2 'Alegreya Sans', system-ui, sans-serif;
+  }
+  .ww-gm-panel .ww-note {
+    font-size: 15px;
+    color: #465564;
+  }
+  .ww-gm-panel .ww-title {
+    font-size: 24px;
+  }
+  .ww-gm-panel :is(.ww-lynch-outcome, details) :is(ul, ol),
+  .ww-gm-panel > ul:not(.ww-votes, .ww-deaths) {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+  }
+  .ww-gm-panel details ol {
+    list-style: decimal !important;
+  }
+  .ww-gm-panel .ww-options {
+    margin-top: 8px;
+    gap: 6px;
+  }
+  .ww-gm-panel .ww-option {
+    min-height: 44px;
+    padding: 3px 11px;
+    border-color: #8797ab;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .ww-gm-panel .ww-option[aria-pressed="true"] {
+    border-color: #14233f;
+    background: #14233f;
+    color: #ffffff;
+  }
+  .ww-gm-panel .ww-option[aria-pressed="true"]:hover,
+  .ww-select:not(.empty):hover {
+    background-color: #2a3d60;
+  }
+  .ww-gm-panel .ww-outline {
+    margin-top: 8px;
+    border-color: #14233f;
+    min-height: 44px;
+  }
+  .ww-gm-panel .ww-moon-card {
+    border-color: #c9d3dc;
+  }
+  .ww-gm-panel .ww-moon-card[aria-pressed="true"] {
+    border-color: #14233f;
+  }
+  .ww-gm-panel .ww-symbol.empty {
+    border-color: #8797ab;
+  }
+  .ww-gm-panel .ww-result {
+    margin-top: 8px;
+  }
+  .ww-pick-list {
+    margin-top: 8px;
+    border: 2px solid #8797ab;
+  }
+  .ww-pick-list summary {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-weight: 700;
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  .ww-pick-list > :is(div, ol) {
+    margin: 0 !important;
+    padding: 0 10px 10px;
+  }
+  .ww-pick-list > ol {
+    padding-left: 30px !important;
+  }
+  .ww-gm-panel > .ww-announce {
+    margin-bottom: 6px;
+  }
+  .ww-gm-panel > .ww-announce li {
+    padding: 1px 0;
+    border: 0;
+    font-weight: 700;
+  }
+  .ww-deaths li {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .ww-death {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .ww-death > strong {
+    font: 700 34px/1 var(--ww-title);
+  }
+  .ww-death .ww-faction {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 6px;
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .ww-warning {
+    padding: 8px 10px;
+    background: #ffd35a;
+    color: #1a2634;
+    font-weight: 700;
+  }
+  .ww-votes {
+    margin-top: 4px !important;
+  }
+  .ww-votes > * {
+    border-top: 1px solid #c9d3dc;
+  }
+  /* A name with its answer beside it, or below it when both do not fit. */
+  .ww-voter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 5px 0;
+  }
+  .ww-voter.ww-question > span {
+    flex-basis: 46px;
+  }
+  .ww-gm-panel .ww-question .ww-options {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .ww-voter > span {
+    display: flex;
+    flex: 1 1 56px;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .ww-gm-panel .ww-voter :is(.ww-options, .ww-select, .ww-pick-list) {
+    margin: 0;
+  }
+  .ww-gm-panel .ww-voter :is(.ww-select, .ww-pick-list) {
+    flex: 0 0 60%;
+    width: auto;
+  }
+  .ww-gm-panel .ww-voter .ww-pick-list[open] {
+    flex-basis: 100%;
+  }
+  .wide .ww-voter :is(.ww-option, .ww-select, summary) {
+    min-height: 38px;
+  }
+  .wide .ww-voter .ww-option {
+    padding-inline: 9px;
+  }
+  .wide .ww-voter summary {
+    padding-block: 7px;
+  }
+  .ww-multi {
+    border-color: #14233f;
+  }
+  .ww-multi summary {
+    display: block;
+    padding-right: 34px;
+    background: #14233f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%23ffffff' d='M0 0h12L6 8z'/%3E%3C/svg%3E") right 11px center / 12px no-repeat;
+    color: #ffffff;
+  }
+  .ww-multi summary::-webkit-details-marker {
+    display: none;
+  }
+  .ww-multi.empty {
+    border-color: #8797ab;
+  }
+  .ww-multi.empty summary {
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%2314233f' d='M0 0h12L6 8z'/%3E%3C/svg%3E");
+    color: #465564;
+  }
+  .ww-gm-panel .ww-multi > .ww-options,
+  .ww-gm-panel .ww-voter .ww-multi > .ww-options {
+    padding: 10px;
+  }
+  .ww-select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 3px 34px 3px 11px;
+    border: 2px solid #14233f;
+    border-radius: 0;
+    appearance: none;
+    background: #14233f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%23ffffff' d='M0 0h12L6 8z'/%3E%3C/svg%3E") right 11px center / 12px no-repeat;
+    color: #ffffff;
+    font: 700 16px/1.2 'Alegreya Sans', system-ui, sans-serif;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .ww-select.empty {
+    border-color: #8797ab;
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%2314233f' d='M0 0h12L6 8z'/%3E%3C/svg%3E");
+    color: #465564;
+  }
+  .ww-select option {
+    background: #ffffff;
+    color: #14233f;
+  }
+  /* What a player has chosen glows, like the houses. */
+  .ww-band :is(.ww-option, .ww-moon-card)[aria-pressed="true"],
+  .ww-band .ww-select:not(.empty) {
+    border-color: #ffd35a;
+    box-shadow: 0 0 0 1px #ffd35a, 0 0 16px 4px rgb(255 211 90 / .8);
+  }
+  .ww-gm-panel :is(.ww-option, .ww-moon-card)[aria-pressed="true"],
+  .ww-gm-panel .ww-select:not(.empty),
+  .ww-gm-panel .ww-multi:not(.empty) {
+    border-color: #ffd35a;
+    box-shadow: 0 0 0 1px #ffd35a, 0 0 12px 3px rgb(255 190 40 / .75);
+  }
+  /* The same questions for a player, in the coloured bar. */
+  .ww-band .ww-questions {
+    width: 400px;
+    max-width: 100%;
+  }
+  .phone .ww-band .ww-questions {
+    width: 100%;
+  }
+  .ww-band .ww-question .ww-select {
+    flex: 0 0 64%;
+    width: auto;
+    min-height: 46px;
+    margin: 0;
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%2314233f' d='M0 0h12L6 8z'/%3E%3C/svg%3E");
+    color: #14233f;
+  }
+  .ww-band .ww-question .ww-select.empty {
+    border-color: #ffffff;
+    background-color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%23ffffff' d='M0 0h12L6 8z'/%3E%3C/svg%3E");
+    color: #ffffff;
+  }
+  .ww-band .ww-question .ww-options {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .ww-history-choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: 500 17px/1.2 'Alegreya Sans', system-ui, sans-serif;
+    text-align: left;
+  }
+  .ww-history-choice {
+    border-top: 1px solid #c9d3dc;
+  }
+  .ww-history-choice dd {
+    margin-left: auto !important;
+    font-weight: 800;
+    text-align: right;
+  }
+  .ww-panel .ww-summary[hidden] {
+    display: none;
+  }
+  .ww-panel .ww-summary {
+    margin: 12px 0 10px;
+    padding: 10px 12px;
+    background: #e4eaf0;
+    line-height: 1.3;
+  }
+  .ww-confirm {
+    width: 100%;
+    min-height: 54px;
+    border: 0;
+    background: #b3242b;
+    color: #ffffff;
+    font-size: 18px;
+  }
+  .ww-panel .ww-confirm {
+    position: sticky;
+    bottom: 12px;
+    box-shadow: 0 12px 0 #ffffff;
+  }
+  .ww-history .ww-confirm {
+    position: static;
+    margin-top: 8px;
+    box-shadow: none;
+  }
+  .ww-confirm:hover:not(:disabled) {
+    background: #951b22;
+  }
+  .ww-scene .ww-confirm:disabled {
+    background: #d3dae1;
+    color: #4b5a6b;
+    opacity: 1;
+  }
+  /* With the buttons below it, at most 90% of the screen. */
+  .ww-gm-bar {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(90dvh - 57px);
+    background: #ffffff;
+    color: #14233f;
+    border-top: 3px solid #b3242b;
+  }
+  .ww-gm-bar > * {
+    flex: none;
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  .ww-gm-bar-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 46px;
+    padding: 6px 14px 2px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: 700 28px/1.05 var(--ww-title);
+    text-align: left;
+    cursor: pointer;
+  }
+  .ww-gm-bar-title svg {
+    flex: none;
+    width: 14px;
+  }
+  .ww-gm-bar-title[aria-expanded="false"] svg {
+    transform: rotate(180deg);
+  }
+  .ww-gm-bar-body {
+    flex: 0 1 auto;
+    min-height: 0;
+    padding: 0 14px 4px;
+    overflow-y: auto;
+    scrollbar-color: #8797ab transparent;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+  }
+  /* Leaves room for the script or Chronicle above it. */
+  .ww-bottom:has(.ww-sheet) .ww-gm-bar-body {
+    max-height: 36dvh;
+  }
+  .ww-gm-bar-body[hidden] {
+    display: none;
+  }
+  .ww-gm-bar-body > .ww-gm-panel {
+    padding: 0;
+  }
+  .ww-gm-bar-body > .ww-history {
+    padding-block: 12px;
+  }
+  .ww-gm-bar-body > .ww-gm-panel > p:first-child {
+    margin-top: 0;
+  }
+  .ww-explanation summary {
+    min-height: 44px;
+    padding: 11px 0;
+    color: #465564;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ww-explanation p {
+    margin: 0 0 8px;
+  }
+  .ww-gm-bar-confirm {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 14px;
+  }
+  .ww-gm-bar-confirm .ww-note {
+    display: -webkit-box;
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-size: 15px;
+    line-height: 1.25;
+    color: #465564;
+  }
+  .ww-gm-bar-confirm .ww-confirm {
+    flex: 1 1 0;
+    min-height: 48px;
+    font-size: 17px;
+  }
+  #werewolves-host-slot {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+  }
+  #werewolves-host-slot .ww-host-area {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 10px 4px;
+  }
+  .ww-host-area {
+    display: grid;
+    gap: 14px;
+  }
+  .ww-host-area > .ww-outline {
+    background: var(--ww-panel);
+  }
+  .ww-host-area .bot-panel {
+    min-width: 0;
+    margin: 0;
+    padding: 2px 10px;
+    border: 0;
+    border-radius: 0;
+    background: var(--ww-panel);
+    box-shadow: none;
+  }
+  .ww-host-area .bot-panel-content {
+    padding-bottom: 12px;
+  }
+  .ww-host-area :is(li, .row) {
+    padding: 0;
+    border: 0;
+  }
+  .ww-host-area .names {
+    max-height: 380px;
+    overflow-y: auto;
+  }
+  .ww-host-area li.row {
+    padding: 8px 0;
+    border-top: 1px solid var(--ww-line);
+    border-radius: 0;
+  }
+  .ww-host-area .small {
+    font-size: 15px;
+    color: var(--ww-muted);
+  }
+  & #root .ww-host-area .bot-panel button {
+    min-height: 44px;
+    padding: 3px 11px;
+    border: 2px solid var(--ww-muted) !important;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--ww-text) !important;
+    font: 700 16px/1.15 'Alegreya Sans', system-ui, sans-serif;
+    text-align: left;
+    text-shadow: none !important;
+  }
+  & #root .ww-host-area .bot-panel button.primary {
+    background: var(--ww-text) !important;
+    color: var(--ww-panel) !important;
+  }
+  & #root .ww-host-area .bot-panel button:hover:not(:disabled, .primary) {
+    background: rgb(128 148 170 / .28) !important;
+  }
+  & #root .ww-host-area .bot-panel .bot-panel-toggle {
+    border: 0 !important;
+    font-size: 17px;
+    font-weight: 800;
+  }
 
-body[data-game="werewolves"] .werewolves-suspect-mark {
-  border-color: #f87171;
-  background: #7f1d1d;
-  color: #fff;
+  .ww-bots {
+    order: 1;
+  }
+  /* In the top bar the bots open as a list below it. */
+  @media (min-width: 701px) {
+    #werewolves-bots-slot {
+      position: relative;
+      flex: none;
+    }
+    .ww-bots .bot-panel {
+      padding: 0;
+      background: none;
+    }
+    & #root .ww-bots .bot-panel .bot-panel-toggle {
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .ww-bots .bot-panel-content {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      z-index: 30;
+      width: 430px;
+      max-height: calc(100dvh - 70px);
+      margin: 0;
+      padding: 14px;
+      overflow-y: auto;
+      border: 1px solid var(--ww-line);
+      background: var(--ww-panel);
+      color: var(--ww-text);
+    }
+  }
+  @media (min-width: 701px) and (max-width: 800px) {
+    & .topbar {
+      padding-inline: 14px;
+    }
+    & #site-topbar :is(nav a, .profile-link, .button, .ww-top-link) {
+      padding-inline: 6px;
+    }
+  }
+  @media (min-width: 701px) and (max-width: 1100px) {
+    & .topbar {
+      position: relative;
+    }
+    #werewolves-bots-slot {
+      position: static;
+    }
+    .ww-bots .bot-panel-content {
+      right: 12px;
+    }
+  }
+
+  /* Lobby */
+  .ww-person {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 48px;
+    padding: 2px 8px 2px 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: 700 18px/1.2 'Alegreya Sans', system-ui, sans-serif;
+    text-align: left;
+  }
+  button.ww-person {
+    cursor: pointer;
+  }
+  button.ww-person:hover {
+    background: rgb(128 148 170 / .2);
+  }
+  button.ww-person[aria-pressed="true"] {
+    background: #ffffff;
+    color: #14233f;
+  }
+  .ww-person .person {
+    min-width: 0;
+  }
+  .ww-person .avatar {
+    margin-top: -4px;
+  }
+  .ww-person .person-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ww-person .lobby-person-you .person-name::after {
+    content: " (you)";
+  }
+  .ww-people li {
+    padding: 0;
+    border: 0;
+  }
+  .ww-facts li {
+    padding: 4px 0;
+    color: var(--ww-sub);
+  }
+  .ww-facts {
+    margin-top: 4px !important;
+  }
+  .ww-center .ww-lobby-name {
+    max-width: 210px;
+    margin-top: 10px;
+  }
+  .phone .ww-lobby-name p {
+    font-size: 34px;
+  }
+  .ww-setup {
+    width: 100%;
+    max-width: 1240px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 22px 24px 46px;
+  }
+  .ww-setup h2 {
+    font-size: 44px;
+    line-height: 1.05;
+  }
+  .ww-setup > p {
+    max-width: 72ch;
+    margin: 4px 0 18px;
+    color: var(--ww-sub);
+  }
+  .ww-setup-columns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 26px;
+  }
+  .ww-settings {
+    flex: 1 1 300px;
+    min-width: 0;
+    max-width: 340px;
+    box-sizing: border-box;
+    padding: 6px 18px 10px;
+    background: #ffffff;
+    color: #14233f;
+  }
+  .ww-pool {
+    flex: 999 1 300px;
+    min-width: 0;
+  }
+  .ww-pool section + section {
+    margin-top: 24px;
+  }
+  .ww-pool h3 {
+    font-size: 28px;
+    line-height: 1.1;
+  }
+  .ww-pool h3 span {
+    font: 500 17px 'Alegreya Sans', system-ui, sans-serif;
+    color: var(--ww-sub);
+  }
+  .ww-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .ww-tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    min-height: 56px;
+    padding: 4px 10px;
+    border: 2px solid #7f9ab8;
+    border-radius: 0;
+    background: transparent;
+    color: #dbe6ee;
+    font: 800 18px/1.1 'Alegreya Sans', system-ui, sans-serif;
+    text-align: left;
+  }
+  button.ww-tile {
+    cursor: pointer;
+  }
+  button.ww-tile:hover:not(:disabled, .on) {
+    background: rgb(255 255 255 / .12);
+  }
+  .ww-tile.plain {
+    grid-column: span 2;
+    padding-right: 0;
+  }
+  .ww-tile svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+  .ww-tile.on.werewolf { border-color: #b3242b; background: #b3242b; color: #ffffff; }
+  .ww-tile.on.villager { border-color: #f2c53d; background: #f2c53d; color: #1a2634; }
+  .ww-tile.on.neutral { border-color: #e8ecd6; background: #e8ecd6; color: #1a2634; }
+  .ww-stepper {
+    display: flex;
+    flex: none;
+    align-items: center;
+    margin-left: auto;
+  }
+  .ww-stepper output {
+    min-width: 24px;
+    font-size: 21px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .ww-step {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: 800 28px/1 'Alegreya Sans', system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .ww-step:hover:not(:disabled) {
+    background: rgb(128 148 170 / .35);
+  }
+  .ww-setting,
+  .ww-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    min-height: 60px;
+    padding: 10px 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: 500 18px/1.2 'Alegreya Sans', system-ui, sans-serif;
+    text-align: left;
+  }
+  .ww-switch {
+    border-top: 1px solid #c9d3dc;
+    cursor: pointer;
+  }
+  .ww-switch:hover {
+    background: none;
+  }
+  .ww-settings strong {
+    display: block;
+    font-weight: 800;
+  }
+  .ww-settings small {
+    display: block;
+    margin-top: 1px;
+    font-size: 15px;
+    line-height: 1.25;
+    color: #465564;
+  }
+  .ww-knob {
+    flex: none;
+    width: 50px;
+    height: 28px;
+    border-radius: 14px;
+    background: #6f8093;
+  }
+  .ww-knob::before {
+    content: "";
+    display: block;
+    width: 22px;
+    height: 22px;
+    margin: 3px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform .18s ease-out;
+  }
+  .ww-switch[aria-checked="true"] .ww-knob {
+    background: #1f7a4d;
+  }
+  .ww-switch[aria-checked="true"] .ww-knob::before {
+    transform: translateX(22px);
+  }
+  .phone .ww-setup {
+    padding: 26px 12px 28px;
+  }
+  .phone .ww-setup h2 {
+    font-size: 38px;
+  }
+  .phone .ww-settings {
+    max-width: none;
+  }
+  .phone .ww-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+  .phone .ww-tile {
+    font-size: 17px;
+  }
+  .phone .ww-tile.plain {
+    grid-column: 1 / -1;
+  }
+
+  /* Rules */
+  & .ww-rules-modal {
+    width: min(1240px, 100%);
+    padding: 0;
+    border: 0;
+    background: #1c3158;
+    color: #eef3f5;
+    box-shadow: none;
+  }
+  & .ww-rules-modal .modal-head {
+    /* In line with the tabs, beside the scrollbar, so that the two form one bar while scrolling. */
+    position: absolute;
+    top: 0;
+    right: 38px;
+    z-index: 3;
+  }
+  /* The shared neon button style is more specific than anything readable here. */
+  & .ww-rules-modal .modal-head button {
+    width: 50px;
+    min-width: 50px;
+    height: 50px;
+    min-height: 50px;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    color: #14233f !important;
+    font: 800 20px/1 'Alegreya Sans', system-ui, sans-serif;
+    text-shadow: none !important;
+  }
+  & .ww-rules-modal .modal-head button:hover {
+    background: #dfe7ee !important;
+  }
+  & .ww-rules-modal .modal-head button:focus-visible {
+    outline: 3px solid #ffd257;
+    outline-offset: 2px;
+  }
+  & :is(.ww-rules-modal, .ww-rules-modal .modal-body)::-webkit-scrollbar {
+    width: 14px;
+  }
+  & :is(.ww-rules-modal, .ww-rules-modal .modal-body)::-webkit-scrollbar-track {
+    background: #0e1a30;
+  }
+  & :is(.ww-rules-modal, .ww-rules-modal .modal-body)::-webkit-scrollbar-thumb {
+    border: 3px solid #0e1a30;
+    background: #8094aa;
+  }
+  & :is(.ww-rules-modal, .ww-rules-modal .modal-body)::-webkit-scrollbar-thumb:hover {
+    background: #ffffff;
+  }
+  & :is(.ww-rules-modal, .ww-rules-modal .modal-body)::-webkit-scrollbar-button {
+    display: none;
+  }
+  /* Firefox has no scrollbar parts to style, only colours. */
+  @supports not selector(::-webkit-scrollbar) {
+    & :is(.ww-rules-modal, .ww-rules-modal .modal-body) {
+      scrollbar-color: #8094aa #0e1a30;
+    }
+  }
+  & .modal.ww-rules-modal {
+    position: relative;
+  }
+  .ww-rules {
+    padding: 22px 24px 40px;
+    font: 500 17px/1.36 'Alegreya Sans', system-ui, sans-serif;
+  }
+  .ww-rules :is(h1, h2, h3) {
+    margin: 0;
+    font-family: var(--ww-title);
+    font-weight: 700;
+    line-height: 1.05;
+    color: inherit;
+  }
+  .ww-rules :is(p, ul) {
+    margin: 0;
+  }
+  .ww-rules h1 {
+    padding-right: 60px;
+    font-size: clamp(38px, 6vw, 60px);
+  }
+  .ww-how-to-play {
+    margin-top: 16px;
+    padding: 18px 22px 20px;
+    background: #0e1a30;
+  }
+  .ww-how-to-play h2 {
+    font-size: 34px;
+  }
+  .ww-how-to-play p {
+    max-width: 80ch;
+    margin-top: 8px;
+    font-size: 18px;
+  }
+  .ww-how-to-play ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 14px;
+    padding: 0;
+    font-weight: 800;
+    list-style: none;
+  }
+  .ww-how-to-play li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px 5px 8px;
+  }
+  .ww-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    margin: 18px 0 30px;
+    padding-right: 50px;
+    background: #0e1a30;
+  }
+  .ww-tab {
+    min-height: 50px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #eef3f5;
+    font: 800 18px 'Alegreya Sans', system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .ww-tab:hover {
+    background: rgb(255 255 255 / .12);
+  }
+  .ww-tab[aria-pressed="true"] {
+    background: #ffffff;
+    color: #14233f;
+  }
+  .ww-rules > section + section,
+  .ww-tabs ~ section + section {
+    margin-top: 30px;
+  }
+  .ww-tabs ~ section > h2 {
+    font-size: 42px;
+  }
+  .ww-goal {
+    margin-top: 4px !important;
+    color: #dbe6ee;
+  }
+  .ww-rule-columns {
+    columns: 3 320px;
+    column-gap: 20px;
+    margin-top: 16px;
+  }
+  .ww-rule {
+    break-inside: avoid;
+    margin-bottom: 18px;
+    background: #ffffff;
+    color: #14233f;
+  }
+  .ww-rule header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 14px;
+  }
+  .ww-rule header span:last-child:not(.ww-icon) {
+    margin-left: auto;
+    font-weight: 800;
+  }
+  .ww-rule h3 {
+    font-size: 30px;
+  }
+  .ww-rule > p {
+    padding: 12px 16px 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .ww-rule > p:last-child {
+    padding-bottom: 14px;
+  }
+  .ww-rule > ul {
+    padding: 6px 16px 14px 34px;
+    font-size: 16px;
+  }
+  .ww-rule > ul li {
+    margin-top: 3px;
+  }
+  .ww-rule.ww-moon-card {
+    padding: 14px 18px 16px;
+    border: 0;
+    background: #e8ecd6;
+    font-size: 16px;
+  }
+  .ww-rule.ww-moon-card .ww-moon-title {
+    font-size: 28px;
+  }
+  .ww-rule.ww-moon-card.active {
+    outline: 5px solid #ffd35a;
+  }
+  .ww-active-now {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 2px 8px;
+    background: #14233f;
+    color: #ffd35a;
+  }
+  @media (max-width: 700px) {
+    & .ww-rules-modal .modal-head {
+      right: 26px;
+    }
+    .ww-rules {
+      padding: 14px 12px 30px;
+    }
+    .ww-tab {
+      flex: 1 1 auto;
+      padding: 0 12px;
+      font-size: 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & :is(.ww-fire, .ww-glow, .ww-sky-glow span, .ww-bell-bronze) {
+      animation: none !important;
+    }
+    &[data-ww-turning],
+    & :is(.ww-wheel, .ww-disc, .ww-grows, .ww-ring, .ww-windows, .ww-house, .ww-house-art, .avatar, .ww-knob::before) {
+      transition: none !important;
+    }
+  }
 }

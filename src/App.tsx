@@ -134,6 +134,7 @@ export default function App() {
       <a className="brand" href="#/" onClick={event => inGame && event.preventDefault()}>voedgoem</a>
       <div id="wordle-theme-slot" />
       <div id="werewolves-rules-slot" />
+      <div id="werewolves-bots-slot" />
       <button type="button" className="burger" aria-label="Menu" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "✕" : "☰"}</button>
       <div id="site-menu" className={`menu ${menuOpen ? "open" : ""}`}>
       <nav>
@@ -160,6 +161,7 @@ export default function App() {
         {returnToLobbyAction ? <button type="button" onClick={returnToLobbyAction}>Return to lobby</button>
           : replaceLeaveGame ? endGameButton : inGame ? <a className="button" href="#/">Leave</a> : <button onClick={() => void logout()}>Sign out</button>}
       </div>
+      <div id="werewolves-host-slot" />
       </div>
     </header>
   );

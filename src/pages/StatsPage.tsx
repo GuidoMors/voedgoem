@@ -117,7 +117,7 @@ export function StatsPage({ userId, defaultGame, onGameChange }: { userId: strin
             <h2>Your {name} statistics</h2>
             <div className="stat-grid">
               {data.stats.map(def => (
-                <div key={def.key} className="stat">
+                <div key={def.key} className="stat" data-stat={def.key}>
                   <strong>{show(data.me?.values[def.key] ?? (def.key === "games" ? 0 : null), def)}</strong>
                   <span>{def.label}</span>
                 </div>
@@ -144,7 +144,7 @@ export function StatsPage({ userId, defaultGame, onGameChange }: { userId: strin
                 {playerSearchError && <p className="error" role="status">{playerSearchError}</p>}
                 <div className="table-wrap">
                   <table className="stats-table">
-                    <thead><tr><th>Player</th>{data.stats.map(def => <th key={def.key} title={def.label}>{def.label}</th>)}</tr></thead>
+                    <thead><tr><th>Player</th>{data.stats.map(def => <th key={def.key} title={def.label} data-stat={def.key}><span>{def.label}</span></th>)}</tr></thead>
                     <tbody>
                       {visiblePlayers.map(player => (
                         <tr key={player.id} className={player.id === userId ? "me" : ""}>

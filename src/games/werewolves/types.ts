@@ -97,6 +97,8 @@ export interface WerewolvesSnapshot extends BaseSnapshot {
     canRewind?: boolean;
   }[];
   sparedPlayerIds: string[];
+  /** Who spared whom in the lynch vote: the first voter, then everyone in the order they were spared. */
+  lynchChain?: string[];
   stepsRemaining?: WerewolvesStep[];
   upcomingSteps?: { phase: string; current?: boolean; steps: string[] }[];
   canAct: boolean;
@@ -129,6 +131,8 @@ export interface WerewolvesSnapshot extends BaseSnapshot {
   resources?: { potion: boolean; poison: boolean };
   deaths: { userId: string; username?: string; reason?: string; role?: WerewolvesRoleId; order: number }[];
   events: string[];
+  /** The day of each event; 0 is before the first night. Missing or null in games from before this was kept. */
+  eventDays?: (number | null)[];
   buried: boolean;
   /** Players who interrupted today under Good Manners; the mayor makes their lynch choice. */
   interruptedIds?: string[];
