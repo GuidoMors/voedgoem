@@ -1,5 +1,12 @@
 # Repository Handoff
 
+## Session close: 31 Seconds redesign
+
+- Merged server `f4cc554` and frontend `65aac46` to `main` from `feature/thirtyone-redesign`.
+- Redesigns the 31 Seconds lobby, draft, game, scoring, results and phone screens, and moves host controls and test bots into a top-bar menu. The target is always 31 points.
+- Validated with server tests (818 pass), frontend tests (141 pass), type-checks, the frontend build and headless browser checks.
+- No deployment or remote migration was performed. The server still needs a deploy to enforce the fixed target; the frontend works with either version.
+
 ## Session close: Werewolves redesign
 
 - Merged server `f4db624` and frontend `71b7cf6` to `main` from `feature/werewolves-redesign`.
