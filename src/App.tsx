@@ -151,6 +151,7 @@ export default function App() {
             {botControlOptions.map(bot => <option key={bot.id} value={bot.id}>{bot.username}</option>)}
           </select>
         </label>}
+        <div id="thirtyone-host-slot" />
         <div id="droewgoem-bot-slot" />
         <div id="plenet-language-slot" />
       </nav>

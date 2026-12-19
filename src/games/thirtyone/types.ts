@@ -1,6 +1,8 @@
 import type { BaseSnapshot, FavoredQuestion } from "../types";
 
 export type Team = "red" | "blue";
+export const TEAMS: Team[] = ["red", "blue"];
+export const teamLabel = (team: Team) => (team === "red" ? "Red" : "Blue");
 export type Role = "captain" | "player";
 
 export interface ThirtyOneSeat {

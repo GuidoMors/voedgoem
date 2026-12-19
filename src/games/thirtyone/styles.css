@@ -1,3 +1,7 @@
+#thirtyone-host-slot:empty {
+  display: none;
+}
+
 .lobby-list li.hub-lobby[data-game="thirtyone"] {
   --hub-surface: #050b2e;
   --hub-panel: #0e1a78;
@@ -75,19 +79,6 @@ body[data-game="thirtyone"] {
     opacity: 1;
   }
 
-  .ts-word-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .ts-word-row .ts-word {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
   .ts-recommendation-votes {
     display: grid;
     gap: 4px;
@@ -105,71 +96,6 @@ body[data-game="thirtyone"] {
   }
 
   /* 31 Seconds */
-  .score-box {
-    text-align: center;
-  }
-
-  .score {
-    font-size: 2.4rem;
-    font-weight: 700;
-  }
-
-  .ts-center {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    margin: 12px 0;
-  }
-
-  .ts-big {
-    padding: 14px 22px;
-    font-size: 1.1rem;
-  }
-
-  .ts-clock {
-    font-size: 4rem;
-    font-weight: 700;
-    line-height: 1;
-  }
-
-  .ts-clock.low {
-    color: #ef4444;
-  }
-
-  .ts-clock.grace {
-    font-size: 1.8rem;
-    color: #f59e0b;
-  }
-
-  .ts-clock.done {
-    font-size: 1.8rem;
-  }
-
-  .ts-words {
-    list-style: none;
-    padding: 0;
-    margin: 12px 0;
-    display: grid;
-    gap: 8px;
-  }
-
-  .ts-word {
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: 10px 14px;
-    border-radius: 8px;
-    border: 1px solid #334155;
-    background: #1e2433;
-    font-size: 1.1rem;
-  }
-
-  .ts-word.correct {
-    background: #14532d;
-    border-color: #22c55e;
-  }
-
   .ts-history {
     list-style: none;
     padding: 0;
@@ -206,31 +132,9 @@ body[data-game="thirtyone"] {
     color: var(--muted);
   }
 
-  .score,
-  .ts-clock {
-    font-family: var(--font-big);
-    font-weight: 400;
-    color: var(--neon);
-    text-shadow: 0 0 .12em rgba(255,255,255,.5), 0 0 .5em var(--neon);
-    letter-spacing: .02em;
-  }
-
   & ::selection {
     background: #ffd25a;
     color: #1a1000;
-  }
-
-  .ts-clock.low {
-    color: rgb(var(--danger-rgb));
-    text-shadow: 0 0 .5em rgb(var(--danger-rgb));
-  }
-
-  .ts-word {
-    box-shadow: 0 0 8px rgba(255,255,255,.12);
-  }
-
-  .ts-word:hover:not(:disabled) {
-    box-shadow: 0 0 14px var(--neon);
   }
 
   /* ===== 31 Seconds: Millionaire studio ===== */
@@ -256,8 +160,7 @@ body[data-game="thirtyone"] {
   & h1,
   & h2,
   & h3,
-  & .brand,
-  & .score {
+  & .brand {
     color: #ffd98a;
     letter-spacing: .06em;
     font-weight: 800;
@@ -280,6 +183,10 @@ body[data-game="thirtyone"] {
     font-weight: 700;
   }
 
+  & .topbar nav {
+    align-items: center;
+  }
+
   & .topbar nav a.active,
   & .topbar nav button.navtab.active {
     background: linear-gradient(#ffd25a, #e08a00) !important;
@@ -293,74 +200,6 @@ body[data-game="thirtyone"] {
     border: 2px solid #c9a24a;
     border-radius: 14px;
     box-shadow: 0 0 18px rgba(80,110,255,.35), inset 0 0 14px rgba(0,0,10,.5);
-  }
-
-  & .ts-table .score-box {
-    transition: box-shadow .2s ease;
-  }
-
-
-  & .ts-table .score-box.team-red {
-    background: linear-gradient(#781c3b, #3d1028);
-  }
-
-  & .ts-table .score-box.team-blue {
-    background: linear-gradient(#0e1a78, #070e45);
-  }
-
-  & .ts-table .score-box.active-turn.team-red {
-    border-color: #ff6a6a;
-    /* An inset ring instead of a wider border, so the active box keeps the same size and content position as the other. */
-    box-shadow: inset 0 0 0 3px #ff6a6a, 0 0 20px rgba(255,106,106,.55), inset 0 0 14px rgba(255,106,106,.18);
-  }
-
-  & .ts-table .score-box.active-turn.team-blue {
-    border-color: #6aa8ff;
-    box-shadow: inset 0 0 0 3px #6aa8ff, 0 0 20px rgba(106,168,255,.55), inset 0 0 14px rgba(106,168,255,.18);
-  }
-
-
-  & .ts-table .ts-main-card {
-    width: 100%;
-    max-width: 760px;
-    margin: 0 auto 16px;
-    padding: 0;
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-  }
-
-  & .ts-current-player {
-    display: flex;
-    justify-content: center;
-    margin: 0 auto 12px;
-  }
-
-  & .ts-current-player .person {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  & .ts-current-player.team-red .person-name {
-    color: #ff6a6a;
-  }
-
-  & .ts-current-player.team-blue .person-name {
-    color: #6aa8ff;
-  }
-
-  & .ts-main-card .ts-words {
-    width: min(100%, 520px);
-    margin: 20px auto;
-  }
-
-  & .ts-main-card .ts-word {
-    text-align: center;
-  }
-  & .ts-main-card .ts-card-action {
-    display: block;
-    margin: 0 auto;
   }
 
   & .pass-card-players li {
@@ -473,44 +312,6 @@ body[data-game="thirtyone"] {
     color: #ffd98a;
   }
 
-  & .ts-clock {
-    color: #ffd98a;
-    font-weight: 800;
-  }
-
-  & .ts-clock.low {
-    color: #ff5a5a;
-  }
-
-  & .ts-word {
-    position: relative;
-    background: linear-gradient(#0f1f7a, #050c40);
-    color: #fff;
-    border: 2px solid #c9a24a;
-    border-radius: 0;
-    clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 18px 100%, 0 50%);
-    padding: 12px 34px;
-    font-family: var(--font-small);
-    font-weight: 700;
-    box-shadow: none;
-  }
-
-  & .ts-word.hard-word {
-    border-width: 5px;
-    border-color: #e9b957;
-  }
-
-  & button.ts-word:hover:not(:disabled) {
-    background: linear-gradient(#ffd25a, #e08a00);
-    color: #1a1000;
-  }
-
-  & .ts-word.correct {
-    background: linear-gradient(#2fb04a, #146a28);
-    border-color: #9be8ab;
-    color: #fff;
-  }
-
   & .ts-history li {
     border-left: 4px solid #c9a24a;
   }
@@ -532,11 +333,6 @@ body[data-game="thirtyone"] {
     filter: none !important;
   }
 
-  html body .ts-word:disabled {
-    filter: none;
-    opacity: 1;
-  }
-
   .modal.chat-modal[data-game="thirtyone"] {
     --chat-surface: #050b2e;
     --chat-panel: #0e1a78;
@@ -550,4 +346,846 @@ body[data-game="thirtyone"] {
     box-shadow: 0 4px 16px var(--chat-glow)!important;
   }
 
+  /* ===== Layout: teams beside the card, score track below ===== */
+  & {
+    font-variant-numeric: lining-nums;
+  }
+
+  & .page {
+    max-width: 1240px;
+  }
+
+  & .ts-table,
+  & .ts-setup {
+    display: grid;
+    grid-template-columns: minmax(0, 250px) minmax(0, 1fr) minmax(0, 250px);
+    grid-template-areas: "red stage blue" "track track track";
+    align-items: start;
+    gap: 26px 32px;
+  }
+
+  & .ts-setup {
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 300px);
+    grid-template-areas: "red stage blue";
+    align-items: stretch;
+    gap: 28px;
+    margin-bottom: 24px;
+  }
+
+  /* Only with a notice, because an empty row would still take up its gap. */
+  & .ts-table:has(.ts-overtime) {
+    grid-template-areas: "notice notice notice" "red stage blue" "track track track";
+  }
+
+  & .ts-overtime {
+    grid-area: notice;
+    margin: 0;
+    text-align: center;
+  }
+
+  & .ts-stage,
+  & .ts-setup-centre {
+    grid-area: stage;
+  }
+
+  & .ts-team.team-red {
+    grid-area: red;
+    --team: #ff8a8a;
+    --team-fill: #b32a3f;
+    --team-ground: #4a1230;
+  }
+
+  & .ts-team.team-blue {
+    grid-area: blue;
+    --team: #8dbbff;
+    --team-fill: #2a58cc;
+    --team-ground: #0c1866;
+  }
+
+  & .ts-track {
+    grid-area: track;
+  }
+
+  & .ts-table .ts-spectators {
+    grid-column: 1 / -1;
+  }
+
+  /* Teams */
+  & .ts-team {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 14px;
+    background: var(--team-ground);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.25);
+  }
+
+  & .ts-team.active-turn {
+    box-shadow: 0 0 0 3px var(--team);
+  }
+
+  & .ts-team h2 {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.2;
+    color: var(--team);
+  }
+
+  & .ts-score {
+    position: relative;
+    height: 30px;
+    overflow: hidden;
+    border-radius: 15px;
+    background: rgba(0,0,0,.45);
+  }
+
+  & .ts-score div {
+    height: 100%;
+    background: var(--team-fill);
+    transition: width .4s ease;
+  }
+
+  & .ts-score span {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-weight: 700;
+  }
+
+  & .ts-members {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  & .ts-members li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 8px;
+    min-height: 56px;
+    border-top: 1px solid rgba(255,255,255,.18);
+  }
+
+  /* The shared self border would break the rows; a tint marks you instead. */
+  & .ts-members li:has(.lobby-person-you),
+  & .ts-members li:has(.lobby-person-disconnected) {
+    margin: 0 -8px;
+    border: 2px solid color-mix(in srgb, var(--neon) 72%, #000);
+    border-radius: 10px;
+    padding: 0 6px;
+  }
+
+  & .ts-members li:has(.lobby-person-disconnected):not(:has(.lobby-person-you)) {
+    border-color: color-mix(in srgb, var(--muted) 72%, #000);
+  }
+
+  & .ts-team .person,
+  & .ts-spectators .person {
+    min-width: 0;
+  }
+
+  & .ts-team .person-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 700;
+  }
+
+  & .ts-role {
+    flex: none;
+    color: #d5dcfa;
+    font-size: 15px;
+  }
+
+  /* Clock, words and the action below them */
+  & .ts-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    text-align: center;
+  }
+
+  & .ts-stage h1,
+  & .ts-stage p {
+    margin: 0;
+  }
+
+  & .ts-stage h1 {
+    font-family: var(--font-small);
+    font-size: 22px;
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: var(--themewhite);
+    overflow-wrap: anywhere;
+  }
+
+  & .ts-stage h1.ts-winner {
+    font-family: var(--font-big);
+    font-size: clamp(30px, 5vw, 44px);
+    color: #ffd98a;
+  }
+
+  & .ts-final {
+    font-family: var(--font-big);
+    font-size: 64px;
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: lining-nums;
+  }
+
+  & .ts-clock {
+    position: relative;
+    flex: none;
+    width: var(--clock, 200px);
+    aspect-ratio: 1;
+  }
+
+  & .ts-watching,
+  & .ts-stage:has(> .ts-clock):not(:has(.ts-words)) {
+    --clock: 270px;
+  }
+
+  & .ts-stage:has(.ts-words) {
+    --clock: 200px;
+  }
+
+  & .ts-clock svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  & .ts-clock circle {
+    stroke-width: 16;
+  }
+
+  & .ts-clock-face {
+    fill: #050b2e;
+    stroke: #26348f;
+  }
+
+  & .ts-clock-left {
+    fill: none;
+    stroke: #ffd25a;
+    transition: stroke-dasharray .2s linear;
+  }
+
+  & .ts-clock.low .ts-clock-left {
+    stroke: #ff5a5a;
+  }
+
+  & .ts-clock span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-big);
+    font-size: calc(var(--clock, 200px) * .43);
+    font-weight: 800;
+    font-variant-numeric: lining-nums;
+    line-height: 1;
+    color: #ffd98a;
+  }
+
+  & .ts-clock.low span {
+    color: #ff8080;
+  }
+
+  & .ts-clock.grace span {
+    padding: 0 18%;
+    font-size: calc(var(--clock, 200px) * .12);
+    line-height: 1.2;
+  }
+
+  & .ts-words {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  & .ts-word-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  /* A clip-path would cut a real border off the slanted sides, so the edge is the background around the inner shape. */
+  & .ts-word {
+    --edge: 2px;
+    --cut: 22px;
+    flex: 1;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 64px;
+    display: flex;
+    margin: 0;
+    padding: var(--edge);
+    border: 0;
+    border-radius: 0;
+    background: #e0b04c;
+    color: #fff;
+    font-family: var(--font-small);
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.15;
+    clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 50%);
+  }
+
+  & .ts-word.hard-word {
+    --edge: 7px;
+  }
+
+  & .ts-word > span {
+    --inner: calc(var(--cut) - var(--edge) * .6);
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px 24px;
+    overflow-wrap: anywhere;
+    background: #0c1866;
+    clip-path: polygon(var(--inner) 0, calc(100% - var(--inner)) 0, 100% 50%, calc(100% - var(--inner)) 100%, var(--inner) 100%, 0 50%);
+  }
+
+  & .ts-word.correct {
+    background: #9be8ab;
+  }
+
+  & .ts-word.correct > span {
+    background: linear-gradient(#238a3b, #146a28);
+  }
+
+  & button.ts-word:focus-visible {
+    outline: 0;
+    background: #fff;
+  }
+
+  @media (hover: hover) {
+    & button.ts-word:not(.correct):hover > span {
+      background: #23349c;
+    }
+  }
+
+  & .ts-confirm {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
+
+  html & button.ts-gold.ts-gold.ts-gold:not(:disabled) {
+    background: #ffd25a !important;
+    color: #1a1000 !important;
+  }
+
+  html & button.ts-gold.ts-gold.ts-gold {
+    min-height: 54px;
+    padding: 8px 30px !important;
+    font-size: 17px;
+  }
+
+  html & button.ts-gold.ts-gold.ts-gold:not(:disabled):hover {
+    background: #ffe08a !important;
+  }
+
+  /* Score track: red fills the top half of a space, blue the bottom half */
+  & .ts-track {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(34px, 1fr));
+    gap: 4px;
+  }
+
+  & .ts-track > span {
+    --top: #0a1350;
+    --bottom: #0a1350;
+    box-sizing: border-box;
+    height: 50px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #5a69c4;
+    border-radius: 6px;
+    background: linear-gradient(var(--top) 50%, var(--bottom) 50%);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  & .ts-track small {
+    font-size: 13px;
+  }
+
+  & .ts-track .red {
+    --top: #97263a;
+  }
+
+  & .ts-track .blue {
+    --bottom: #1c49b8;
+  }
+
+  & .ts-track .goal {
+    border-color: #ffd25a;
+  }
+
+  & .ts-track .goal:not(.at-red, .at-blue) {
+    background: #ffd25a;
+    color: #1a1000;
+  }
+
+  & .ts-track .at-red,
+  & .ts-track .at-blue {
+    border: 2px solid #fff;
+  }
+
+  & .ts-track .at-red:not(.at-blue) {
+    --top: #d42a40;
+    --bottom: #d42a40;
+  }
+
+  & .ts-track .at-blue:not(.at-red) {
+    --top: #2f62e0;
+    --bottom: #2f62e0;
+  }
+
+  /* Lobby and draft */
+  & .ts-setup-team {
+    gap: 18px;
+    box-shadow: 0 0 0 2px var(--team);
+  }
+
+  & .ts-setup-team h3 {
+    margin: 0 0 8px;
+    font-family: var(--font-small);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: #d5dcfa;
+  }
+
+  & .ts-setup-team > div > button {
+    width: 100%;
+  }
+
+  html & .ts-setup-team.team-red.team-red.team-red > div > button:not(:disabled):not(:hover) {
+    background: linear-gradient(#b32a3f, #6b1730) !important;
+    border-color: var(--team) !important;
+  }
+
+  & .ts-setup-team .names li {
+    flex-wrap: nowrap;
+  }
+
+  & .ts-captain .person-name {
+    font-size: 20px;
+  }
+
+  & .ts-setup-centre {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  & .ts-setup-centre .card {
+    margin: 0;
+    padding: 22px;
+    border-width: 1px;
+    background: rgba(5,11,46,.72);
+    box-shadow: none;
+  }
+
+  & .ts-setup-centre .card h2 {
+    font-size: 19px;
+  }
+
+  & .ts-start {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+  }
+
+  & .ts-setup-centre .ts-start h2 {
+    margin: 0;
+    font-size: 26px;
+  }
+
+  & .ts-start p {
+    margin: 0;
+  }
+
+  & .ts-start .row {
+    justify-content: center;
+  }
+
+  & .ts-start .names {
+    width: 100%;
+    margin: 0;
+  }
+
+  & .ts-start .names .row {
+    justify-content: space-between;
+  }
+
+  html & button.ts-big.ts-big.ts-big {
+    min-height: 56px;
+    padding: 8px 44px !important;
+    font-size: 19px;
+  }
+
+  /* The themed button rules above are more specific than plain .primary and .danger. */
+  html & :is(.ts-setup, .ts-host-menu, .modal) button.primary.primary.primary.primary:not(:disabled) {
+    background: linear-gradient(#238a3b, #146a28) !important;
+    border-color: #9be8ab !important;
+    color: #fff !important;
+  }
+
+  html & :is(.ts-setup, .ts-host-menu, .modal) button.danger.danger.danger.danger:not(:disabled) {
+    background: linear-gradient(#c22, #700) !important;
+    border-color: #ff9a9a !important;
+    color: #fff !important;
+  }
+
+  & .ts-spectators {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+  }
+
+  & .ts-spectators h2,
+  & .ts-spectators p {
+    margin: 0;
+  }
+
+  & .ts-spectators h2 {
+    font-size: 19px;
+  }
+
+  & .ts-spectators .names {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+
+  & .ts-spectators .names li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 16px;
+    border-radius: 30px;
+  }
+
+  /* Host controls in the top bar */
+  & .ts-host {
+    position: relative;
+  }
+
+  html & .topbar nav button.ts-host-toggle.ts-host-toggle.ts-host-toggle {
+    padding: 6px 12px !important;
+    white-space: nowrap;
+    box-shadow: none !important;
+  }
+
+  html & .topbar nav button.ts-host-toggle.ts-host-toggle.ts-host-toggle[aria-expanded="true"] {
+    background: linear-gradient(#ffd25a, #e08a00) !important;
+    color: #1a1000 !important;
+  }
+
+  & .ts-host-menu {
+    position: absolute;
+    top: calc(100% + 18px);
+    left: 0;
+    z-index: 30;
+    box-sizing: border-box;
+    width: 420px;
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+    display: grid;
+    gap: 18px;
+    padding: 20px;
+    border: 2px solid #c9a24a;
+    border-radius: 14px;
+    background: #0a1263;
+    box-shadow: 0 16px 40px rgba(0,0,20,.7);
+  }
+
+  & .ts-host-menu h2 {
+    margin: 0 0 10px;
+    font-size: 19px;
+  }
+
+  & .ts-host-menu p {
+    margin: 10px 0 0;
+    font-size: 15px;
+  }
+
+  & .ts-host-menu .bot-panel {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  & .ts-host-menu .bot-panel-content {
+    margin: 0;
+  }
+
+  & .ts-host-menu .names {
+    margin: 0;
+  }
+
+  html & .ts-host-menu.ts-host-menu.ts-host-menu.ts-host-menu button {
+    padding: 8px 14px;
+    font-size: 15px;
+  }
+
+  /* Keeps the score track in place when the clock makes way for the scoring. */
+  @media (min-width: 961px) {
+    & .ts-table .ts-stage {
+      min-height: 540px;
+    }
+  }
+
+  @media (max-width: 960px) {
+    & .ts-table,
+    & .ts-setup {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px 12px;
+    }
+
+    & .ts-table {
+      grid-template-areas: "stage stage" "red blue" "track track";
+    }
+
+    & .ts-table:has(.ts-overtime) {
+      grid-template-areas: "notice notice" "stage stage" "red blue" "track track";
+    }
+
+    & .ts-setup {
+      grid-template-areas: "red blue" "stage stage";
+    }
+  }
+
+  @media (min-width: 701px) and (max-width: 960px) {
+    & .topbar .menu {
+      min-width: 0;
+      gap: 10px;
+    }
+
+    & .topbar nav {
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    & .ts-track {
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 700px) {
+    & .page {
+      padding: 16px;
+    }
+
+    & .ts-setup {
+      margin-top: 14px;
+    }
+
+    & .ts-words {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    & .ts-word {
+      --cut: 18px;
+      min-height: 50px;
+      font-size: 20px;
+    }
+
+    & .ts-word.hard-word {
+      --edge: 6px;
+    }
+
+    & .ts-stage {
+      gap: 14px;
+    }
+
+    & .ts-table .ts-team,
+    & .ts-setup-team {
+      gap: 8px;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    & .ts-team h2 {
+      font-size: 19px;
+    }
+
+    & .ts-score {
+      height: 26px;
+      font-size: 15px;
+    }
+
+    & .ts-members li {
+      position: relative;
+      min-height: 46px;
+      justify-content: flex-start;
+    }
+
+    & .ts-members .person-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* The role goes under the name, beside the avatar. */
+    & .ts-members li:has(.ts-role:not(:empty)) .person-name {
+      padding-bottom: 16px;
+    }
+
+    & .ts-members .ts-role {
+      position: absolute;
+      left: 37px;
+      bottom: 5px;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    & .ts-members li:has(.lobby-person-you) .ts-role,
+    & .ts-members li:has(.lobby-person-disconnected) .ts-role {
+      left: 43px;
+      bottom: 3px;
+    }
+
+    & .ts-track {
+      display: flex;
+      gap: 2px;
+    }
+
+    & .ts-track > span {
+      flex: 1;
+      min-width: 0;
+      height: 24px;
+      border-radius: 3px;
+      font-size: 0;
+    }
+
+    & .ts-track small {
+      display: none;
+    }
+
+    & .ts-setup-team .names li {
+      padding: 4px 6px;
+    }
+
+    html & .ts-setup-team.ts-setup-team.ts-setup-team.ts-setup-team > div > button {
+      padding: 8px;
+    }
+
+    html & .ts-setup-team.ts-setup-team.ts-setup-team.ts-setup-team button.kick {
+      padding: 4px 9px;
+    }
+
+    & .ts-captain .person-name {
+      font-size: 16px;
+    }
+
+    & .ts-captain canvas {
+      width: 32px !important;
+      height: 48px !important;
+    }
+
+    /* Describing, or following the card as its scorer: only the clock and the words. */
+    &:has(.ts-focus-card) .topbar,
+    & .ts-table:has(.ts-focus-card) > :not(.ts-focus-card),
+    & .ts-focus-card h1,
+    & .ts-table:has(.ts-focus-score) > :is(.ts-team, .ts-track, .ts-spectators) {
+      display: none;
+    }
+
+    & .ts-table:has(.ts-focus-card, .ts-focus-score) {
+      display: block;
+    }
+
+    & .ts-focus-card {
+      --clock: min(196px, 25dvh) !important;
+      min-height: calc(100dvh - 32px);
+      gap: clamp(10px, 2.4dvh, 20px);
+    }
+
+    & .ts-focus-card .ts-words {
+      flex: 1;
+      /* Auto rows share the free height, but only a word that wraps gets taller. */
+      grid-auto-rows: minmax(40px, auto);
+      align-content: stretch;
+    }
+
+    & .ts-focus-card .ts-word-row {
+      align-items: stretch;
+    }
+
+    & .ts-focus-card .ts-word {
+      min-height: 0;
+      font-size: clamp(20px, 3.4dvh, 28px);
+    }
+
+    & .ts-focus-score {
+      min-height: calc(100dvh - 100px);
+    }
+
+    & .ts-focus-score .ts-word {
+      min-height: clamp(50px, 8.5dvh, 72px);
+      font-size: 23px;
+    }
+
+    & .ts-focus-score .ts-confirm {
+      width: 100%;
+      margin-top: auto;
+      justify-items: stretch;
+    }
+
+    html & .ts-stage button.ts-gold.ts-gold.ts-gold {
+      width: 100%;
+    }
+
+    & .topbar nav {
+      align-items: stretch;
+    }
+
+    & .ts-host-menu {
+      position: static;
+      width: 100%;
+      max-height: none;
+      margin-top: 8px;
+      padding: 14px;
+      box-shadow: none;
+    }
+
+    html & .topbar nav button.ts-host-toggle.ts-host-toggle.ts-host-toggle {
+      width: 100%;
+      padding: 12px !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & .ts-score div,
+    & .ts-clock-left {
+      transition: none;
+    }
+  }
 }

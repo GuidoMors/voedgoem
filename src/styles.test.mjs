@@ -223,6 +223,63 @@ test("31 Seconds shows private questions and scoring-only recommendation votes",
   assert.doesNotMatch(render({ phase: "playing", turnPhase: "ready" }), /ts-recommendation-votes/);
 });
 
+test("31 Seconds always plays to 31 and gives each player the screen for their part in the turn", async t => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { ThirtyOneLobby } = await import("./games/thirtyone/Lobby.tsx");
+  const originalWindow = globalThis.window;
+  globalThis.window = { innerWidth: 1024, devicePixelRatio: 1 };
+  t.after(() => {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  });
+  const now = Date.now();
+  const card = ["Dog", "Cat", "Tree", "Ship", "Abacus", "Kombucha"];
+  const seat = (id, team, role) => ({ id, username: id, team, role, connected: true });
+  const snapshot = {
+    phase: "playing", seats: [seat("Ann", "red", "captain"), seat("Ben", "red", "player"), seat("Cas", "blue", "captain"), seat("Dee", "blue", "player")],
+    spectators: [], host: { id: "Ann", name: "Ann" }, maxPlayers: 20, pointsToWin: 31, draftTurn: "red", turnSeconds: 31,
+    myQuestion: null, recommendations: [], history: [], scores: { red: 17, blue: 14 }, turn: "red", turnPhase: "running", overtime: false,
+    describer: { id: "Ann", username: "Ann" }, judge: { id: "Cas", username: "Cas" }, card, marks: [true, true, false, false, true, false],
+    now, endsAt: now + 14_000, judgeAt: now + 17_000
+  };
+  const render = (userId, overrides = {}) => renderToStaticMarkup(createElement(ThirtyOneLobby, {
+    snapshot: { ...snapshot, ...overrides }, userId, isHost: userId === "Ann", isAdmin: false, send: () => {}
+  }));
+
+  const lobby = render("Ann", { phase: "lobby" });
+  assert.match(lobby, /First to 31 wins/);
+  assert.doesNotMatch(lobby, /type="number"/);
+
+  const describer = render("Ann");
+  assert.match(describer, /ts-focus-card/);
+  assert.match(describer, /All done, stop the clock/);
+  assert.doesNotMatch(describer, /ts-word[^"]*correct/, "marks stay hidden until scoring");
+  assert.equal(describer.match(/hard-word/g).length, 2);
+  assert.match(describer, /Red has 17, Blue has 14/);
+
+  const follower = render("Cas");
+  assert.match(follower, /ts-focus-card/);
+  assert.match(follower, /You score this card when time is up/);
+  assert.doesNotMatch(follower, /All done/);
+
+  const hidden = { card: null, marks: null };
+  assert.match(render("Ben", hidden), /Guess what Ann is describing!/);
+  assert.match(render("Dee", hidden), /Ann is describing for Red/);
+  assert.doesNotMatch(render("Dee", hidden), /ts-focus-card|Guess what/);
+
+  const scoring = { endsAt: now - 4000, judgeAt: now - 1000 };
+  const scorer = render("Cas", scoring);
+  assert.match(scorer, /Red goes from 17 to 20\./);
+  assert.match(scorer, /Confirm 3 points for Red/);
+  assert.equal(scorer.match(/<button[^>]*ts-word/g).length, 6);
+  const watcher = render("Dee", scoring);
+  assert.match(watcher, /Cas is scoring this card/);
+  assert.doesNotMatch(watcher, /<button[^>]*ts-word|Confirm/);
+
+  assert.match(render("Ben", { ...hidden, scores: { red: 36, blue: 20 }, turn: "blue", overtime: true }), /team-blue ts-overtime"><strong>Last chance: Blue needs 16 to tie or 17 to win/);
+});
+
 test("Woerdgoem results put authors and individual votes on their matching card", async () => {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");

@@ -180,6 +180,9 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   const view = acting ? ({ ...snapshot, ...botView } as LobbySnapshot) : snapshot;
   const turnBotId = getTurnBotId(snapshot);
   const supportsAutopilot = snapshot.game !== "waar-ligt-dat-land" && snapshot.game !== "droewgoem";
+  // 31 Seconds keeps the test bots in its Host controls menu, which is already the collapsed toggle.
+  const botsInHostMenu = snapshot.game === "thirtyone";
+  const thirtyoneStarted = snapshot.game === "thirtyone" && (snapshot.phase === "playing" || snapshot.phase === "results");
   const botSlot = droewPlaying || droewRoundsResults ? document.getElementById("droewgoem-bot-slot") : null;
   const kickSlot = snapshot.game === "droewgoem" && snapshot.phase === "playing"
     ? document.getElementById("droewgoem-bot-slot") : null;
@@ -187,12 +190,12 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   const botControls = user.isAdmin && (snapshot.phase === "lobby" || droewPlaying || snapshot.bots.length > 0) && (
         <section className="card bot-panel">
           <div className="row between bot-panel-header">
-            <button type="button" className="bot-panel-toggle" aria-expanded={botPanelOpen} aria-controls="test-bots-content" onClick={() => setBotPanelOpen(open => !open)}>
+            {botsInHostMenu ? <h2>Test bots</h2> : <button type="button" className="bot-panel-toggle" aria-expanded={botPanelOpen} aria-controls="test-bots-content" onClick={() => setBotPanelOpen(open => !open)}>
               <span>Test bots</span>
               <span aria-hidden="true">{botPanelOpen ? "▲" : "▼"}</span>
-            </button>
+            </button>}
           </div>
-          {botPanelOpen && <div id="test-bots-content" className="bot-panel-content">
+          {(botPanelOpen || botsInHostMenu) && <div id="test-bots-content" className="bot-panel-content">
             <div className="row bot-panel-actions">
               <button disabled={!turnBotId || controlledBotId === turnBotId} onClick={() => turnBotId && onControlledBotChange(turnBotId)}>Control bot whose turn it is</button>
               <button className={snapshot.autoBots ? "primary" : ""} disabled={snapshot.bots.length === 0 || !supportsAutopilot} title={!supportsAutopilot ? "Autopilot is not supported for this game." : undefined} onClick={() => send({ type: "bot:auto", enabled: !snapshot.autoBots })}>{supportsAutopilot ? snapshot.autoBots ? "Autopilot on" : "Autopilot off" : "Autopilot unavailable"}</button>
@@ -228,14 +231,14 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   return (
     <AvatarsContext.Provider value={avatars}>
     <div className="page">
-          {!droewRoundsResults && snapshot.game !== "werewolves" && <div className="row between">
+          {!droewRoundsResults && snapshot.game !== "werewolves" && !thirtyoneStarted && <div className="row between">
             <h1>{snapshot.name}</h1>
             <div className="row lobby-head-right">
               <span className="host-tag">Hosted by {snapshot.host.name}{status === "reconnecting" && " · reconnecting…"}</span>
               <div id="lobby-head-actions" className="lobby-head-actions" />
             </div>
           </div>}
-          {(droewPlaying || droewRoundsResults || snapshot.game === "werewolves") && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}
+          {(droewPlaying || droewRoundsResults || snapshot.game === "werewolves" || thirtyoneStarted) && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}
           {notice && <p className="error lobby-notice" role="alert">{notice}</p>}
           {acting && !droewRoundsResults && <p className="cn-status">Controlling <strong>{bot.username}</strong>. Everything you do is done as this bot.</p>}
           <GameLobby
@@ -255,12 +258,12 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
                 {snapshot.host.id !== user.id && <p className="muted small">Only the host can return the game to the lobby.</p>}
               </section>
               {botControls}
-            </> : snapshot.game === "werewolves" ? botControls : undefined}
+            </> : snapshot.game === "werewolves" || botsInHostMenu ? botControls || undefined : undefined}
           />
           {chatOpen && !user.isDisplay && <Modal title="Chat" onClose={onChatClose} wide themeGame={gameId} className="chat-modal"><ChatPanel username={user.username} messages={chatMessages} status={status === "open" ? undefined : status === "connecting" ? "Connecting…" : "Reconnecting…"} error={notice} onSend={text => send({ type: "chat:send", text })} /></Modal>}
           {(droewPlaying || droewRoundsResults) && botSlot
             ? createPortal(botControls, botSlot)
-            : !(snapshot.game === "kin" && snapshot.world?.step === "done") && snapshot.game !== "werewolves" && botControls}
+            : !(snapshot.game === "kin" && snapshot.world?.step === "done") && snapshot.game !== "werewolves" && !botsInHostMenu && botControls}
           {kickSlot && snapshot.game === "droewgoem" && createPortal(<DroewKickMenu players={snapshot.players}
             userId={user.id} isHost={snapshot.host.id === user.id} isAdmin={user.isAdmin} isDisplay={user.isDisplay} send={send} />, kickSlot)}
     </div>
