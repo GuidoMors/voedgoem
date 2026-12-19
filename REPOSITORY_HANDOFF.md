@@ -1,5 +1,12 @@
 # Repository Handoff
 
+## Session close: Werewolves redesign
+
+- Merged server `f4db624` and frontend `71b7cf6` to `main` from `feature/werewolves-redesign`.
+- Redesigns the Werewolves lobby, game screen, Game Master controls, hub bar, rules, statistics and chat; the server publishes the smelly players and the spare chain.
+- Validated with server tests (817 pass), frontend tests (140 pass), type-checks, the frontend build and headless browser checks.
+- No deployment or remote migration was performed.
+
 ## Session close: Dworf fixes and animations
 
 - Merged server `e11daff` and frontend `7e55e95` to `main` from `feature/dworf-fixes`.
