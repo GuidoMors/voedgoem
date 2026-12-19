@@ -11,6 +11,12 @@
   --hub-text: #efe4d0;
 }
 
+@keyframes dworf-arrow-flash {
+  50% {
+    opacity: .35;
+  }
+}
+
 @keyframes dworf-target-pulse {
   50% {
     outline-color: #ffd84a;
@@ -482,8 +488,295 @@ body[data-game="dworf"] {
     font-size: 0.85rem;
   }
 
+  /* Table: board and cards, with the dwarves in a narrow column on the right */
+  .cn-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .cn-main {
+    min-width: 0;
+  }
+
+  .page:has(.cn-layout) {
+    max-width: 1120px;
+  }
+
   .cn-side.dworf-side {
     width: auto;
+  }
+
+  /* Animations: a layer on top of the board, see BoardAnimation.tsx */
+  .dworf-board {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .dworf-cell.opening,
+  .dworf-occupants .animating {
+    visibility: hidden;
+  }
+
+  /* A monster waiting for a choice between two equally short routes */
+  .dworf-occupant-monster.choosing {
+    transform: scale(2);
+  }
+
+  /* Keep its arrows above the highlighted neighbouring cells */
+  & .dworf-cell:has(.dworf-arrow.choosing) {
+    z-index: 2;
+  }
+
+  .dworf-arrow.choosing {
+    z-index: 7;
+    animation: dworf-arrow-flash .8s ease-in-out infinite;
+  }
+
+  .dworf-fx {
+    position: absolute;
+    z-index: 20;
+    inset: 0;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .dworf-fx > * {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  .dworf-fx > .dworf-fx-shade {
+    inset: 0;
+    background: #050302;
+    opacity: 0;
+  }
+
+  .dworf-fx-arrow {
+    width: 56px;
+    height: 56px;
+    filter: drop-shadow(0 0 2px #000);
+  }
+
+  .dworf-fx-dwarf {
+    line-height: 1;
+    filter: drop-shadow(0 0 4px #000);
+  }
+
+  .dworf-fx-dwarf .avatar {
+    display: block;
+  }
+
+  .dworf-fx-monster {
+    width: 86px;
+    height: 86px;
+    max-width: none;
+    object-fit: contain;
+    filter: drop-shadow(0 0 7px #f00) drop-shadow(0 0 14px rgba(255, 0, 0, .7));
+  }
+
+  .dworf-fx-card {
+    width: 187px;
+    height: 187px;
+  }
+
+  .dworf-fx-glow,
+  .dworf-fx-face {
+    position: absolute;
+    inset: 0;
+  }
+
+  .dworf-fx-glow {
+    opacity: 0;
+    box-shadow: 0 0 26px 8px #fff1b0, 0 0 84px 26px #ffc21f;
+  }
+
+  .dworf-fx-card.monster .dworf-fx-glow {
+    box-shadow: 0 0 26px 8px #ff8a70, 0 0 84px 26px #d01507;
+  }
+
+  .dworf-fx-face {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 8px solid #1a1109;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .18) 50%, transparent 50%) 0 0 / 52px 52px, linear-gradient(rgba(0, 0, 0, .18) 50%, transparent 50%) 0 0 / 52px 52px #7d7d7d;
+    color: #fff;
+    font: 700 100px/1 var(--font-big);
+    text-shadow: 4px 4px 0 #000;
+  }
+
+  .dworf-fx-card.gold .dworf-fx-face {
+    border-color: #5f3f06;
+    background-color: #c8921a;
+  }
+
+  .dworf-fx-card.monster .dworf-fx-face {
+    border-color: #150403;
+    background-color: #4a1712;
+  }
+
+  .dworf-fx-prize,
+  .dworf-fx-card.open .dworf-fx-hidden {
+    display: none;
+  }
+
+  .dworf-fx-card.open .dworf-fx-prize {
+    display: block;
+  }
+
+  .dworf-fx-prize img {
+    display: block;
+    width: 150px;
+    height: 150px;
+    filter: drop-shadow(0 0 12px #f00);
+  }
+
+  .dworf-fx-rays {
+    --ray: rgba(255, 208, 60, .5);
+    width: 730px;
+    height: 730px;
+    opacity: 0;
+    background: repeating-conic-gradient(var(--ray) 0 9deg, transparent 9deg 24deg);
+    -webkit-mask: radial-gradient(#000 12%, transparent 66%);
+    mask: radial-gradient(#000 12%, transparent 66%);
+  }
+
+  .dworf-fx-rays.monster {
+    --ray: rgba(220, 30, 15, .42);
+  }
+
+  .dworf-fx > .dworf-fx-title {
+    top: auto;
+    bottom: 10px;
+    opacity: 0;
+    color: #ffd84a;
+    font-family: var(--font-big);
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+    text-shadow: 3px 3px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;
+  }
+
+  .dworf-fx > .dworf-fx-title.monster {
+    color: #ff6a52;
+  }
+
+  .dworf-fx-bit {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 6px;
+    height: 6px;
+    background: #a98355;
+  }
+
+  .dworf-fx-bit.blood {
+    background: #e02a1a;
+  }
+
+  .dworf-fx-bit.rubble {
+    background: #7d7d7d;
+  }
+
+  .dworf-fx-bit.rubble:nth-child(odd) {
+    background: #c2210f;
+  }
+
+  .dworf-fx-bit.coin {
+    width: 14px;
+    height: 14px;
+    border: 2px solid #9a6a08;
+    border-radius: 50% !important;
+    background: #ffd84a;
+  }
+
+  & .cn-status.dworf-current-turn.dworf-caption {
+    position: relative;
+    padding-inline: 84px;
+  }
+
+  & .cn-status.dworf-current-turn.dworf-caption.danger {
+    background: #8e2d22;
+    box-shadow: inset 3px 3px 0 #c9594b, inset -3px -3px 0 #5e1b14;
+  }
+
+  & .cn-status.dworf-current-turn.dworf-caption.win {
+    background: #9a7414;
+    box-shadow: inset 3px 3px 0 #ffd84a, inset -3px -3px 0 #5f470a;
+  }
+
+  .dworf-caption img {
+    width: 32px;
+    height: 32px;
+  }
+
+  & .cn-status.dworf-caption button.small {
+    position: absolute !important;
+    right: 10px;
+    top: calc(50% - 16px);
+    min-height: 32px;
+    margin: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dworf-arrow.choosing,
+    .dworf-cell.monster-target {
+      animation: none;
+    }
+  }
+
+  .dworf-hidden-hand {
+    text-align: center;
+  }
+
+  .dworf-picker {
+    display: none;
+  }
+
+  @media (max-width: 999px) {
+    .cn-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dworf-side .dworf-player button.small {
+      display: none;
+    }
+
+    .dworf-picker {
+      display: block;
+      margin: 10px 0;
+      padding: 8px;
+      border: 3px solid #ffd84a;
+      background: #4a341f;
+    }
+
+    .dworf-picker h3 {
+      margin: 0 0 6px;
+    }
+
+    .dworf-picker .names {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .dworf-picker li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      background: #6b4d30;
+    }
+
+    .dworf-picker .dworf-badges {
+      margin-left: auto;
+    }
   }
 
   & ::selection {

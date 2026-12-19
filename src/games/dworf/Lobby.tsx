@@ -5,8 +5,11 @@ import { HostControlsTab } from "../../components/HostControlsTab";
 import { HistoryPanel } from "../../components/HistoryPanel";
 import { KickButton } from "../../components/KickButton";
 import type { GameLobbyProps } from "../types";
+import { BoardAnimation, monsterImage, type Caption } from "./BoardAnimation";
+import { usePlayback } from "./playback";
 import type { AbilityType, DworfPlayer, DworfSnapshot } from "./types";
 
+const SIDE_NAMES: Record<string, string> = { N: "up", E: "right", S: "down", W: "left" };
 const SIDE_VECTORS: Record<string, [number, number]> = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
 const rotate = (sides: string) => [...sides].map(side => ({ N: "S", E: "W", S: "N", W: "E" }[side])).sort((a, b) => "NESW".indexOf(a!) - "NESW".indexOf(b!)).join("");
 const turned = (sides: string, rot: number) => { let out = sides; for (let i = 0; i < rot; i++) out = rotate(out); return out; };
@@ -46,9 +49,9 @@ type Mode =
   | { kind: "gift"; card: AbilityType | null }
   | null;
 
-export function DworfLobby({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<DworfSnapshot>) {
+export function DworfLobby({ snapshot, userId, isHost, isAdmin, isDisplay, send }: GameLobbyProps<DworfSnapshot>) {
   if (snapshot.phase === "lobby") return <Waiting {...{ snapshot, userId, isHost, isAdmin, send }} />;
-  return <Table {...{ snapshot, userId, isHost, isAdmin, send }} />;
+  return <Table {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
 }
 
 function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<DworfSnapshot>) {
@@ -82,14 +85,22 @@ function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<Dwo
   );
 }
 
-function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<DworfSnapshot>) {
+function Table({ snapshot: latest, userId, isHost, isDisplay, send }: GameLobbyProps<DworfSnapshot>) {
+  // While an animation plays, the table shows the moment before it and the controls wait.
+  const playback = usePlayback(latest, userId);
+  const event = playback.event;
+  const [caption, setCaption] = useState<Caption | null>(null);
+  let snapshot = playback.snapshot;
   const avatars = useContext(AvatarsContext);
   const [showSecretInfo, setShowSecretInfo] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   const [mode, setMode] = useState<Mode>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [rots, setRots] = useState<Record<number, 0 | 1 | 2 | 3>>({});
-  const visibleSnapshot: DworfSnapshot = showSecretInfo ? snapshot : {
+  // Everything is revealed to everyone once the game is over.
+  const revealed = showSecretInfo || snapshot.phase === "results";
+  const handHidden = !revealed && snapshot.phase === "playing" && !!snapshot.me && !snapshot.players.some(player => player.id === userId && player.dead);
+  const visibleSnapshot: DworfSnapshot = revealed ? snapshot : {
     ...snapshot,
     players: snapshot.players.map(player => ({ ...player, role: null })),
     goals: snapshot.goals.map(goal => ({
@@ -102,13 +113,16 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
   snapshot = visibleSnapshot;
   const handKey = snapshot.me?.tunnels.join(",") ?? "";
   useEffect(() => setRots({}), [handKey]);
+  // A selection never carries over to another turn or step, even when the host ended the turn.
+  const turnKey = [snapshot.phase, snapshot.turnId, snapshot.step, handKey, ...snapshot.lastTurn].join("|");
+  useEffect(() => { setMode(null); setNotice(null); }, [turnKey]);
   useEffect(() => {
     if (snapshot.step === "gift") setShopOpen(true);
   }, [snapshot.step]);
   const { cols, rows } = snapshot;
   const me = snapshot.me;
   const playing = snapshot.phase === "playing";
-  const myTurn = playing && snapshot.turnId === userId;
+  const myTurn = playing && !event && snapshot.turnId === userId;
   const turnPlayer = snapshot.players.find(player => player.id === snapshot.turnId);
   const broken = !!snapshot.players.find(player => player.id === userId && (player.pickaxeBroken || player.lanternBroken));
   const tunnelAt = new Map(snapshot.tunnels.map(item => [item.cell, item.sides]));
@@ -155,7 +169,40 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
   };
 
   const needsPlayer = (mode?.kind === "ability" && ["lookDwarf", "destroyPickaxe", "fixPickaxe", "destroyLantern", "fixLantern"].includes(mode.card)) || (mode?.kind === "gift" && mode.card !== null);
-  const selfBlocked = (player: DworfPlayer) => player.id === userId && !(mode?.kind === "ability" && (mode.card === "destroyPickaxe" || mode.card === "destroyLantern"));
+  // Why the selected card cannot be used on this dwarf, or null when it can.
+  const blockedReason = (player: DworfPlayer) => {
+    const card = mode?.kind === "ability" ? mode.card : null;
+    if (player.dead) return "Eliminated";
+    if (player.id === userId && card !== "destroyPickaxe" && card !== "destroyLantern") return "Can't choose yourself";
+    if ((card === "destroyPickaxe" && player.pickaxeBroken) || (card === "destroyLantern" && player.lanternBroken)) return "Already broken";
+    if ((card === "fixPickaxe" && !player.pickaxeBroken) || (card === "fixLantern" && !player.lanternBroken)) return "Nothing to fix";
+    return null;
+  };
+  const renderChoose = (player: DworfPlayer) => {
+    const reason = blockedReason(player);
+    return <button className="primary small" onClick={() => onPlayer(player)} disabled={!!reason}>{reason ?? "Choose"}</button>;
+  };
+  const renderTools = (player: DworfPlayer) => (
+    <>
+      {player.pickaxeBroken && <span title="Pickaxe broken">⛏️✖</span>}
+      {player.lanternBroken && <span title="Lantern broken">🏮✖</span>}
+    </>
+  );
+  // On narrow screens the dwarf list is far below the cards, so targets are picked right next to them.
+  const renderPicker = () => (
+    <div className="dworf-picker">
+      <h3>Choose a dwarf</h3>
+      <ul className="names">
+        {snapshot.players.filter(player => !player.dead && (player.id !== userId || !blockedReason(player))).map(player => (
+          <li key={player.id}>
+            <Person id={player.id} name={player.username} size={22} />
+            <span className="dworf-badges">{renderTools(player)}</span>
+            {renderChoose(player)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
   const onPlayer = (player: DworfPlayer) => {
     if (mode?.kind === "ability") send({ type: "ability", card: mode.card, target: player.id });
     else if (mode?.kind === "gift" && mode.card) send({ type: "gift", card: mode.card, target: player.id });
@@ -169,7 +216,8 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
   else if (snapshot.step === "gift") prompt = "You found a gem! Pick a card from The Shop, then the dwarf who gets it.";
   else if (mode?.kind === "tunnel") prompt = "Click a highlighted spot to place the tunnel. Use Turn to flip it.";
   else if (mode?.kind === "pass") prompt = "Pick a tunnel card from your hand to discard.";
-  else if (mode?.kind === "ability") prompt = mode.card === "destroyTunnel" ? "Click a tunnel to destroy; any monster on it will be killed." : mode.card === "lookGoal" ? "Click a goal card to peek at." : "Pick a dwarf on the right.";
+  else if (mode?.kind === "ability") prompt = mode.card === "destroyTunnel" ? "Click a tunnel to destroy; any monster on it will be killed." : mode.card === "lookGoal" ? "Click a goal card to peek at." : "Pick a dwarf.";
+  else if (handHidden) prompt = "Your turn: show your hand to play.";
   else prompt = "Your turn: place a tunnel, play an ability card, or pass.";
 
   const handClick = (kind: "tunnel" | "ability", index: number, card?: AbilityType) => {
@@ -179,7 +227,7 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
       return;
     }
     if (kind === "tunnel") {
-      if (broken) { setNotice("Your pickaxe or lantern is broken, so you can't place tunnels. Fix it, or play another card."); return; }
+      if (broken) { setNotice("Your pickaxe or lantern is broken, so you can't place tunnels. Another dwarf has to fix it. You can still play an ability card or pass."); return; }
       choose({ kind: "tunnel", index, rot: rots[index] ?? 0 });
     } else choose({ kind: "ability", card: card! });
   };
@@ -199,10 +247,25 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
     const monsters = snapshot.monsters.flatMap((item, index) => item === cell ? [index] : []);
     const occupants = snapshot.players.filter(player => player.cell === cell);
     const highlight = valid.has(cell);
-    const arrows = (snapshot.monsterNext ?? []).filter(item => item.from === cell);
-    const targeted = (snapshot.monsterNext ?? []).some(item => item.to === cell);
+    // The animation draws the arrow of the monster that is moving.
+    const moving = event?.type === "move" ? event : null;
+    const arrows = snapshot.monsterNext.filter(item => item.from === cell && item.from !== moving?.from);
+    const targeted = snapshot.monsterNext.some(item => item.to === cell && (item.from !== moving?.from || item.to === moving.to));
+    const choosing = snapshot.monsterActive !== null && snapshot.monsters[snapshot.monsterActive] === cell;
+    const opening = event?.type === "goal" && event.cell === cell;
+    const label = [
+      `Row ${Math.floor(cell / cols) + 1}, column ${cell % cols + 1}`,
+      cell === snapshot.ladder && "ladder",
+      sides && `tunnel open ${[...sides].map(side => SIDE_NAMES[side]).join(", ")}`,
+      goalCard && (goalCard.type ? `${goalCard.type} goal` : "unknown goal"),
+      isGem && !sides && "gem",
+      ...monsters.map(() => "monster"),
+      ...occupants.map(player => player.dead ? `${player.username}, eliminated` : player.username),
+      targeted && "a monster can move here next",
+      highlight && "can be chosen"
+    ].filter(Boolean).join(", ");
     cells.push(
-      <button key={cell} className={`dworf-cell ${highlight ? "valid" : ""} ${goalCard ? "goal" : ""} ${cell === snapshot.ladder ? "ladder" : ""} ${targeted ? "monster-target" : ""}`} disabled={!highlight && !(mode?.kind === "ability" && mode.card === "lookGoal" && goal && !goal.revealed)} onClick={() => onCell(cell)}>
+      <button key={cell} aria-label={label} className={`dworf-cell ${highlight ? "valid" : ""} ${goalCard ? "goal" : ""} ${cell === snapshot.ladder ? "ladder" : ""} ${targeted ? "monster-target" : ""} ${opening ? "opening" : ""}`} disabled={!highlight && !(mode?.kind === "ability" && mode.card === "lookGoal" && goal && !goal.revealed)} onClick={() => onCell(cell)}>
         {cell === snapshot.ladder && (
           <>
             <TunnelPiece sides="NESW" size={44} />
@@ -214,7 +277,7 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
         {sides && <TunnelPiece sides={sides} size={44} />}
         {goalCard && <span className={`dworf-goal ${goalCard.revealed ? "open" : ""}`}>
           {goalCard.type === "gold" ? "💰" : goalCard.type === "monster" && goalCard.monsterType
-            ? <img src={`${import.meta.env.BASE_URL}dworf/monsters/${goalCard.monsterType}.svg`} alt="" />
+            ? <img src={monsterImage(goalCard.monsterType)} alt="" />
             : "?"}
           {goalCard.type && <small>{goalCard.type}</small>}
         </span>}
@@ -222,20 +285,20 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
         {arrows.map(item => {
           const delta = item.to - cell;
           const [angle, shift] = delta === 1 ? [0, "50%, 0"] : delta === -1 ? [180, "-50%, 0"] : delta > 0 ? [90, "0, 50%"] : [270, "0, -50%"];
-          return <svg key={item.to} className="dworf-arrow" viewBox="0 0 56 56" aria-hidden style={{ transform: `translate(${shift}) rotate(${angle}deg)` }}><path d="M12 28 H44 M33 17 L44 28 L33 39" fill="none" stroke="#ff3b30" strokeWidth="5" strokeLinecap="square" /></svg>;
+          return <svg key={item.to} className={`dworf-arrow ${choosing ? "choosing" : ""}`} viewBox="0 0 56 56" aria-hidden style={{ transform: `translate(${shift}) rotate(${angle}deg)` }}><path d="M12 28 H44 M33 17 L44 28 L33 39" fill="none" stroke="#ff3b30" strokeWidth="5" strokeLinecap="square" /></svg>;
         })}
         {(occupants.length > 0 || monsters.length > 0) && (
           <span className="dworf-occupants">
             {occupants.map(player => (
-              <span className="dworf-occupant-avatar" key={player.id} title={player.username}>
+              <span className={`dworf-occupant-avatar ${moving?.killed.includes(player.id) ? "animating" : ""}`} key={player.id} data-piece={`player-${player.id}`} title={player.username}>
                 <Avatar avatar={avatars[player.id] ?? defaultAvatar(player.id)} size={16.8} resolutionScale={1.25} />
                 {player.dead && <span className="dworf-avatar-skull" aria-label="Eliminated">💀</span>}
               </span>
             ))}
             {monsters.map(index => (
-              <span className="dworf-occupant-monster" key={index} title="Monster">
+              <span className={`dworf-occupant-monster ${moving?.index === index ? "animating" : ""} ${snapshot.monsterActive === index ? "choosing" : ""}`} key={index} data-piece={`monster-${index}`} title="Monster">
                 {snapshot.monsterTypes[index]
-                  ? <img src={`${import.meta.env.BASE_URL}dworf/monsters/${snapshot.monsterTypes[index]}.svg`} alt="" />
+                  ? <img src={monsterImage(snapshot.monsterTypes[index])} alt="" />
                   : "👹"}
               </span>
             ))}
@@ -246,7 +309,7 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
     );
   }
 
-  const reason = snapshot.endReason === "gold" ? "The tunnel reached the gold!" : snapshot.endReason === "monster" ? "A monster reached the ladder!" : snapshot.endReason === "elimination" ? "The monsters eliminated all explorers!" : "The tunnel cards ran out!";
+  const reason = snapshot.endReason === "gold" ? "The tunnel reached the gold!" : snapshot.endReason === "monster" ? "A monster reached the ladder!" : snapshot.endReason === "elimination" ? "No explorers are left!" : "The tunnel cards ran out!";
 
   return (
     <div className="cn-layout">
@@ -265,10 +328,16 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
           </div>
         ) : (
           <>
-          <div className={`cn-status dworf-current-turn ${myTurn ? "team-blue" : ""}`}>
+          {event ? (
+            <div className={`cn-status dworf-current-turn dworf-caption ${caption?.tone ?? "plain"}`}>
+              {caption?.monster && <img src={monsterImage(caption.monster)} alt="" />}
+              <strong role="status">{caption?.text}</strong>
+              <button type="button" className="small" onClick={playback.skip}>Skip</button>
+            </div>
+          ) : <div className={`cn-status dworf-current-turn ${myTurn ? "team-blue" : ""}`}>
             {turnPlayer && <Person id={turnPlayer.id} name={turnPlayer.username} size={22} />}
             <strong>{prompt}</strong>
-          </div>
+          </div>}
           <div className="cn-status dworf-last-turn"><span className="muted small">Previous turn: </span>{snapshot.lastTurn?.length ? snapshot.lastTurn.join(" ") : "none yet"}</div>
           </>
         )}
@@ -286,13 +355,24 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
         )}
 
         <div className="dworf-board-controls">
-          {!isDisplay && (
+          {!isDisplay && playing && (
             <div className="dworf-secret-toggle-mobile">{renderSecretToggle()}</div>
           )}
           <div className="dworf-board-wrap">
-            <div className="dworf-board" style={{ gridTemplateColumns: `repeat(${cols}, 52px)`, gridTemplateRows: `repeat(${rows}, 52px)` }}>{cells}</div>
+            <div className="dworf-board" style={{ gridTemplateColumns: `repeat(${cols}, 52px)`, gridTemplateRows: `repeat(${rows}, 52px)` }}>
+              {cells}
+              {event && <BoardAnimation key={event.id} event={event} waiting={playback.waiting} names={Object.fromEntries(snapshot.players.map(player => [player.id, player.username]))} onCaption={setCaption} onDone={playback.finish} onSkip={playback.skip} />}
+            </div>
           </div>
         </div>
+
+        {handHidden && (
+          <section className="card dworf-hidden-hand">
+            <h2>Your hand</h2>
+            <p className="muted small">Your role and cards are hidden so nobody can look along.</p>
+            <button type="button" className="primary" onClick={toggleSecretInfo}>Show your hand</button>
+          </section>
+        )}
 
         {me && playing && (
           <section className="card">
@@ -340,6 +420,7 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
               ))}
             </div>
             </div>
+            {needsPlayer && myTurn && mode?.kind === "ability" && renderPicker()}
             {myTurn && snapshot.step === "turn" && (
               <div className="row">
                 {mode && mode.kind !== "pass" && <button onClick={done}>Cancel</button>}
@@ -375,11 +456,12 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
                     })}
                   </div>
                 )}
+                {needsPlayer && myTurn && mode?.kind === "gift" && renderPicker()}
                 {myTurn && snapshot.step === "gift" && <div className="row"><button onClick={() => { send({ type: "skipgift" }); done(); }}>Don't give a card</button></div>}
               </>
             )}
           </section>
-          {!isDisplay && <div className="dworf-secret-toggle-desktop">{renderSecretToggle()}</div>}
+          {!isDisplay && playing && <div className="dworf-secret-toggle-desktop">{renderSecretToggle()}</div>}
         </div>
 
         <HistoryPanel title="Log">
@@ -388,9 +470,9 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
 
         {isHost && playing && (
           <div className="row">
-            {snapshot.step === "turn" && <button onClick={() => send({ type: "forcepass" })}>Force pass {turnPlayer?.username ?? "current player"}</button>}
-            {turnPlayer && !turnPlayer.connected && <button onClick={() => send({ type: "forceskip" })}>Skip {turnPlayer.username} (offline)</button>}
-            <button onClick={() => send({ type: "abort" })}>Abort game</button>
+            <button disabled={!!event} onClick={() => send({ type: "forcepass" })}>Force pass {turnPlayer?.username ?? "current player"}</button>
+            {turnPlayer && !turnPlayer.connected && <button disabled={!!event} onClick={() => send({ type: "forceskip" })}>Skip {turnPlayer.username} (offline)</button>}
+            <button onClick={() => window.confirm("Abort this game and return everyone to the lobby?") && send({ type: "abort" })}>Abort game</button>
           </div>
         )}
         {snapshot.phase === "results" && (isHost
@@ -407,11 +489,10 @@ function Table({ snapshot, userId, isHost, isDisplay, send }: GameLobbyProps<Dwo
               <div className="dworf-badges">
                 {player.role && <span className={`pill ${player.role}`}>{player.role === "cultist" ? "cultist" : "explorer"}</span>}
                 {player.dead && <span title="Eliminated">💀</span>}
-                {player.pickaxeBroken && <span title="Pickaxe broken">⛏️✖</span>}
-                {player.lanternBroken && <span title="Lantern broken">🏮✖</span>}
+                {renderTools(player)}
                 {playing && <span className="muted small" title="Tunnel and ability cards in hand">{player.tunnels}+{player.abilities}</span>}
               </div>
-              {needsPlayer && myTurn && <button className="primary small" onClick={() => onPlayer(player)} disabled={selfBlocked(player)}>{selfBlocked(player) ? "Can't choose yourself" : "Choose"}</button>}
+              {needsPlayer && myTurn && renderChoose(player)}
             </li>
           ))}
         </ul>
