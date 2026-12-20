@@ -6,7 +6,7 @@
 - Redesigns every Pass Time screen: rules are symbols on the dial, cards hang over its rim, and the order of play is a numbered list. Host controls and test bots are in the top bar.
 - The server now sends the card colors of each hand and the segment that lost the game.
 - Validated with server tests (820 pass), frontend tests (141 pass), type-checks, the frontend build and headless Chromium checks with bot games on desktop, tablet and phone sizes. Not tested in Safari.
-- No manual deployment or remote migration was performed. The server still needs a deploy; until then the frontend shows plain card backs and does not color the losing segment.
+- The server was deployed on 2026-12-20 (version `324a93d8`). No remote migration was needed.
 
 ## Session close: Wordle PvP redesign
 
