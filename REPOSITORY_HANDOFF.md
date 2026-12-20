@@ -1,5 +1,12 @@
 # Repository Handoff
 
+## Session close: Dworf Lamplight redesign
+
+- Merged frontend `21607a1` to `main` from `feature/dworf-lamplight`. No server changes.
+- Redesigns the Dworf lobby, mine, hand, shop, results, hub bar and phone screens. Only the host gets Quit; force pass and the test bots sit in the top bar's Host controls menu.
+- Validated with frontend tests (141 pass), the type-check, the frontend build and headless Chromium checks with full bot games on desktop and phone sizes. Not tested in Safari.
+- No deployment or remote migration was performed.
+
 ## Session close: 31 Seconds redesign
 
 - Merged server `f4cc554` and frontend `65aac46` to `main` from `feature/thirtyone-redesign`.
