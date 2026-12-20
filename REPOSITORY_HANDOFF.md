@@ -1,5 +1,11 @@
 # Repository Handoff
 
+## Session close: Woerdgoem face-off redesign
+
+- Merged frontend `482e1e1` to `main` from `feature/woerdgoem-face-off`. No server changes.
+- New lobby, draft, game and result screens for desktop and phone; see the Face-off layout section in the frontend guide in `src/games/codenames/README.md`.
+- Validated with frontend tests (151 pass), the type-check and build, and a full bot game in headless Chromium at desktop, laptop and phone sizes.
+
 ## Session close: Cookaloor fixes and ticket rail redesign
 
 - Merged server `c4a5495` and frontend `9ee925e` to `main` from `feature/cookaloor-fixes`.
