@@ -27,7 +27,7 @@ export function GameLobby({ snapshot, userId, isHost, isAdmin, isDisplay, send, 
     case "tetris": return <TetrisLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, connected }} />;
     case "thirtyone": return <ThirtyOneLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls }} />;
     case "werewolves": return <WerewolvesLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls }} />;
-    case "wordle-pvp": return <WordlePvpLobby {...{ snapshot, userId, isHost, isAdmin, send }} />;
+    case "wordle-pvp": return <WordlePvpLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
     case "waar-ligt-dat-land": return <WaarLandLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, connected }} />;
   }
 }

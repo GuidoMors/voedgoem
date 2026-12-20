@@ -234,14 +234,14 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   return (
     <AvatarsContext.Provider value={avatars}>
     <div className="page">
-          {!droewRoundsResults && snapshot.game !== "werewolves" && snapshot.game !== "dworf" && !thirtyoneStarted && <div className="row between">
+          {!droewRoundsResults && snapshot.game !== "werewolves" && snapshot.game !== "dworf" && snapshot.game !== "wordle-pvp" && !thirtyoneStarted && <div className="row between">
             <h1>{snapshot.name}</h1>
             <div className="row lobby-head-right">
               <span className="host-tag">Hosted by {snapshot.host.name}{status === "reconnecting" && " · reconnecting…"}</span>
               <div id="lobby-head-actions" className="lobby-head-actions" />
             </div>
           </div>}
-          {(droewPlaying || droewRoundsResults || snapshot.game === "werewolves" || snapshot.game === "dworf" || thirtyoneStarted) && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}
+          {(droewPlaying || droewRoundsResults || snapshot.game === "werewolves" || snapshot.game === "dworf" || snapshot.game === "wordle-pvp" || thirtyoneStarted) && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}
           {notice && <p className="error lobby-notice" role="alert">{notice}</p>}
           {acting && !droewRoundsResults && <p className="cn-status">Controlling <strong>{bot.username}</strong>. Everything you do is done as this bot.</p>}
           <GameLobby

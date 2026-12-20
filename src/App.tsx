@@ -159,7 +159,9 @@ export default function App() {
         <div id="dworf-host-slot" />
         <div id="droewgoem-bot-slot" />
         <div id="plenet-language-slot" />
+        <div id="wordle-name-slot" />
       </nav>
+      <div id="wordle-host-slot" />
       <div className="who">
         {user.isDisplay
           ? <span className="pill">display</span>
