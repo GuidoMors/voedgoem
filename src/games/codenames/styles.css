@@ -69,83 +69,9 @@
 
 body[data-game="codenames"] {
 
-  .cn-question-card {
-    display: grid;
-    gap: 10px;
-    margin: 12px 0;
-  }
-
   .cn-question-card h2,
   .cn-question-card p {
     margin: 0;
-  }
-
-  .cn-question-card form {
-    display: grid;
-    gap: 10px;
-  }
-
-  .cn-question-card label {
-    display: grid;
-    gap: 6px;
-  }
-
-  .team-box .cn-seat-button {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  /* Lobby team boxes: stack contents so "Be operative" sits at the bottom of equal-height boxes */
-  .teamcard .team-box {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .teamcard .team-box > * {
-    margin: 0;
-  }
-
-  .teamcard .team-box > .cn-seat-button:last-child {
-    margin-top: auto;
-  }
-
-  /* Every player row reserves the 2px "you" border so it never shifts the layout */
-  & .team-box .row:has(.person) {
-    box-sizing: border-box;
-    border: 2px solid transparent;
-    border-radius: 8px;
-    padding: 4px 8px;
-    box-shadow: none;
-  }
-
-  & .team-box :is(.names li, .row):has(.lobby-person-you) {
-    border-color: color-mix(in srgb, var(--neon) 72%, #000);
-  }
-
-  & .team-box :is(.names li, .row):has(.lobby-person-disconnected) {
-    border-color: color-mix(in srgb, var(--muted) 72%, #000);
-  }
-
-  .cn-hint-row {
-    margin-bottom: 10px;
-  }
-
-  /* Clue word, number and send button share one line while there is room; they wrap on narrow screens */
-  .cn-clue-row {
-    flex-wrap: wrap;
-  }
-
-  .cn-clue-row input {
-    flex: 1 1 220px;
-    width: auto;
-    min-width: 0;
-  }
-
-  .cn-clue-row :is(select, button) {
-    flex: 0 0 auto;
-    width: auto;
   }
 
   /* Clue number picker, including its opened option list, in Woerdgoem white and black */
@@ -157,6 +83,11 @@ body[data-game="codenames"] {
   }
 
   .cn-question-card input::placeholder {
+    color: #7d6e58;
+    opacity: 1;
+  }
+
+  .cn-clue-row input::placeholder {
     color: #7d6e58;
     opacity: 1;
   }
@@ -312,23 +243,6 @@ body[data-game="codenames"] {
     outline-offset: -3px;
   }
 
-  /* Codenames table: board in the middle, players in a narrow column on the side */
-  .cn-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 200px;
-    gap: 16px;
-    align-items: start;
-  }
-
-  .cn-main {
-    min-width: 0;
-  }
-
-  /* In-game, use more of large screens than the shared 1100px page width */
-  & .page:has(.cn-layout) {
-    max-width: 1800px;
-  }
-
   .cn-board {
     gap: 10px;
     max-width: 1560px;
@@ -350,72 +264,6 @@ body[data-game="codenames"] {
     max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
-  }
-
-  .cn-side {
-    font-size: 0.85rem;
-    position: sticky;
-    top: 12px;
-  }
-
-  .cn-side h3 {
-    margin: 0 0 8px;
-    font-size: 0.95rem;
-  }
-
-  .cn-side h4 {
-    margin: 0 0 4px;
-    font-size: 0.85rem;
-  }
-
-  .cn-side .team-box {
-    padding: 8px;
-    margin-bottom: 8px;
-    border-width: 2px;
-  }
-
-  .cn-side .team-box.active {
-    box-shadow: 0 0 0 2px currentColor;
-  }
-
-  .cn-side .team-box.team-red.active {
-    box-shadow: 0 0 0 2px #dc2626;
-  }
-
-  .cn-side .team-box.team-blue.active {
-    box-shadow: 0 0 0 2px #2563eb;
-  }
-
-  .cn-side .names {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    gap: 4px;
-  }
-
-  .cn-side .pill {
-    margin-left: 4px;
-    padding: 0 6px;
-    font-size: 10px;
-  }
-
-  /* The spymaster is marked by a thick border in their team colour */
-  & .cn-side .team-red .names li.cn-spymaster {
-    border: 3px solid #b91c1c;
-  }
-
-  & .cn-side .team-blue .names li.cn-spymaster {
-    border: 3px solid #1d4ed8;
-  }
-
-  @media (max-width: 800px) {
-    .cn-layout {
-      grid-template-columns: 1fr;
-    }
-    .cn-side {
-      position: static;
-    }
   }
 
   /* The spymaster's key: thick, saturated colour borders on unrevealed cards */
@@ -451,36 +299,10 @@ body[data-game="codenames"] {
     box-shadow: 0 0 14px var(--neon);
   }
 
-  .cn-status-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .cn-remaining {
-    white-space: nowrap;
-    font-size: 14px;
-  }
-
-  .cn-remaining strong {
-    font-size: 18px;
-  }
-
   @media (max-width: 700px) {
     .cn-card {
       font-size: 0.8rem;
       padding: 14px 8px;
-    }
-    .cn-status-bar {
-      flex-wrap: wrap;
-      align-items: flex-start;
-    }
-    .cn-status-bar > strong {
-      flex: 1 0 100%;
-    }
-    .cn-remaining {
-      white-space: normal;
     }
   }
 
@@ -547,7 +369,6 @@ body[data-game="codenames"] {
   }
 
   & .card,
-  & .team-box,
   & .names li,
   & .cn-status {
     background: #fffdf5;
@@ -555,10 +376,6 @@ body[data-game="codenames"] {
     border: 1px solid #c9b88f;
     border-radius: 12px;
     box-shadow: 0 2px 4px rgba(60,40,10,.25), inset 0 0 0 4px #fffdf5, inset 0 0 0 5px #e0d3b0;
-  }
-
-  & .card.teamcard{
-    grid-column: span 2;
   }
 
   & .names li {
@@ -571,14 +388,6 @@ body[data-game="codenames"] {
   }
 
   & .cn-status.team-blue {
-    border: 2px solid #1d4ed8;
-  }
-
-  & .team-box.team-red {
-    border: 2px solid #b91c1c;
-  }
-
-  & .team-box.team-blue {
     border: 2px solid #1d4ed8;
   }
 
@@ -675,25 +484,29 @@ body[data-game="codenames"] {
   }
 
   & .cn-card.revealed {
-    box-shadow: 0 1px 2px rgba(0,0,0,.3), inset 0 0 0 5px transparent, inset 0 0 0 6px rgba(255,255,255,.55);
+    box-shadow: 0 1px 2px rgba(0,0,0,.3), inset 0 0 0 5px var(--face), inset 0 0 0 6px rgba(255,255,255,.55);
   }
 
   & .cn-card.revealed.c-red {
+    --face: #b91c1c;
     background: #b91c1c;
     color: #fff;
   }
 
   & .cn-card.revealed.c-blue {
+    --face: #1d4ed8;
     background: #1d4ed8;
     color: #fff;
   }
 
   & .cn-card.revealed.c-neutral {
+    --face: #d6c8a4;
     background: #d6c8a4;
     color: #3b3020;
   }
 
   & .cn-card.revealed.c-assassin {
+    --face: #151515;
     background: #151515;
     color: #fff;
   }
@@ -808,34 +621,752 @@ body[data-game="codenames"] {
     border: 3px dashed #1d4ed8;
   }
 
-  html body .cn-card:disabled {
+  html & .cn-card:disabled {
     filter: none;
     opacity: 1;
   }
 
-  /* Codenames turn timer */
-  .cn-timer {
-    font-family: var(--font-big);
-    font-size: 1.1rem;
-    font-variant-numeric: tabular-nums;
+/* ===== Face-off: the teams stand on either side, the board or lobby is between them ===== */
+  & .shell:has(.cn-face) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  & .shell:has(.cn-face) > :not(.topbar):has(.cn-face) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  & .page:has(.cn-face) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+  }
+
+  & .page:has(.cn-face) > :is(.lobby-notice, .cn-status) {
+    margin: 10px 20px;
+  }
+
+  .cn-face {
+    flex: 1;
+    background: linear-gradient(#f1e8d0, #e8dcc0 60%);
+    display: grid;
+    grid-template-columns: minmax(230px, 300px) minmax(0, 1fr) minmax(230px, 300px);
+  }
+
+  .cn-face.cn-game {
+    grid-template-columns: minmax(200px, 246px) minmax(0, 1fr) minmax(200px, 246px);
+  }
+
+  .cn-face ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cn-middle {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 920px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 24px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .cn-game .cn-middle {
+    max-width: 1560px;
+    padding: 20px clamp(16px, 2.4vw, 36px);
+    gap: 16px;
+  }
+
+  .cn-middle > * {
+    margin: 0;
+  }
+
+  /* Team panels: filled with the team colour when lit, cream with a coloured edge otherwise */
+  .cn-team {
+    --team: #b91c1c;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #fffdf5;
+    color: var(--team);
+    border-right: 4px solid var(--team);
+  }
+
+  .cn-team.cn-team-blue {
+    --team: #1d4ed8;
+    border-right: 0;
+    border-left: 4px solid var(--team);
+  }
+
+  .cn-team.lit {
+    background: var(--team);
+    color: #fff;
+  }
+
+  .cn-spy {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .cn-team-blue :is(.cn-spy, .cn-role) {
+    flex-direction: row-reverse;
+  }
+
+  /* Members stand upright with their name below; the name's frame marks yourself */
+  .cn-face .person {
+    max-width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .cn-face .person .avatar {
+    margin: 0;
+  }
+
+  .cn-face .person-name {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 0 7px;
+    border: 2px solid transparent;
+    border-radius: 7px;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .cn-timer.low {
-    color: #dc2626;
-    animation: cn-timer-pulse 1s steps(2) infinite;
+  .cn-face .lobby-person-you .person-name {
+    border-color: currentColor;
+    font-weight: 700;
+  }
+
+  .cn-face .lobby-person-disconnected .avatar {
+    filter: grayscale(1);
+    opacity: .5;
+  }
+
+  .cn-face .lobby-person-disconnected .person-name {
+    color: inherit;
+    opacity: .65;
+  }
+
+  .cn-spy .person-name {
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  .cn-empty-seat {
+    flex: none;
+    width: 130px;
+    height: 195px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-dasharray: 7 6;
+  }
+
+  .cn-count {
+    flex: none;
+    text-align: center;
+    font-size: .85rem;
+  }
+
+  .cn-count strong {
+    display: block;
+    font-size: 4.6rem;
+    line-height: 1;
+  }
+
+  .cn-game .cn-count strong {
+    font-size: 3.9rem;
+  }
+
+  .cn-role {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: .9rem;
+    border-bottom: 1px solid currentColor;
+  }
+
+  .cn-role > button:not(.kick) {
+    flex: 1;
+  }
+
+  .cn-team > button,
+  .cn-host-row > button,
+  .cn-go {
+    min-height: 44px;
+  }
+
+  .cn-operatives {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 8px;
+    padding: 8px 0 !important;
+  }
+
+  .cn-team-blue .cn-operatives {
+    direction: rtl;
+  }
+
+  .cn-team-blue .cn-operatives > li {
+    direction: ltr;
+  }
+
+  & .cn-face li.cn-member {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  /* In the game the operatives stand below each other, beside their names, until there are too many */
+  .cn-game .cn-team:not(.crowded) .cn-operatives {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-evenly;
+  }
+
+  .cn-game .cn-team:not(.crowded) .cn-operatives li.cn-member {
+    align-items: flex-start;
+  }
+
+  .cn-game .cn-team:not(.crowded) .cn-operatives .person {
+    flex-direction: row;
+  }
+
+  .cn-game .cn-team-blue:not(.crowded) .cn-operatives li.cn-member {
+    align-items: flex-end;
+  }
+
+  .cn-game .cn-team-blue:not(.crowded) .cn-operatives .person {
+    flex-direction: row-reverse;
+  }
+
+  .cn-game .cn-team.crowded .cn-operatives {
+    flex: 1;
+    align-content: start;
+  }
+
+  html & .cn-face button.primary:not(.cn-card):not(.swatch):not(.link):not(:disabled) {
+    background: #7a1c1c !important;
+    color: #fbf6e8 !important;
+    border-color: #4a0f0f !important;
+    box-shadow: 0 2px 3px rgba(60,40,10,.35), inset 0 0 0 3px #7a1c1c, inset 0 0 0 4px #d8a8a8 !important;
+  }
+
+  html & .cn-face button.primary:not(.cn-card):not(.swatch):not(.link):hover:not(:disabled) {
+    background: #8f2626 !important;
+  }
+
+  .cn-face button:not(.cn-card) {
+    font-weight: 700;
+  }
+
+  .cn-card :is(.tag-label, .hint-tag) {
+    font-size: .7rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  & .cn-game .cn-card:is(.hint-received, .hint-given) {
+    box-shadow: 0 3px 5px rgba(60,40,10,.35);
+  }
+
+  html & .cn-team button.danger.kick:not(.cn-card):not(.swatch):not(.link) {
+    flex: none;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 !important;
+    background: transparent !important;
+    color: inherit !important;
+    border: 1.5px solid currentColor !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+
+  html & .cn-team button.danger.kick:not(.cn-card):not(.swatch):not(.link):hover {
+    background: color-mix(in srgb, currentColor 18%, transparent) !important;
   }
 
   .cn-team-time {
-    float: right;
-    font-size: .8rem;
-    font-weight: 400;
+    margin: 0;
+    font-size: .95rem;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+  }
+
+  .cn-team-blue .cn-team-time {
+    text-align: right;
   }
 
   .cn-team-time.low {
-    color: #dc2626;
+    font-weight: 700;
+    animation: cn-timer-pulse 1s steps(2) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cn-team-time.low {
+      animation: none;
+    }
+  }
+
+  /* Speech bubble: the clue, pointing at the spymaster it comes from */
+  .cn-bubble {
+    position: relative;
+    box-sizing: border-box;
+    min-height: 100px;
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    background: #fffdf5;
+    border: 1px solid #a8956b;
+    border-radius: 12px;
+    box-shadow: 0 3px 5px rgba(60,40,10,.3), inset 0 0 0 4px #fffdf5, inset 0 0 0 5px #e0d3b0;
+  }
+
+  .cn-bubble:is(.from-red, .from-blue)::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 12px);
+    left: -13px;
+    width: 24px;
+    height: 24px;
+    background: #fffdf5;
+    border: solid #a8956b;
+    border-width: 0 0 1px 1px;
+    transform: rotate(45deg);
+  }
+
+  .cn-bubble.from-blue::before {
+    left: auto;
+    right: -13px;
+    border-width: 1px 1px 0 0;
+  }
+
+  .cn-message {
+    font-size: 1.4rem;
+    line-height: 1.35;
+  }
+
+  .cn-clue {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 24px;
+  }
+
+  .cn-clue > strong {
+    min-width: 0;
+    font-size: clamp(1.7rem, 3.2vw, 2.8rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .cn-clue-row {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .cn-clue-row > * {
+    min-height: 46px;
+  }
+
+  .cn-clue-row input {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  /* The board grows with the window; cards keep their shape */
+  .cn-game .cn-board {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(82px, 1fr);
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .cn-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+  }
+
+  .cn-watching,
+  .cn-watching ul,
+  .cn-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+  }
+
+  .cn-watching {
+    font-size: .85rem;
+    color: #5f523d;
+  }
+
+  & .cn-face .cn-watching li.cn-member,
+  .cn-watching .person {
+    flex-direction: row;
+  }
+
+  .cn-buttons {
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+
+  .cn-buttons button {
+    min-height: 44px;
+  }
+
+  .cn-note {
+    color: #5f523d;
+    font-size: .9rem;
+    text-align: center;
+  }
+
+  /* Lobby and draft */
+  .cn-title {
+    text-align: center;
+  }
+
+  .cn-title h1 {
+    margin: 0;
+    font-size: clamp(1.4rem, 3vw, 2.4rem);
+    line-height: 1.2;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .cn-title p {
+    margin: 6px 0 0;
+    font-size: .9rem;
+    color: #5f523d;
+  }
+
+  .cn-bystanders {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .cn-bystanders h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 400;
+    color: #5f523d;
+  }
+
+  .cn-bystanders ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px 10px;
+  }
+
+  .cn-bystanders li.cn-member {
+    width: 112px;
+  }
+
+  .cn-question-card {
+    box-sizing: border-box;
+    padding: 18px 24px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .cn-question-card h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .cn-question-card form {
+    display: flex;
+    gap: 10px;
+  }
+
+  .cn-question-card label {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+  }
+
+  .cn-question-card input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+  }
+
+  & .cn-face .host-controls-panel {
+    padding: 20px 0 0;
+    display: grid;
+    gap: 12px;
+    background: none;
+    border: 0;
+    border-top: 1px solid #a8956b;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .cn-settings {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px 20px;
+  }
+
+  .cn-settings label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cn-settings input {
+    box-sizing: border-box;
+    width: 80px;
+    min-height: 44px;
+  }
+
+  .cn-host-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .cn-host-row > button {
+    flex: 1 1 160px;
+  }
+
+  .cn-host-row > .cn-go {
+    flex-grow: 2;
+  }
+
+  .cn-go {
+    min-height: 54px !important;
+    font-size: 1.1rem;
+  }
+
+  /* Narrow screens: the teams share the top, everything else goes below them */
+  @media (max-width: 1000px) {
+    .cn-face,
+    .cn-face.cn-game {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+    }
+
+    .cn-middle {
+      order: 1;
+      grid-column: 1 / -1;
+      padding: 14px;
+      gap: 14px;
+    }
+
+    .cn-game .cn-middle {
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .cn-team,
+    .cn-team.cn-team-blue {
+      padding: 10px 12px;
+      gap: 8px;
+      border-width: 0 0 4px;
+      border-style: solid;
+      border-color: var(--team);
+    }
+
+    .cn-title {
+      grid-column: 1 / -1;
+      padding: 12px 14px;
+    }
+
+    .cn-count strong,
+    .cn-game .cn-count strong {
+      font-size: 3rem;
+    }
+
+    .cn-empty-seat {
+      width: 65px;
+      height: 98px;
+      margin-bottom: 30px;
+    }
+
+    .cn-role {
+      padding-bottom: 8px;
+      font-size: .8rem;
+    }
+
+    .cn-operatives {
+      flex: 1;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: 6px;
+      padding: 0 !important;
+    }
+
+    & .cn-face .cn-operatives li.cn-member {
+      flex-direction: row;
+      justify-content: space-between;
+    }
+
+    & .cn-face .cn-team-blue .cn-operatives li.cn-member,
+    .cn-team-blue .cn-operatives .person {
+      flex-direction: row-reverse;
+    }
+
+    .cn-operatives .person {
+      flex-direction: row;
+    }
+
+    html & .cn-team button.danger.kick:not(.cn-card):not(.swatch):not(.link) {
+      min-width: 44px;
+      height: 44px;
+      border-color: transparent !important;
+    }
+
+    /* In the game each team shrinks to one line; its operatives stand below the board */
+    .cn-game .cn-role {
+      display: none;
+    }
+
+    .cn-game .cn-team {
+      gap: 2px;
+    }
+
+    .cn-game .cn-count span {
+      display: none;
+    }
+
+    .cn-team-time {
+      font-size: .8rem;
+    }
+
+    .cn-strip {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: .8rem;
+    }
+
+    .cn-strip ul {
+      display: flex;
+      flex-wrap: wrap;
+      align-content: start;
+      gap: 6px 8px;
+    }
+
+    .cn-strip .cn-strip-blue {
+      justify-content: flex-end;
+    }
+
+    .cn-strip .cn-member {
+      max-width: 90px;
+    }
+
+    .cn-strip .person-name {
+      padding: 0 3px;
+    }
+
+    .cn-bubble {
+      min-height: 62px;
+      padding: 10px 16px;
+    }
+
+    .cn-bubble::before {
+      display: none;
+    }
+
+    .cn-clue-row input {
+      flex-basis: 100px;
+    }
+
+    .cn-clue-row {
+      gap: 8px;
+    }
+
+    .cn-message {
+      font-size: 1.05rem;
+    }
+
+    .cn-bystanders li.cn-member {
+      width: 76px;
+      font-size: .85rem;
+    }
+
+    .cn-question-card {
+      padding: 14px;
+    }
+
+    .cn-question-card h2 {
+      font-size: 1rem;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .cn-host-row > button:not(.cn-go) {
+      padding: 4px 8px;
+      font-size: .85rem;
+    }
+
+    .cn-host-row {
+      flex-wrap: nowrap;
+    }
+
+    .cn-host-row > button {
+      flex-basis: 0;
+    }
+
+    .cn-game .cn-board {
+      gap: 6px;
+      grid-auto-rows: minmax(50px, auto);
+    }
+
+    .cn-game .cn-card {
+      min-height: 50px;
+      padding: 4px 8px;
+    }
+
+    /* Labels sit in the corner, so the word moves down to stay clear of them */
+    .cn-game .cn-card:has(.tag-stack, .hint-tag) {
+      padding-top: 16px;
+    }
   }
 
   .modal.chat-modal[data-game="codenames"] {

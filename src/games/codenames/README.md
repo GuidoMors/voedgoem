@@ -2,7 +2,25 @@
 
 The frontend lobby has lobby, draft and playing/results views in
 `Lobby.tsx`. Keep team and role seating in the lobby, drafting in the draft
-panel and host game actions in `HostControlsTab`.
+view and host setup actions in `HostControlsTab`.
+
+## Face-off layout
+
+Every view uses `FaceOff`: Red on the left, Blue on the right, and the board or
+lobby between them, from edge to edge of the window.
+
+- A `TeamPanel` is `lit` (filled with its team colour) when it is that team's
+  turn. In the lobby both are lit, in the draft the picking team, in the game the
+  team on turn, and in the results the winner.
+- The speech bubble points at the spymaster it belongs to. It shows the clue, and
+  the spymaster on turn types the clue in it.
+- Avatars in the panels face the middle (`frontright` and `frontleft`). Your own
+  name has a frame. Teams of more than four operatives use two smaller columns.
+- At 1000px and narrower (`COMPACT_WIDTH` and the matching media query) the panels
+  sit side by side at the top; in the game the operatives move below the board.
+- The lobby name, host and test bots are drawn here instead of by `LobbyPage`;
+  the shared test-bot panel comes in through `hostControls`.
+- A start button that cannot be used yet says what is missing.
 
 Each player or spectator receives one private Favored Question for the lifetime
 of the lobby, visible while the lobby or draft is open. The answer input's
@@ -29,8 +47,9 @@ The clue number selector supports 1–9 and unlimited. Do not offer or send 0.
 
 ## Board and word sizing
 
-In-game the page widens to a maximum of 1800px (the shared page is 1100px), the board uses a maximum width of 1560px and cards use an 82px minimum height.
-The lobby layout reserves 200px for the player panel.
+In-game the middle column uses a maximum width of 1560px and cards use an 82px minimum height.
+The board fills the height that is left, up to about 120px per card. Large boards get
+fewer columns when the window is too narrow to keep their words readable.
 
 Every card word sits in a `.cn-word` span and stays on one line. All words
 start at the card's base font size; `fitWord` in `Lobby.tsx` shrinks a word

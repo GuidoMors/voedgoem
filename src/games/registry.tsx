@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 export function GameLobby({ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls, connected, drawingError }: { snapshot: LobbySnapshot; userId: string; isHost: boolean; isAdmin: boolean; isDisplay?: boolean; send: Send; hostControls?: ReactNode; connected?: boolean; drawingError?: { userId: string } | null }) {
   switch (snapshot.game) {
     case "blokus": return <BlokusLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
-    case "codenames": return <CodenamesLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
+    case "codenames": return <CodenamesLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls }} />;
     case "cookaloor": return <CookaloorLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
     case "droewgoem": return <DroewgoemLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, connected, drawingError }} />;
     case "dworf": return <DworfLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls }} />;

@@ -277,6 +277,53 @@ test("31 Seconds always plays to 31 and gives each player the screen for their p
   assert.match(render("Ben", { ...hidden, scores: { red: 36, blue: 20 }, turn: "blue", overtime: true }), /team-blue ts-overtime"><strong>Last chance: Blue needs 16 to tie or 17 to win/);
 });
 
+test("Woerdgoem's face-off lobby lights the right team and says what the start still needs", async t => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { CodenamesLobby } = await import("./games/codenames/Lobby.tsx");
+  const originalWindow = globalThis.window;
+  globalThis.window = { innerWidth: 1440, devicePixelRatio: 1 };
+  t.after(() => {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  });
+  const seats = [
+    { id: "a", username: "Alice", team: "red", role: "spymaster", connected: true },
+    { id: "b", username: "Bob", team: "red", role: "operative", connected: true },
+    { id: "c", username: "Cleo", team: "blue", role: "spymaster", connected: true }
+  ];
+  const snapshot = {
+    name: "Friday night", phase: "lobby", seats, spectators: [{ id: "d", username: "Dirk" }], host: { id: "a", name: "Alice" },
+    maxPlayers: 20, wordCount: 25, wordPoolSize: 100, hintLimit: 3, draftTurn: "blue", myQuestion: null
+  };
+  const render = (overrides, userId = "a", isHost = true) => renderToStaticMarkup(createElement(CodenamesLobby, {
+    snapshot: { ...snapshot, ...overrides }, userId, isHost, isAdmin: false, send: () => {}
+  }));
+  const lit = html => [...html.matchAll(/cn-team-(red|blue) lit/g)].map(match => match[1]);
+
+  const lobby = render({});
+  assert.deepEqual(lit(lobby), ["red", "blue"]);
+  assert.match(lobby, />Start draft<\/button>/);
+  assert.match(render({ seats: seats.slice(0, 2) }), /disabled="">Blue still needs a spymaster<\/button>/);
+  assert.doesNotMatch(render({}, "d", false), /Start draft<|Scramble|Remove Bob/);
+
+  const draft = render({ phase: "draft" });
+  assert.deepEqual(lit(draft), ["blue"]);
+  assert.match(draft, /Cleo picks next/);
+  assert.doesNotMatch(draft, /aria-label="Draft Dirk"/);
+  assert.match(draft, /disabled="">Blue still needs an operative<\/button>/);
+  assert.match(render({ phase: "draft" }, "c", false), /aria-label="Draft Dirk"/);
+
+  const playing = {
+    phase: "playing", board: [{ word: "Moon", color: null, revealed: false, hint: null, tags: [] }], history: [], recommendations: [],
+    turn: "red", winner: null, clue: null, remaining: { red: 9, blue: 8 }, turnEndsAt: null, timeBank: null, now: 0, hintsLeft: 3
+  };
+  assert.deepEqual(lit(render(playing)), ["red"]);
+  assert.match(render(playing), /aria-label="Clue, one word"/);
+  assert.match(render(playing, "b", false), /Alice is thinking of a clue…/);
+  assert.deepEqual(lit(render({ ...playing, phase: "results", winner: "blue", endReason: "assassin" })), ["blue"]);
+});
+
 test("Woerdgoem results put authors and individual votes on their matching card", async () => {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
