@@ -183,8 +183,8 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   const view = acting ? ({ ...snapshot, ...botView } as LobbySnapshot) : snapshot;
   const turnBotId = getTurnBotId(snapshot);
   const supportsAutopilot = snapshot.game !== "waar-ligt-dat-land" && snapshot.game !== "droewgoem";
-  // 31 Seconds and Dworf keep the test bots in their Host controls menu, which is already the collapsed toggle.
-  const botsInHostMenu = snapshot.game === "thirtyone" || snapshot.game === "dworf";
+  // 31 Seconds, Dworf and Pass Time keep the test bots in their Host controls menu, which is already the collapsed toggle.
+  const botsInHostMenu = snapshot.game === "thirtyone" || snapshot.game === "dworf" || snapshot.game === "pass-time";
   const thirtyoneStarted = snapshot.game === "thirtyone" && (snapshot.phase === "playing" || snapshot.phase === "results");
   const botSlot = droewPlaying || droewRoundsResults ? document.getElementById("droewgoem-bot-slot") : null;
   const kickSlot = snapshot.game === "droewgoem" && snapshot.phase === "playing"
@@ -234,14 +234,14 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   return (
     <AvatarsContext.Provider value={avatars}>
     <div className="page">
-          {!droewRoundsResults && snapshot.game !== "werewolves" && snapshot.game !== "dworf" && snapshot.game !== "wordle-pvp" && !thirtyoneStarted && <div className="row between">
+          {!droewRoundsResults && snapshot.game !== "werewolves" && snapshot.game !== "dworf" && snapshot.game !== "pass-time" && snapshot.game !== "wordle-pvp" && !thirtyoneStarted && <div className="row between">
             <h1>{snapshot.name}</h1>
             <div className="row lobby-head-right">
               <span className="host-tag">Hosted by {snapshot.host.name}{status === "reconnecting" && " · reconnecting…"}</span>
               <div id="lobby-head-actions" className="lobby-head-actions" />
             </div>
           </div>}
-          {(droewPlaying || droewRoundsResults || snapshot.game === "werewolves" || snapshot.game === "dworf" || snapshot.game === "wordle-pvp" || thirtyoneStarted) && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}
+          {(droewPlaying || droewRoundsResults || snapshot.game === "werewolves" || snapshot.game === "dworf" || snapshot.game === "pass-time" || snapshot.game === "wordle-pvp" || thirtyoneStarted) && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}
           {notice && <p className="error lobby-notice" role="alert">{notice}</p>}
           {acting && !droewRoundsResults && <p className="cn-status">Controlling <strong>{bot.username}</strong>. Everything you do is done as this bot.</p>}
           <GameLobby

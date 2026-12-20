@@ -16,7 +16,7 @@
 - The top-left `voedgoem` brand must always use the shared `'Press Start 2P', 'Courier New', monospace` font, even when the game theme changes its color. Never override `.topbar .brand` with another font.
 - Every lobby player identity must use the shared `Person` component. Pass `isYou` to show the self border and `disconnected` to grey out disconnected names. Do not add separate You, Connected, Offline or Waiting player pills in lobby player bars.
 - Statistics game selection must be a single `<select>` dropdown. Do not add per-game statistics tab buttons.
-- The shared test-bot panel must start collapsed and use one accessible toggle in every lobby. Keep the panel implementation shared in `LobbyPage.tsx`; do not add game-specific bot-panel expansion layouts. In 31 Seconds and Dworf the panel sits in the top bar's Host controls menu, and that menu button is its one toggle.
+- The shared test-bot panel must start collapsed and use one accessible toggle in every lobby. Keep the panel implementation shared in `LobbyPage.tsx`; do not add game-specific bot-panel expansion layouts. In 31 Seconds, Dworf and Pass Time the panel sits in the top bar's Host controls menu, and that menu button is its one toggle.
 - For every new game, complete the README's [Adding a game](./README.md#adding-a-game) checklist, including favicon discovery, hub bar styling, and statistics integration. Backend registration alone is not completion.
 - Coordinate protocol, results, and statistics changes with the sibling [server project](../voedgoem-server/PROJECT_CONTEXT.md). Keep authoritative rules and permissions on the server.
 - Validate relevant behavior with the existing tests/build and browser checks; visual changes need more than a successful compilation.

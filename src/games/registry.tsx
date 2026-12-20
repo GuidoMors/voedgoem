@@ -23,7 +23,7 @@ export function GameLobby({ snapshot, userId, isHost, isAdmin, isDisplay, send, 
     case "droewgoem": return <DroewgoemLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, connected, drawingError }} />;
     case "dworf": return <DworfLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls }} />;
     case "kin": return <KinLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls }} />;
-    case "pass-time": return <PassTimeLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />;
+    case "pass-time": return <PassTimeLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls }} />;
     case "tetris": return <TetrisLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, connected }} />;
     case "thirtyone": return <ThirtyOneLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls }} />;
     case "werewolves": return <WerewolvesLobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, hostControls }} />;

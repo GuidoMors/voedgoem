@@ -35,6 +35,7 @@ export interface PassTimeSnapshot extends BaseSnapshot {
     connected: boolean;
     pairedWith: string | null;
     cardCount: number;
+    handColors: ("black" | "white" | "unknown")[];
   }[];
   huddleMessages: { id: string; userId: string; username: string; text: string; createdAt: number }[];
   isPlayer: boolean;
@@ -53,6 +54,7 @@ export interface PassTimeSnapshot extends BaseSnapshot {
   handMoveEndsAt: number | null;
   outcome: "won" | "lost" | null;
   outcomeReason: string | null;
+  outcomeSegment: number | null;
   results: {
     dealtHands: { ownerId: string; playerIds: string[]; cards: PassTimeCard[] }[];
     undealtCards: PassTimeCard[];
