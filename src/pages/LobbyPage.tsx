@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { AvatarsContext, Person } from "../avatar/Avatar";
 import { ChatPanel } from "../components/ChatPanel";
 import { GameLobby } from "../games/registry";
-import { DroewKickMenu } from "../games/droewgoem/Lobby";
+import { DroewChat } from "../games/droewgoem/Chat";
+import { DroewHostMenu } from "../games/droewgoem/HostMenu";
 import type { AfterGame } from "../games/tetris/EndButtons";
 import type { Send } from "../games/types";
 import { useLobbyConnection } from "../useLobbyConnection";
@@ -93,9 +94,6 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   const gameId = snapshot?.game;
   const playing = !!snapshot && snapshot.phase === "playing";
   useEffect(() => {
-    if (gameId === "droewgoem" && playing) setBotPanelOpen(false);
-  }, [gameId, playing]);
-  useEffect(() => {
     if (!snapshot) return;
     const bots = user.isAdmin && snapshot.game === "cookaloor" && snapshot.phase === "playing"
       ? snapshot.bots.filter(bot => snapshot.players.some(player => player.id === bot.id))
@@ -181,17 +179,16 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   const botView = bot && snapshot.botViews?.[bot.id];
   const acting = !!bot && !!botView;
   const view = acting ? ({ ...snapshot, ...botView } as LobbySnapshot) : snapshot;
+  const chatStatus = status === "open" ? undefined : status === "connecting" ? "Connecting…" : "Reconnecting…";
   const turnBotId = getTurnBotId(snapshot);
   const supportsAutopilot = snapshot.game !== "waar-ligt-dat-land" && snapshot.game !== "droewgoem";
-  // 31 Seconds, Dworf and Pass Time keep the test bots in their Host controls menu, which is already the collapsed toggle.
-  const botsInHostMenu = snapshot.game === "thirtyone" || snapshot.game === "dworf" || snapshot.game === "pass-time";
+  // 31 Seconds, Dworf, Pass Time and Droewgoem keep the test bots in their Host controls menu, which is already the collapsed toggle.
+  const botsInHostMenu = snapshot.game === "thirtyone" || snapshot.game === "dworf" || snapshot.game === "pass-time" || snapshot.game === "droewgoem";
   const thirtyoneStarted = snapshot.game === "thirtyone" && (snapshot.phase === "playing" || snapshot.phase === "results");
   // Cookaloor opens the test bots from the top bar, next to the other site links.
   const cookaloorLobby = snapshot.game === "cookaloor" && !playing;
-  const botSlot = droewPlaying || droewRoundsResults ? document.getElementById("droewgoem-bot-slot")
-    : cookaloorLobby ? document.getElementById("cookaloor-bot-slot") : null;
-  const kickSlot = snapshot.game === "droewgoem" && snapshot.phase === "playing"
-    ? document.getElementById("droewgoem-bot-slot") : null;
+  const botSlot = cookaloorLobby ? document.getElementById("cookaloor-bot-slot") : null;
+  const droewHostSlot = snapshot.game === "droewgoem" ? document.getElementById("droewgoem-host-slot") : null;
 
   const botControls = user.isAdmin && (snapshot.phase === "lobby" || droewPlaying || snapshot.bots.length > 0) && (
         <section className="card bot-panel">
@@ -237,14 +234,14 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   return (
     <AvatarsContext.Provider value={avatars}>
     <div className="page">
-          {!droewRoundsResults && snapshot.game !== "codenames" && snapshot.game !== "werewolves" && snapshot.game !== "dworf" && snapshot.game !== "pass-time" && snapshot.game !== "wordle-pvp" && snapshot.game !== "cookaloor" && !thirtyoneStarted && <div className="row between">
+          {snapshot.game !== "droewgoem" && snapshot.game !== "codenames" && snapshot.game !== "werewolves" && snapshot.game !== "dworf" && snapshot.game !== "pass-time" && snapshot.game !== "wordle-pvp" && snapshot.game !== "cookaloor" && !thirtyoneStarted && <div className="row between">
             <h1>{snapshot.name}</h1>
             <div className="row lobby-head-right">
               <span className="host-tag">Hosted by {snapshot.host.name}{status === "reconnecting" && " · reconnecting…"}</span>
               <div id="lobby-head-actions" className="lobby-head-actions" />
             </div>
           </div>}
-          {(droewPlaying || droewRoundsResults || snapshot.game === "codenames" || snapshot.game === "werewolves" || snapshot.game === "dworf" || snapshot.game === "pass-time" || snapshot.game === "wordle-pvp" || cookaloorLobby || thirtyoneStarted) && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}
+          {(snapshot.game === "droewgoem" || snapshot.game === "codenames" || snapshot.game === "werewolves" || snapshot.game === "dworf" || snapshot.game === "pass-time" || snapshot.game === "wordle-pvp" || cookaloorLobby || thirtyoneStarted) && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}
           {notice && <p className="error lobby-notice" role="alert">{notice}</p>}
           {acting && !droewRoundsResults && <p className="cn-status">Controlling <strong>{bot.username}</strong>. Everything you do is done as this bot.</p>}
           <GameLobby
@@ -266,12 +263,14 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
               {botControls}
             </> : snapshot.game === "codenames" || snapshot.game === "werewolves" || botsInHostMenu ? botControls || undefined : undefined}
           />
-          {chatOpen && !user.isDisplay && <Modal title="Chat" onClose={onChatClose} wide themeGame={gameId} className="chat-modal"><ChatPanel username={user.username} messages={chatMessages} status={status === "open" ? undefined : status === "connecting" ? "Connecting…" : "Reconnecting…"} error={notice} onSend={text => send({ type: "chat:send", text })} /></Modal>}
-          {(droewPlaying || droewRoundsResults || cookaloorLobby) && botSlot
+          {chatOpen && !user.isDisplay && <Modal title="Chat" onClose={onChatClose} wide themeGame={gameId} className="chat-modal">{view.game === "droewgoem" && view.phase !== "lobby" && view.mode === "rounds"
+            ? <DroewChat snapshot={view} username={acting ? bot.username : user.username} chat={chatMessages} status={chatStatus} error={notice} sendChat={text => send({ type: "chat:send", text })} send={acting ? sendAsBot : send} />
+            : <ChatPanel username={user.username} messages={chatMessages} status={chatStatus} error={notice} onSend={text => send({ type: "chat:send", text })} />}</Modal>}
+          {cookaloorLobby && botSlot
             ? createPortal(botControls, botSlot)
             : !(snapshot.game === "kin" && snapshot.world?.step === "done") && snapshot.game !== "codenames" && snapshot.game !== "werewolves" && snapshot.game !== "cookaloor" && !botsInHostMenu && botControls}
-          {kickSlot && snapshot.game === "droewgoem" && createPortal(<DroewKickMenu players={snapshot.players}
-            userId={user.id} isHost={snapshot.host.id === user.id} isAdmin={user.isAdmin} isDisplay={user.isDisplay} send={send} />, kickSlot)}
+          {droewHostSlot && snapshot.game === "droewgoem" && createPortal(<DroewHostMenu snapshot={snapshot}
+            userId={user.id} isHost={snapshot.host.id === user.id} isAdmin={user.isAdmin} isDisplay={user.isDisplay} send={send}>{botControls}</DroewHostMenu>, droewHostSlot)}
     </div>
     </AvatarsContext.Provider>
   );

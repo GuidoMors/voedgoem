@@ -11,7 +11,7 @@ export interface DroewgoemSnapshot extends BaseSnapshot {
   game: "droewgoem";
   mode: "rounds" | "telephone";
   blindMode: boolean;
-  step: "select" | "draw" | "guess" | "reveal" | "error";
+  step: "select" | "draw" | "answer" | "guess" | "reveal" | "error";
   rounds: number;
   drawSeconds: number;
   telephoneWords: number;
@@ -19,6 +19,9 @@ export interface DroewgoemSnapshot extends BaseSnapshot {
   telephoneGuessSeconds: number;
   round: number;
   stage: number;
+  /** Counts the Rounds turns of this game. Missing from servers that do not send it yet. */
+  turn?: number;
+  turnStartedAt?: number;
   deadline: number;
   now: number;
   error: string | null;
@@ -32,10 +35,12 @@ export interface DroewgoemSnapshot extends BaseSnapshot {
   } | null;
   prompt: string | null;
   hints: { prefix: string; text: string }[];
+  /** The last Rounds prompt, shown with its drawing after a turn and while the next drawer chooses. */
+  answer?: { drawerId: string; words: { prefix: string; text: string }[] } | null;
   strokes: DrawingStroke[];
   drawing?: DrawingMeta;
   victoryChat: boolean;
-  messages: { id: number; username: string; text: string; channel?: "victory" | "hint" }[];
+  messages: { id: number; username: string; text: string; channel?: "victory" | "hint"; userId?: string; at?: number; turn?: number; correct?: "word" | "sentence" }[];
   reactions: { id: number; userId?: string; username: string; emoji: string; at?: number }[];
   reactionOptions: string[];
   telephone: {

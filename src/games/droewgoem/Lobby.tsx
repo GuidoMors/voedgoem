@@ -1,23 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Person } from "../../avatar/Avatar";
 import { FavoredQuestionPrompt } from "../../components/FavoredQuestionPrompt";
-import { HostControlsTab } from "../../components/HostControlsTab";
-import { KickButton } from "../../components/KickButton";
 import type { GameLobbyProps, Send } from "../types";
 import { DrawingCanvas } from "./Canvas";
-import type { DroewgoemPlayer, DroewgoemSnapshot } from "./types";
+import { PeekingPlayers, Reactions, StandingPlayer, Watchers } from "./Players";
+import { Bar, TimeBar } from "./TimeBar";
+import type { DroewgoemSnapshot } from "./types";
 
-function Timer({ deadline, now }: { deadline: number; now: number }) {
-  const [time, setTime] = useState(Date.now());
-  const [offset, setOffset] = useState(() => now - Date.now());
-  useEffect(() => setOffset(now - Date.now()), [now]);
-  useEffect(() => {
-    const timer = window.setInterval(() => setTime(Date.now()), 250);
-    return () => window.clearInterval(timer);
-  }, []);
-  const remaining = Math.max(0, Math.ceil((deadline - (time + offset)) / 1000));
-  return deadline ? <span className="droew-timer" aria-label={`${remaining} seconds remaining`}>{remaining}s</span> : null;
-}
+const SELECT_SECONDS = 30;
+const ANSWER_SECONDS = 5;
 
 type NumberSetting = "rounds" | "drawSeconds" | "telephoneWords" | "telephoneDrawSeconds" | "telephoneGuessSeconds";
 
@@ -29,16 +20,19 @@ function Settings({ snapshot, isHost, isAdmin, isDisplay, connected, send }: {
   const editable = isAdmin && !isDisplay && connected !== false;
   const players = snapshot.players.filter(player => player.active).length;
   const seconds = snapshot.mode === "rounds"
-    ? players * snapshot.rounds * (snapshot.drawSeconds + 30)
+    ? players * snapshot.rounds * (SELECT_SECONDS + snapshot.drawSeconds + ANSWER_SECONDS)
     : 30 + Math.ceil(players / 2) * snapshot.telephoneDrawSeconds + Math.floor(players / 2) * snapshot.telephoneGuessSeconds;
   const visibleFields: NumberSetting[] = snapshot.mode === "rounds"
     ? ["rounds", "drawSeconds"] : ["telephoneWords", "telephoneDrawSeconds", "telephoneGuessSeconds"];
   const isInvalid = (field: NumberSetting) => invalid[field]?.value === snapshot[field] && !!invalid[field]?.invalid;
   const hasInvalid = visibleFields.some(isInvalid);
-  function numberSetting(field: NumberSetting, label: string, min: number, max: number) {
+  const bump = (field: NumberSetting, by: number, min: number, max: number) =>
+    send({ type: "settings", [field]: Math.min(max, Math.max(min, snapshot[field] + by)) });
+  function numberSetting(field: NumberSetting, label: string, min: number, max: number, step = 1) {
     const value = snapshot[field];
-    return <label className="droew-setting" key={field}>
+    return <div className="droew-setting" key={field}>
       <span>{label}</span>
+      <button type="button" aria-label={`Less: ${label}`} disabled={!editable || value <= min} onClick={() => bump(field, -step, min, max)}>−</button>
       <input key={`${field}-${value}-${connected === false ? "offline" : "online"}`} type="number" min={min} max={max} step="1" required
         defaultValue={value} disabled={!editable} aria-label={label} aria-invalid={isInvalid(field)}
         aria-describedby={isInvalid(field) ? `droew-${field}-error` : undefined}
@@ -54,106 +48,70 @@ function Settings({ snapshot, isHost, isAdmin, isDisplay, connected, send }: {
           }
         }}
         onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+      <button type="button" aria-label={`More: ${label}`} disabled={!editable || value >= max} onClick={() => bump(field, step, min, max)}>+</button>
       {isInvalid(field) && <span id={`droew-${field}-error`} className="error">Enter a whole number from {min} to {max}.</span>}
-    </label>;
+    </div>;
   }
-  return <div className="droew-settings">
-    <h2>Admin game settings</h2>
-    <div className="droew-settings-content">
-      <div className="droew-settings-fields">
-        <label className="droew-setting"><span>Mode</span><select value={snapshot.mode} disabled={!editable}
-          onChange={event => send({ type: "settings", mode: event.currentTarget.value })}>
-          <option value="rounds">Rounds</option><option value="telephone">Telephone</option>
-        </select></label>
-        <label className="droew-setting"><span>Blind mode</span><input type="checkbox" checked={snapshot.blindMode ?? false}
-          disabled={!editable} onChange={event => send({ type: "settings", blindMode: event.currentTarget.checked })} /></label>
-        {snapshot.mode === "rounds" ? <>
-          {numberSetting("rounds", "Rounds", 1, 10)}
-          {numberSetting("drawSeconds", "Drawing seconds", 15, 300)}
-        </> : <>
-          {numberSetting("telephoneWords", "Words per sentence", 1, 4)}
-          {numberSetting("telephoneDrawSeconds", "Drawing seconds", 15, 300)}
-          {numberSetting("telephoneGuessSeconds", "Guessing seconds", 15, 300)}
-        </>}
-        <p className="small muted">Estimated maximum timed play: {Math.ceil(seconds / 60)} minutes, excluding the reveal.</p>
-      </div>
+  const mode = (value: DroewgoemSnapshot["mode"], label: string) => <button type="button" aria-pressed={snapshot.mode === value}
+    disabled={!editable} onClick={() => snapshot.mode !== value && send({ type: "settings", mode: value })}>{label}</button>;
+  return <section className="droew-settings" aria-label="Game settings">
+    <div className="droew-modes" role="group" aria-label="Mode">{mode("rounds", "Rounds")}{mode("telephone", "Telephone")}</div>
+    {snapshot.mode === "rounds" ? <>
+      {numberSetting("rounds", "Rounds", 1, 10)}
+      {numberSetting("drawSeconds", "Drawing seconds", 15, 300, 5)}
+    </> : <>
+      {numberSetting("telephoneWords", "Words per sentence", 1, 4)}
+      {numberSetting("telephoneDrawSeconds", "Drawing seconds", 15, 300, 5)}
+      {numberSetting("telephoneGuessSeconds", "Guessing seconds", 15, 300, 5)}
+    </>}
+    <label className="droew-setting droew-switch"><span>Blind mode</span><input type="checkbox" checked={snapshot.blindMode ?? false}
+      disabled={!editable} onChange={event => send({ type: "settings", blindMode: event.currentTarget.checked })} /></label>
+    <div className="droew-start-row">
+      <span>{players < 2 ? "At least two players must join." : `At most ${Math.ceil(seconds / 60)} minutes${snapshot.mode === "telephone" ? ", excluding the reveal" : ""}`}</span>
       {isHost && !isDisplay && <button className="primary droew-start" disabled={players < 2 || hasInvalid || connected === false}
         onClick={() => send({ type: "start" })}>Start game</button>}
     </div>
-  </div>;
-}
-
-function Roster({ snapshot, userId, isHost, isAdmin, isDisplay, send }: {
-  snapshot: DroewgoemSnapshot; userId: string; isHost: boolean; isAdmin: boolean; isDisplay?: boolean; send: Send;
-}) {
-  return <section className="card droew-roster">
-    <h2>Players <span className="pill">{snapshot.players.filter(player => player.active).length}/20</span></h2>
-    <ul className="names">{snapshot.players.map(player => <li key={player.id} className="row between">
-      <Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected || !player.active} />
-      <span className="row">{snapshot.mode === "rounds" && snapshot.phase !== "lobby" && <strong>{player.score}</strong>}
-        {snapshot.phase !== "playing" && player.active && <KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} />}</span>
-    </li>)}</ul>
-    {snapshot.phase === "lobby" && !isDisplay && (snapshot.players.some(player => player.id === userId && player.active)
-      ? <button onClick={() => send({ type: "unseat" })}>Spectate</button>
-      : <button className="primary" disabled={snapshot.players.length >= 20} onClick={() => send({ type: "seat" })}>Join game</button>)}
   </section>;
 }
 
-export function DroewKickMenu({ players, userId, isHost, isAdmin, isDisplay, send }: {
-  players: DroewgoemPlayer[]; userId: string; isHost: boolean; isAdmin: boolean; isDisplay?: boolean; send: Send;
-}) {
-  const [open, setOpen] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !menu.current?.contains(event.target)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpen(false);
-        toggle.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-  if ((!isHost && !isAdmin) || isDisplay) return null;
-  const activePlayers = players.filter(player => player.active);
-  return <div className="droew-kick-menu" ref={menu}>
-    <button ref={toggle} type="button" aria-expanded={open} aria-controls="droew-kick-players"
-      onClick={() => setOpen(value => !value)}>Kick</button>
-    {open && <div id="droew-kick-players" className="droew-kick-players" role="group" aria-label="Kick players">
-      {activePlayers.length === 0 ? <p>No players to remove.</p> : <ul className="names">
-        {activePlayers.map(player => <li key={player.id} className="row between">
-          <Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} />
-          <KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} />
+function Lobby({ snapshot, userId, isHost, isAdmin, isDisplay, send, connected }: GameLobbyProps<DroewgoemSnapshot> & { connected?: boolean }) {
+  const players = snapshot.players.filter(player => player.active);
+  const seated = players.some(player => player.id === userId);
+  const max = snapshot.maxPlayers;
+  return <div className="droew-lobby">
+    <Bar fraction={players.length / max}>{players.length} of {max} players</Bar>
+    <header className="droew-title"><h1>{snapshot.name}</h1><p>Hosted by {snapshot.host.name}</p></header>
+    <section aria-label="Players">
+      <ul className={`droew-crowd${players.length > 7 ? " droew-crowd-many" : ""}`}>
+        {players.map(player => <li key={player.id}>
+          <Person id={player.id} name={player.username} size={player.id === userId ? 135 : 115} isYou={player.id === userId} disconnected={!player.connected} />
         </li>)}
-      </ul>}
-    </div>}
+      </ul>
+    </section>
+    <div className="droew-lobby-columns">
+      <div className="droew-lobby-you">
+        <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="droew-question" title="Add a word to the game" answerLabel=""
+          description="This is optional. Your word may be offered during this game." />
+        {!isDisplay && (seated
+          ? <button onClick={() => send({ type: "unseat" })}>Spectate instead</button>
+          : <button className="primary" disabled={snapshot.players.length >= max} onClick={() => send({ type: "seat" })}>Join game</button>)}
+      </div>
+      {isHost || isAdmin ? <Settings {...{ snapshot, isHost, isAdmin, isDisplay, send, connected }} />
+        : <section className="droew-settings droew-waiting" aria-label="Game settings">
+          <h2>Waiting for {snapshot.host.name} to start</h2>
+          <p>{snapshot.mode === "rounds"
+            ? `Rounds: ${snapshot.rounds} ${snapshot.rounds === 1 ? "round" : "rounds"}, ${snapshot.drawSeconds} seconds per drawing`
+            : `Telephone: ${snapshot.telephoneWords} ${snapshot.telephoneWords === 1 ? "word" : "words"} per sentence, ${snapshot.telephoneDrawSeconds} seconds to draw and ${snapshot.telephoneGuessSeconds} to guess`}
+            {snapshot.blindMode && ". Blind mode is on"}.</p>
+        </section>}
+    </div>
+    {snapshot.spectators.length > 0 && <section className={`droew-lobby-watchers${snapshot.spectators.length > 2 ? " droew-lobby-watchers-many" : ""}`} aria-label="Spectators">
+      <h2>Watching</h2>
+      <ul>{snapshot.spectators.map(person => <li key={person.id}>
+        <Person id={person.id} name={person.username} size={105} view="frontleft" isYou={person.id === userId} />
+      </li>)}</ul>
+    </section>}
   </div>;
-}
-
-function Spectators({ snapshot, userId, isAdmin, send }: {
-  snapshot: DroewgoemSnapshot; userId: string; isAdmin: boolean; send: Send;
-}) {
-  return <aside className="card droew-spectators">
-    <h2>Spectators <span className="pill">{snapshot.spectators.length}</span></h2>
-    {snapshot.spectators.length === 0 ? <p className="muted">No spectators.</p> : <ul className="names">
-      {snapshot.spectators.map(person => <li className="row between" key={person.id}>
-        <Person id={person.id} name={person.username} isYou={person.id === userId} />
-        {isAdmin && snapshot.phase === "playing" && snapshot.mode === "rounds" &&
-          !snapshot.players.some(player => player.id === person.id) &&
-          <button onClick={() => send({ type: "add_player", userId: person.id })}>Add player</button>}
-      </li>)}
-    </ul>}
-  </aside>;
 }
 
 function GuessForm({ send, messages, username, victory = false }: {
@@ -161,9 +119,17 @@ function GuessForm({ send, messages, username, victory = false }: {
 }) {
   const [text, setText] = useState("");
   const [pending, setPending] = useState<{ after: number; text: string } | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // On touch screens this would open the keyboard over the drawing.
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (document.querySelector('[role="dialog"][aria-modal="true"]') ||
+        document.activeElement?.matches("input, select, textarea")) return;
+    input.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     if (pending && messages.some(message => message.id > pending.after && message.username === username &&
-      (message.text === pending.text || message.text === "correctly guessed a word!" || message.text === "correctly guessed the sentence!"))) {
+      (message.correct || message.text === pending.text))) {
       setText(current => current === pending.text ? "" : current);
       setPending(null);
     }
@@ -178,17 +144,9 @@ function GuessForm({ send, messages, username, victory = false }: {
   }
   return <form className={`droew-guess${victory ? " droew-victory-form" : ""}`} onSubmit={submit} data-draw-control>
     <label htmlFor="droew-guess-input">{victory ? "Victory chat" : "Your guess"}</label>
-    <div className="row"><input id="droew-guess-input" maxLength={120} value={text} onChange={event => setText(event.target.value)} />
+    <div className="row"><input ref={input} id="droew-guess-input" maxLength={120} value={text} onChange={event => setText(event.target.value)} />
       <button className="primary" disabled={!text.trim()}>{victory ? "Send" : "Guess"}</button></div>
   </form>;
-}
-
-function GuessHistory({ messages }: { messages: DroewgoemSnapshot["messages"] }) {
-  return <div className="droew-messages" aria-live="polite">{messages.map(message =>
-    <p key={message.id} className={message.channel === "victory" ? "droew-victory-message" : undefined}>
-      {message.channel !== "hint" && <><strong>{message.username}:</strong> </>}{message.text}
-    </p>
-  )}</div>;
 }
 
 function ReactionPicker({ options, send }: { options: string[]; send: Send }) {
@@ -216,7 +174,7 @@ function ReactionPicker({ options, send }: { options: string[]; send: Send }) {
   }, [open]);
   return <div ref={picker}>
     <button ref={toggle} type="button" aria-label="Emotes" aria-expanded={open} aria-controls="droew-emote-picker"
-      disabled={!options.length} onClick={() => setOpen(value => !value)}>👍</button>
+      disabled={!options.length} onClick={() => setOpen(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h4v10H3zM7 11l4-8c2 0 3 1 3 3l-1 4h6c1.5 0 2.2 1 2 2.4l-1.2 6.8c-.2 1-1 1.8-2 1.8H7" /></svg></button>
     {open && <div id="droew-emote-picker" className="droew-emote-picker" role="group" aria-label="Choose an emote">
       {options.map(emoji => <button key={emoji} type="button" aria-label={`React ${emoji}`}
         onClick={() => { send({ type: "reaction", emoji }); setOpen(false); toggle.current?.focus(); }}>{emoji}</button>)}
@@ -224,98 +182,116 @@ function ReactionPicker({ options, send }: { options: string[]; send: Send }) {
   </div>;
 }
 
-function ReactionEffect({ reaction, clockOffset }: {
-  reaction: DroewgoemSnapshot["reactions"][number] & { at: number }; clockOffset: number;
-}) {
-  const [elapsed] = useState(() => Math.max(0, Date.now() - clockOffset - reaction.at));
-  const [finished, setFinished] = useState(false);
-  if (finished) return null;
-  return <span className="droew-roster-reaction" style={{ animationDelay: `-${elapsed}ms` }}
-    onAnimationEnd={() => setFinished(true)}
-    aria-label={`${reaction.username} reacted ${reaction.emoji}`}>{reaction.emoji}</span>;
+/** The sentence for guessers: letters that are still hidden are blanks. */
+function Hint({ text }: { text: string }) {
+  if (!text.includes("_")) return <strong className="droew-word">{text}</strong>;
+  return <strong className="droew-word" role="img" aria-label={text.split("").join(" ").replace(/_/g, "blank")}>
+    {text.split(" ").map((word, index) => <span className="droew-blanks" key={index}>
+      {Array.from(word).map((letter, position) => <span className={letter === "_" || /[\p{L}\p{N}]/u.test(letter) ? "droew-blank" : undefined} key={position}>{letter === "_" ? "" : letter}</span>)}
+    </span>)}
+  </strong>;
 }
 
-function GameScreen({ snapshot, userId, isAdmin, isDisplay, send, connected, drawingError }: {
-  snapshot: DroewgoemSnapshot; userId: string; isAdmin: boolean; isDisplay?: boolean; send: Send;
+function GameScreen({ snapshot, userId, isDisplay, send, connected, drawingError }: {
+  snapshot: DroewgoemSnapshot; userId: string; isDisplay?: boolean; send: Send;
   connected?: boolean; drawingError?: { userId: string } | null;
 }) {
-  const [roster, setRoster] = useState<"players" | "spectators">("players");
   const assignment = snapshot.telephone;
   const [text, setText] = useState(assignment?.draft.text ?? "");
   useEffect(() => setText(assignment?.draft.text ?? ""), [assignment?.stage, userId]);
+  const sendText = (value: string) => send({ type: "telephone_text", text: value, stage: assignment?.stage });
+  useEffect(() => {
+    // What was typed while offline never reached the server.
+    if (connected && !isDisplay && snapshot.step === "guess" && assignment && !assignment.draft.done && text !== assignment.draft.text) sendText(text);
+  }, [connected]);
   const rounds = snapshot.mode === "rounds";
   const player = snapshot.players.find(item => item.id === userId && item.active);
   const drawer = snapshot.players.find(item => item.id === snapshot.drawerId);
+  const answer = snapshot.answer;
   const selectingPlayers = snapshot.players.filter(item => snapshot.selectingPlayerIds?.includes(item.id));
   const drawing = snapshot.step === "draw" &&
     (rounds ? drawer?.id === userId : !!assignment);
   const blind = !!snapshot.blindMode && snapshot.step === "draw" &&
     (rounds ? drawer?.id === userId : !!assignment);
-  const visibleSpectators = roster === "spectators" && snapshot.spectators.length > 0;
   const clockOffset = useMemo(() => Date.now() - snapshot.now, [snapshot.now]);
-  const reactionsFor = (id: string, username: string) => snapshot.reactions.filter(
-    (entry): entry is typeof entry & { at: number } =>
-      typeof entry.at === "number" && (entry.userId === id || (!entry.userId && entry.username === username))
-  ).map(reaction => <ReactionEffect key={reaction.id} reaction={reaction} clockOffset={clockOffset} />);
-  const strokes = snapshot.step === "draw"
+  // Your last message this turn: the hint stays until your own next guess.
+  const turnHint = !drawing && !snapshot.victoryChat ? snapshot.messages.filter(message =>
+    (!snapshot.turn || message.turn === snapshot.turn) && (message.channel === "hint" || message.userId === userId)).at(-1) : undefined;
+  // In Rounds the drawer stands at the bottom; in Telephone everyone works at once, so that is you.
+  const standing = rounds ? drawer?.active ? drawer : undefined : player;
+  const choosing = snapshot.step === "select" && !!snapshot.selection?.choices.length;
+  const total = snapshot.step === "select" ? SELECT_SECONDS : snapshot.step === "answer" ? ANSWER_SECONDS
+    : rounds ? snapshot.drawSeconds : snapshot.step === "draw" ? snapshot.telephoneDrawSeconds : snapshot.telephoneGuessSeconds;
+  const strokes = answer ? snapshot.strokes : snapshot.step === "draw"
     ? rounds ? snapshot.strokes : assignment?.draft.strokes ?? []
     : !rounds && snapshot.step === "guess" && assignment?.source?.kind === "draw" ? assignment.source.strokes : [];
-  const drawingBoard = snapshot.step === "draw"
+  const drawingBoard = answer ? snapshot.drawing : snapshot.step === "draw"
     ? rounds ? snapshot.drawing : assignment?.draft.drawing
     : !rounds && snapshot.step === "guess" && assignment?.source?.kind === "draw" ? assignment.source.drawing : undefined;
   const finished = assignment && <button className="primary" disabled={assignment.draft.done || connected === false || isDisplay}
-    onClick={() => send({ type: "finished", done: true })}>
+    onClick={() => {
+      if (snapshot.step === "guess") sendText(text);
+      send({ type: "finished", done: true, stage: assignment.stage });
+    }}>
     Finished
   </button>;
+  const note = standing && standing.id !== userId ? snapshot.step === "select" ? "is choosing" : snapshot.step === "draw" ? "is drawing" : undefined : undefined;
+  const waiting = selectingPlayers.map(item => <h2 className="droew-waiting-player" key={item.id}>
+    Waiting for <Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected || !item.active} /> to choose their words
+  </h2>);
+  const controls = <>
+    {rounds && snapshot.step === "draw" && !drawing && !isDisplay && <div className="droew-guess-controls" data-draw-control>
+      <ReactionPicker key={`reaction-${snapshot.round}-${snapshot.drawerId}`} options={snapshot.reactionOptions ?? []} send={send} />
+      {player && <div className="droew-guess-field">
+        {turnHint?.channel === "hint" && <p className="droew-guess-hint" role="status">{turnHint.text}</p>}
+        <GuessForm key={`${snapshot.round}-${snapshot.drawerId}`} send={send} messages={snapshot.messages} username={player.username} victory={snapshot.victoryChat} />
+      </div>}
+    </div>}
+    {!rounds && snapshot.step === "guess" && assignment && <div className="droew-guess-controls" data-draw-control>
+      <label className="droew-guess">Your guess<textarea maxLength={200} rows={2} disabled={assignment.draft.done} value={text} onChange={event => {
+        setText(event.target.value);
+        sendText(event.target.value);
+      }} /></label>{finished}
+    </div>}
+    {!rounds && snapshot.step === "draw" && finished}
+    {choosing && <p className="droew-choose-note">{snapshot.selection?.groups && snapshot.selection.groups.length > 1
+      ? "Pick one word in every row. It starts as soon as the sentence is complete." : "Pick the word you want to draw."}</p>}
+  </>;
   return <div className="droew-screen">
+    <TimeBar deadline={snapshot.deadline} now={snapshot.now} totalSeconds={total}
+      title={rounds ? `Round ${snapshot.round} of ${snapshot.rounds}` : snapshot.step === "select" ? "Telephone" : `Telephone, step ${snapshot.stage + 1} of ${snapshot.players.length}`} />
     <DrawingCanvas strokes={strokes} editable={drawing && !isDisplay && connected !== false} send={send} fullscreen blind={blind}
       drawing={drawingBoard} connected={connected !== false}
       drawingKey={`${snapshot.mode}-${snapshot.round}-${snapshot.stage}-${snapshot.step}-${snapshot.drawerId}-${userId}`}
       drawingError={drawingError} userId={userId}
-      label={drawing ? "Your drawing canvas" : "Current drawing"}
-      extraControls={!rounds && snapshot.step === "draw" ? finished : undefined} />
-    <aside className="droew-player-sidebar">
-      <div className="droew-roster-scroll">
-      {snapshot.spectators.length > 0 ? <div className="droew-roster-toggle" data-draw-control>
-        <button aria-pressed={!visibleSpectators} onClick={() => setRoster("players")}>Players ({snapshot.players.filter(item => item.active).length})</button>
-        <button aria-pressed={visibleSpectators} onClick={() => setRoster("spectators")}>Spectators ({snapshot.spectators.length})</button>
-      </div> : <h2>Players</h2>}
-      <ul className={`names${visibleSpectators ? "" : " droew-player-list"}`}>
-        {visibleSpectators ? snapshot.spectators.map(person =>
-          <li className="row between" key={person.id}>
-            {reactionsFor(person.id, person.username)}
-            <span className="row droew-roster-identity"><Person id={person.id} name={person.username} isYou={person.id === userId} /></span>
-            {isAdmin && rounds && !snapshot.players.some(item => item.id === person.id) &&
-              <button onClick={() => send({ type: "add_player", userId: person.id })}>Add player</button>}
-          </li>
-        ) : snapshot.players.map(item => {
-          const currentDrawer = rounds && item.id === snapshot.drawerId;
-          return <li className={`row between${currentDrawer ? " droew-current-drawer" : ""}`} key={item.id}
-            aria-label={currentDrawer ? `${item.username}, current drawer` : undefined}>
-            {reactionsFor(item.id, item.username)}
-            <span className="row droew-roster-identity"><Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected || !item.active} /></span>
-            {rounds && <strong className="droew-roster-score">{item.score}</strong>}
-          </li>;
-        })}
-      </ul>
-      </div>
-    </aside>
-    <div className="droew-screen-heading">
-      <div>{rounds ? `Round ${snapshot.round} / ${snapshot.rounds}` : `Telephone ${snapshot.stage + 1} / ${snapshot.players.length}`} <Timer deadline={snapshot.deadline} now={snapshot.now} /></div>
-      {blind && <p className="small">Blind mode: your drawing is hidden.</p>}
-      {snapshot.step !== "select" && (rounds
-        ? <div className="droew-hints">{snapshot.hints.map((hint, index) =>
-          <span key={index}>{hint.prefix && <span>{hint.prefix} </span>}<strong>{hint.text}</strong> </span>)}</div>
+      label={drawing ? "Your drawing canvas" : answer ? "Last drawing" : "Current drawing"}
+      lead={standing && <StandingPlayer {...{ snapshot, userId, clockOffset, note }} player={standing} />}
+      controls={controls} />
+    <PeekingPlayers {...{ snapshot, userId, clockOffset }} players={snapshot.players.filter(item => item.active && item.id !== standing?.id)} />
+    <Watchers people={snapshot.spectators} userId={userId}>
+      {person => <Reactions snapshot={snapshot} clockOffset={clockOffset} id={person.id} username={person.username} />}
+    </Watchers>
+    {answer && <div className="droew-screen-heading droew-answer" aria-live="polite">
+      <p>{snapshot.players.find(item => item.id === answer.drawerId)?.username ?? "The drawer"} drew</p>
+      <h1 className="droew-hints">{answer.words.map((word, index) => <Fragment key={index}>
+        {word.prefix && <span className="droew-connector">{word.prefix}</span>}<strong className="droew-word">{word.text}</strong>
+      </Fragment>)}</h1>
+      {waiting}
+    </div>}
+    {!answer && (snapshot.step !== "select" || blind) && <div className="droew-screen-heading">
+      {rounds
+        ? <h1 className="droew-hints">{snapshot.hints.map((hint, index) => <Fragment key={index}>
+          {hint.prefix && <span className="droew-connector">{hint.prefix}</span>}<Hint text={hint.text} />
+        </Fragment>)}</h1>
         : assignment ? snapshot.step === "draw"
-          ? <p className="droew-prompt">{snapshot.stage === 0 ? snapshot.prompt : assignment.source?.text}</p>
-          : <p>What was this drawing's prompt?{!assignment.source && " No drawing submitted."}</p>
-        : <p>Players are working on their private chains.</p>)}
-    </div>
-    {snapshot.step === "select" && <section className="droew-selection" data-draw-control>
-      {snapshot.selection?.choices.length ? <h2>Choose your drawing prompt</h2> : <div aria-live="polite">
-        {selectingPlayers.length ? selectingPlayers.map(item => <h2 className="droew-waiting-player" key={item.id}>
-          Waiting for <Person id={item.id} name={item.username} isYou={item.id === userId} disconnected={!item.connected || !item.active} /> to choose their words
-        </h2>) : <h2>Waiting for word selection</h2>}
+          ? <h1 className="droew-prompt">{snapshot.stage === 0 ? snapshot.prompt : assignment.source?.text}</h1>
+          : <h1 className="droew-prompt droew-question-line">What was this drawing's prompt?{!assignment.source && " No drawing submitted."}</h1>
+        : <h1 className="droew-prompt droew-question-line">Players are working on their private chains.</h1>}
+      {blind && <p>Blind mode: your drawing is hidden.</p>}
+    </div>}
+    {snapshot.step === "select" && !answer && <section className="droew-selection" data-draw-control>
+      {snapshot.selection?.choices.length ? <h1>Choose your drawing prompt</h1> : <div aria-live="polite">
+        {waiting.length ? waiting : <h2>Waiting for word selection</h2>}
       </div>}
       {snapshot.selection && <>
         {snapshot.selection.choices.length > 0 && (snapshot.selection.groups
@@ -324,33 +300,18 @@ function GameScreen({ snapshot, userId, isAdmin, isDisplay, send, connected, dra
               {groupIndex > 0 && <p className="droew-selection-prefix">{group.prefix}</p>}
               <div className="droew-choices" role="group" aria-label={`Word ${groupIndex + 1}`}>
                 {group.choices.map((choice, index) =>
-                  <button key={`${choice.word}-${index}`} className="primary" aria-pressed={group.selected === index}
+                  <button key={`${choice.word}-${index}`} aria-pressed={group.selected === index}
                     disabled={choice.disabled} onClick={() => send({ type: "choose", group: groupIndex, index })}>{choice.word}</button>)}
               </div>
             </div>)}</div>
           : <>
             <p>Word {snapshot.selection.selected.length + 1} of {snapshot.selection.total}</p>
             <div className="droew-choices">{snapshot.selection.choices.map((word, index) =>
-              <button key={`${word}-${index}`} className="primary" onClick={() => send({ type: "choose", index })}>{word}</button>)}</div>
+              <button key={`${word}-${index}`} onClick={() => send({ type: "choose", index })}>{word}</button>)}</div>
             {snapshot.selection.selected.length > 0 && <p>Selected: {snapshot.selection.selected.join(", ")}</p>}
           </>)}
       </>}
     </section>}
-    {rounds && <aside className="droew-game-chat">
-      <h2>Guesses</h2><GuessHistory messages={snapshot.messages} />
-      {snapshot.step === "draw" && drawing && !isDisplay && player && snapshot.victoryChat &&
-        <GuessForm key={`${snapshot.round}-${snapshot.drawerId}`} send={send} messages={snapshot.messages} username={player.username} victory />}
-    </aside>}
-    {rounds && snapshot.step === "draw" && !drawing && !isDisplay && <div className="droew-bottom-controls droew-guess-controls" data-draw-control>
-      <ReactionPicker key={`reaction-${snapshot.round}-${snapshot.drawerId}`} options={snapshot.reactionOptions ?? []} send={send} />
-      {player && <GuessForm key={`${snapshot.round}-${snapshot.drawerId}`} send={send} messages={snapshot.messages} username={player.username} victory={snapshot.victoryChat} />}
-    </div>}
-    {!rounds && snapshot.step === "guess" && assignment && <div className="droew-bottom-controls" data-draw-control>
-      <label>Your guess <textarea maxLength={200} disabled={assignment.draft.done} value={text} onChange={event => {
-        setText(event.target.value);
-        send({ type: "telephone_text", text: event.target.value });
-      }} /></label>{finished}
-    </div>}
   </div>;
 }
 
@@ -361,6 +322,10 @@ function Results({ snapshot, userId, isHost, send, connected }: { snapshot: Droe
   const reveal = snapshot.reveal;
   const entry = reveal?.entries.at(-1);
   const authorId = entry?.playerId ?? reveal?.ownerId;
+  // A double-click is one step: `clicks` counts quick clicks in a row, and is 0 for the keyboard.
+  const revealStep = (type: "reveal_next" | "reveal_back", clicks: number) => {
+    if (clicks < 2) send({ type, ...(reveal ? { chain: reveal.chain - 1, entry: reveal.entries.length } : {}) });
+  };
   const author = snapshot.players.find(player => player.id === authorId);
   const votes = snapshot.revealDone && snapshot.recommendations.length > 0 && <div className="droew-votes"><h3>Favored Question answers</h3>
     {snapshot.recommendations.map(item => <div className="droew-vote" key={item.id}>
@@ -378,7 +343,7 @@ function Results({ snapshot, userId, isHost, send, connected }: { snapshot: Droe
         {[1, 2, 3].map(place => <section className={`droew-podium-place droew-podium-place-${place}`} key={place} aria-label={`Place ${place}`}>
           <ul className="droew-podium-players">
             {ranked.filter(item => item.place === place).map(({ player }) => <li key={player.id}>
-              <Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} />
+              <Person id={player.id} name={player.username} size={110} isYou={player.id === userId} disconnected={!player.connected} />
               <strong aria-label={`${player.score} points`}>{player.score}</strong>
             </li>)}
           </ul>
@@ -402,7 +367,7 @@ function Results({ snapshot, userId, isHost, send, connected }: { snapshot: Droe
         {reveal ? <>
           <p className="droew-reveal-chain">Chain {reveal.chain} / {reveal.total}</p>
           {authorId && <div className="droew-reveal-author">
-            <Person id={authorId} name={author?.username ?? "Player"} size={68} isYou={authorId === userId} disconnected={author ? !author.connected : false} />
+            <Person id={authorId} name={author?.username ?? "Player"} size={100} isYou={authorId === userId} disconnected={author ? !author.connected : false} />
           </div>}
           <div className="droew-reveal-content">
             <p className="droew-reveal-kind">{entry ? entry.kind === "draw" ? "Drawing" : "Guess" : "Original prompt"}</p>
@@ -411,8 +376,11 @@ function Results({ snapshot, userId, isHost, send, connected }: { snapshot: Droe
               : <p className="droew-reveal-empty">No drawing submitted. The fallback is the most recent drawing, or a blank canvas if none exists.</p>
               : <p className={entry && !entry.text ? "droew-reveal-empty" : "droew-reveal-text"}>{entry ? entry.text || "No guess submitted. The fallback is the most recent guess or the original prompt." : reveal.prompt}</p>}
           </div>
-          {isHost && <button className="primary" onClick={() => send({ type: "reveal_next" })}>Next</button>}
         </> : <p>All chains revealed.</p>}
+        {isHost && <div className="droew-reveal-steps">
+          <button disabled={reveal?.chain === 1 && !reveal.entries.length} onClick={event => revealStep("reveal_back", event.detail)}>Back</button>
+          {reveal && <button className="primary" onClick={event => revealStep("reveal_next", event.detail)}>Next</button>}
+        </div>}
       </div>
       {votes}
     </>}
@@ -422,30 +390,16 @@ function Results({ snapshot, userId, isHost, send, connected }: { snapshot: Droe
 
 export function DroewgoemLobby({ snapshot, userId, isHost, isAdmin, isDisplay, send, connected, drawingError }: GameLobbyProps<DroewgoemSnapshot> & { connected?: boolean; drawingError?: { userId: string } | null }) {
   const playing = snapshot.phase === "playing";
-  if (snapshot.phase === "lobby") return <div className="droew-lobby">
-    <div className="droew-rosters">
-      <Roster {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />
-      <Spectators {...{ snapshot, userId, isAdmin, send }} />
-    </div>
-    <FavoredQuestionPrompt question={snapshot.myQuestion} send={send} className="droew-question"
-      description="Answer optionally; your answer may be offered during this game." />
-    {(isHost || isAdmin) && <HostControlsTab>
-      <Settings {...{ snapshot, isHost, isAdmin, isDisplay, send, connected }} />
-    </HostControlsTab>}
-  </div>;
+  if (snapshot.phase === "lobby") return <Lobby {...{ snapshot, userId, isHost, isAdmin, isDisplay, send, connected }} />;
 
-  if (playing && snapshot.step !== "error") return <GameScreen {...{ snapshot, userId, isAdmin, isDisplay, send, connected, drawingError }} />;
+  if (playing && snapshot.step !== "error") return <GameScreen {...{ snapshot, userId, isDisplay, send, connected, drawingError }} />;
 
   if (snapshot.phase === "results") {
     return <Results snapshot={snapshot} userId={userId} isHost={isHost} send={send} connected={connected} />;
   }
 
-  return <div className="droew-layout">
-    <div className="droew-main">
-      <Roster {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />
-      {playing && snapshot.step === "error" && <section className="card"><p className="error">{snapshot.error}</p>
-        {isHost && !isAdmin && <button onClick={() => send({ type: "abort" })}>Return to lobby</button>}</section>}
-    </div>
-    <Spectators {...{ snapshot, userId, isAdmin, send }} />
+  return <div className="droew-error">
+    {playing && snapshot.step === "error" && <section><h1>The game stopped</h1><p className="error">{snapshot.error}</p>
+      {isHost && !isAdmin && <button onClick={() => send({ type: "abort" })}>Return to lobby</button>}</section>}
   </div>;
 }

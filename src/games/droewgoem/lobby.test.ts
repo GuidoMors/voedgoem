@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { DroewgoemLobby, DroewKickMenu } from "./Lobby";
+import { applyLogChanges } from "../../snapshot";
+import { tileColors } from "./Canvas";
+import { droewMessages, DroewChat } from "./Chat";
+import { DroewHostMenu } from "./HostMenu";
+import { DroewgoemLobby } from "./Lobby";
+import { latestMessage, leaders } from "./Players";
 import type { DroewgoemSnapshot } from "./types";
 
 const snapshot: DroewgoemSnapshot = {
@@ -23,20 +28,24 @@ function render(isHost: boolean, isAdmin: boolean) {
 
 test("Admin settings and the start button share one lobby section", () => {
   const html = render(true, true);
-  assert.match(html, /<section class="host-controls-tab">[\s\S]*Admin game settings[\s\S]*Mode[\s\S]*Rounds[\s\S]*Drawing seconds[\s\S]*Start game[\s\S]*<\/section>/);
-  assert.equal((html.match(/class="host-controls-tab"/g) ?? []).length, 1);
-  assert.doesNotMatch(html, /Save settings|Host controls|At least two players must join/);
+  assert.match(html, /<section class="droew-settings" aria-label="Game settings">[\s\S]*aria-label="Mode"[\s\S]*Rounds[\s\S]*Drawing seconds[\s\S]*At least two players must join[\s\S]*Start game[\s\S]*<\/section>/);
+  assert.equal((html.match(/class="droew-settings"/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /Save settings|Host controls/);
 });
 
 test("Lobby control permissions remain unchanged", () => {
   const host = render(true, false);
-  assert.match(host, /Admin game settings/);
-  assert.match(host, /<select[^>]*disabled/);
+  assert.match(host, /aria-label="Game settings"/);
+  assert.match(host, /<button type="button" aria-pressed="false" disabled="">Telephone<\/button>/);
+  assert.match(host, /aria-label="More: Rounds" disabled=""/);
   assert.match(host, /Start game/);
   const admin = render(false, true);
-  assert.match(admin, /Admin game settings/);
+  assert.match(admin, /<button type="button" aria-pressed="false">Telephone<\/button>/);
+  assert.match(admin, /aria-label="More: Rounds">/);
   assert.doesNotMatch(admin, /Start game/);
-  assert.doesNotMatch(render(false, false), /Admin game settings/);
+  const player = render(false, false);
+  assert.doesNotMatch(player, /aria-label="Mode"|Start game/);
+  assert.match(player, /Waiting for Host to start[\s\S]*3 rounds, 60 seconds per drawing/);
 });
 
 test("Telephone lobby shows its word count and drawing and guessing timers", () => {
@@ -105,12 +114,12 @@ test("A spectator sees their favored question in the lobby", () => {
     snapshot: { ...snapshot, myQuestion: { category: "animals", preSentence: "", question: "Name an animal", answer: "", answered: false } },
     userId: "spectator", isHost: false, isAdmin: false, send: () => {}
   }));
-  assert.match(html, /Do you want to add a word to a category\?/);
+  assert.match(html, /Add a word to the game/);
   assert.match(html, /Name an animal/);
   assert.match(html, />Submit<\/button>/);
 });
 
-test("Kick controls move out of the player sidebar during gameplay", () => {
+test("Kick controls are only in Host controls", () => {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   Object.defineProperty(globalThis, "window", { value: { devicePixelRatio: 1 }, configurable: true });
   try {
@@ -121,15 +130,14 @@ test("Kick controls move out of the player sidebar during gameplay", () => {
     const view = (phase: "lobby" | "playing", step: "draw" | "error", mode: "rounds" | "telephone" = "rounds") => renderToStaticMarkup(createElement(DroewgoemLobby, {
       snapshot: { ...snapshot, phase, step, mode, players }, userId: "host", isHost: true, isAdmin: true, send: () => {}
     }));
-    assert.match(view("lobby", "draw"), /Remove Other from their position/);
-    assert.doesNotMatch(view("playing", "draw"), /Remove Other from their position/);
-    assert.doesNotMatch(view("playing", "draw", "telephone"), /Remove Other from their position/);
-    assert.doesNotMatch(view("playing", "error"), /Remove Other from their position/);
-    const menu = (isHost: boolean, isAdmin: boolean, isDisplay = false) => renderToStaticMarkup(createElement(DroewKickMenu, {
-      players, userId: "host", isHost, isAdmin, isDisplay, send: () => {}
+    for (const html of [view("lobby", "draw"), view("playing", "draw"), view("playing", "draw", "telephone"), view("playing", "error")]) {
+      assert.doesNotMatch(html, /Kick|Remove Other/);
+    }
+    const menu = (isHost: boolean, isAdmin: boolean, isDisplay = false) => renderToStaticMarkup(createElement(DroewHostMenu, {
+      snapshot: { ...snapshot, players }, userId: "host", isHost, isAdmin, isDisplay, send: () => {}
     }));
-    assert.match(menu(true, false), />Kick<\/button>/);
-    assert.match(menu(false, true), />Kick<\/button>/);
+    assert.match(menu(true, false), /aria-expanded="false"[^>]*>Host controls<\/button>/);
+    assert.match(menu(false, true), />Host controls<\/button>/);
     assert.equal(menu(false, false), "");
     assert.equal(menu(true, true, true), "");
   } finally {
@@ -152,7 +160,7 @@ test("Rounds gameplay presents role-specific controls and reactions beside playe
     spectators: [{ id: "watcher", username: "Watcher" }],
     reactions: [{ id: 1, userId: "other", username: "Other", emoji: "👏", at: 0 }],
     reactionOptions: ["👍", "👏"],
-    messages: [{ id: 2, username: "Other", text: "pear" }]
+    messages: [{ id: 1, username: "Other", text: "plum" }, { id: 2, username: "Other", text: "pear" }]
   };
   const view = (userId: string) => renderToStaticMarkup(createElement(DroewgoemLobby, {
     snapshot: game, userId, isHost: userId === "host", isAdmin: false, send: () => {}
@@ -166,19 +174,21 @@ test("Rounds gameplay presents role-specific controls and reactions beside playe
   assert.doesNotMatch(drawer, />Brush size|Eraser/);
   assert.doesNotMatch(drawer, /aria-label="Emotes"|Your guess/);
   assert.match(drawer, /Other reacted 👏/);
-  assert.match(drawer, /class="droew-roster-reaction"[^>]*>👏<\/span>[\s\S]*class="row droew-roster-identity"/);
+  assert.match(drawer, /<li><span class="droew-reaction"[^>]*>👏<\/span>[\s\S]*Other/);
   assert.match(drawer, /aria-label="Drawing color #000000"/);
-  assert.match(drawer, /Spectators \(1\)/);
-  assert.match(drawer, /pear/);
-  assert.match(drawer, /class="row between droew-current-drawer" aria-label="Host, current drawer"/);
-  assert.doesNotMatch(drawer, /is drawing\./);
+  assert.match(drawer, /aria-label="Spectators">[\s\S]*Watcher/);
+  assert.match(drawer, /class="droew-said" title="pear">pear/);
+  assert.doesNotMatch(drawer, /plum/);
+  assert.match(drawer, /class="droew-standing">[\s\S]*Host/);
+  assert.doesNotMatch(drawer, /is drawing/);
   assert.doesNotMatch(drawer, /Your prompt:/);
   assert.equal((drawer.match(/apple/g) ?? []).length, 1);
   assert.equal((drawer.match(/pyramid/g) ?? []).length, 1);
   assert.match(drawer, /on the/);
   const guesser = view("other");
   assert.doesNotMatch(guesser, /aria-label="Current drawing" tabindex=/);
-  assert.match(guesser, /aria-label="Emotes" aria-expanded="false"[^>]*>👍<\/button>/);
+  assert.match(guesser, /aria-label="Emotes" aria-expanded="false"[^>]*><svg/);
+  assert.match(guesser, /class="droew-standing">[\s\S]*Host[\s\S]*is drawing/);
   assert.doesNotMatch(guesser, /aria-label="React /);
   assert.match(guesser, /Your guess/);
   assert.doesNotMatch(guesser, /Drawing tools|Your prompt:|End game/);
@@ -189,7 +199,7 @@ test("Rounds gameplay presents role-specific controls and reactions beside playe
   }
 });
 
-test("Victory chat uses its own styling and replaces the guess input for finished players and the drawer", () => {
+test("Victory chat replaces the guess input for finished players, and the drawer uses the Chat tab", () => {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   Object.defineProperty(globalThis, "window", { value: { devicePixelRatio: 1 }, configurable: true });
   try {
@@ -208,41 +218,49 @@ test("Victory chat uses its own styling and replaces the guess input for finishe
       const html = renderToStaticMarkup(createElement(DroewgoemLobby, {
         snapshot: game, userId, isHost: userId === "host", isAdmin: false, send: () => {}
       }));
-      assert.match(html, /Victory chat/);
-      assert.match(html, /<button[^>]*>Send<\/button>/);
+      assert.equal(/Victory chat/.test(html), userId === "other");
+      assert.equal(/<button[^>]*>Send<\/button>/.test(html), userId === "other");
       assert.doesNotMatch(html, /Your guess/);
       assert.match(html, /ordinary guess/);
-      assert.match(html, /class="droew-victory-message"[^>]*>[\s\S]*private message/);
+      assert.match(html, /class="droew-said droew-said-victory"[^>]*>private message/);
     }
+    const chat = (victoryChat: boolean) => renderToStaticMarkup(createElement(DroewChat, {
+      snapshot: { ...game, victoryChat }, username: "Host", chat: [], sendChat: () => {}, send: () => {}
+    }));
+    assert.match(chat(true), /Victory chat: only the drawer and players who guessed the sentence can read/);
+    assert.match(chat(true), /data-kind="victory"[\s\S]*private message/);
+    assert.doesNotMatch(chat(false), /Victory chat:/);
   } finally {
     if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
     else Reflect.deleteProperty(globalThis, "window");
   }
 });
 
-test("Private guess hints appear in the guess history without a sender", () => {
+test("A private guess hint appears by the guess field and not as something a player said", () => {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   Object.defineProperty(globalThis, "window", { value: { devicePixelRatio: 1 }, configurable: true });
   try {
     const game: DroewgoemSnapshot = {
       ...snapshot, phase: "playing", step: "draw", drawerId: "host",
+      players: [{ id: "other", username: "Other", active: true, connected: true, score: 0, correct: 0 }],
       messages: [
         { id: 1, username: "Other", text: "appl" },
-        { id: 2, username: "", text: "You are on letter off!", channel: "hint" }
+        { id: 2, username: "", text: "You are one letter off!", channel: "hint" }
       ]
     };
     const html = renderToStaticMarkup(createElement(DroewgoemLobby, {
       snapshot: game, userId: "other", isHost: false, isAdmin: false, send: () => {}
     }));
-    assert.match(html, /<strong>Other:<\/strong> appl/);
-    assert.match(html, /<p>You are on letter off!<\/p>/);
+    assert.match(html, /class="droew-said" title="appl">appl/);
+    assert.match(html, /<p class="droew-guess-hint" role="status">You are one letter off!<\/p>/);
+    assert.equal((html.match(/letter off/g) ?? []).length, 1);
   } finally {
     if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
     else Reflect.deleteProperty(globalThis, "window");
   }
 });
 
-test("The Rounds turn highlight follows the drawer and is absent in Telephone", () => {
+test("The drawer stands at the bottom in Rounds; in Telephone you do", () => {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   Object.defineProperty(globalThis, "window", { value: { devicePixelRatio: 1 }, configurable: true });
   try {
@@ -256,9 +274,12 @@ test("The Rounds turn highlight follows the drawer and is absent in Telephone", 
     const view = (state: DroewgoemSnapshot) => renderToStaticMarkup(createElement(DroewgoemLobby, {
       snapshot: state, userId: "host", isHost: true, isAdmin: false, send: () => {}
     }));
-    assert.match(view(game), /class="row between droew-current-drawer" aria-label="Other, current drawer"/);
-    assert.doesNotMatch(view({ ...game, drawerId: null }), /droew-current-drawer/);
-    assert.doesNotMatch(view({ ...game, mode: "telephone" }), /droew-current-drawer/);
+    const standing = (state: DroewgoemSnapshot) => view(state).match(/class="droew-standing">[\s\S]*?class="person-name">([^<]*)/)?.[1];
+    assert.equal(standing(game), "Other");
+    assert.match(view(game), /is choosing/);
+    assert.equal(standing({ ...game, drawerId: null }), undefined);
+    assert.equal(standing({ ...game, mode: "telephone" }), "Host");
+    assert.doesNotMatch(view({ ...game, mode: "telephone" }), /is choosing/);
   } finally {
     if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
     else Reflect.deleteProperty(globalThis, "window");
@@ -493,5 +514,114 @@ test("Results omit Favored Question answers when none were submitted", () => {
     }));
     assert.doesNotMatch(html, /Favored Question answers|No answers were submitted|droew-results-sidebar/);
     assert.match(html, mode === "rounds" ? /aria-label="Podium"/ : /Telephone reveal/);
+  }
+});
+
+test("The Chat tab shows the current turn or the whole game, in order", () => {
+  const game: DroewgoemSnapshot = {
+    ...snapshot, phase: "playing", step: "draw", turn: 2, turnStartedAt: 100,
+    messages: [
+      { id: 1, userId: "other", username: "Other", text: "old guess", at: 50, turn: 1 },
+      { id: 2, userId: "other", username: "Other", text: "new guess", at: 150, turn: 2 },
+      { id: 3, username: "", text: "close!", channel: "hint", at: 160, turn: 2 }
+    ]
+  };
+  const chat = [
+    { id: "a", username: "Host", text: "before", createdAt: 60 },
+    { id: "b", username: "Host", text: "during", createdAt: 155 }
+  ];
+  assert.deepEqual(droewMessages(game, chat, true).map(message => message.text), ["new guess", "during", "close!"]);
+  assert.deepEqual(droewMessages(game, chat, false).map(message => message.text), ["old guess", "before", "new guess", "during", "close!"]);
+  const html = renderToStaticMarkup(createElement(DroewChat, { snapshot: game, username: "Host", chat, sendChat: () => {}, send: () => {} }));
+  assert.match(html, /aria-pressed="true">Current turn<\/button><button type="button" aria-pressed="false">Whole game/);
+  assert.doesNotMatch(html, /old guess|before/);
+});
+
+test("Only this turn's latest guess is shown by a player", () => {
+  const game: DroewgoemSnapshot = {
+    ...snapshot, turn: 2,
+    messages: [
+      { id: 1, userId: "other", username: "Other", text: "first", at: 1, turn: 2 },
+      { id: 2, userId: "other", username: "Other", text: "second", at: 2, turn: 2 },
+      { id: 3, userId: "third", username: "Third", text: "last turn", at: 0, turn: 1 }
+    ]
+  };
+  assert.equal(latestMessage(game, { id: "other", username: "Other" })?.text, "second");
+  assert.equal(latestMessage(game, { id: "third", username: "Third" }), undefined);
+});
+
+test("Everyone with the highest score leads, and nobody does before the first points", () => {
+  const player = (id: string, score: number) => ({ id, username: id, active: true, connected: true, score, correct: 0 });
+  assert.deepEqual([...leaders([player("a", 0), player("b", 0)])], []);
+  assert.deepEqual([...leaders([player("a", 5), player("b", 9), player("c", 9)])], ["b", "c"]);
+});
+
+test("Message changes from the server are merged into the known lists, also for bot views", () => {
+  const entry = (id: number) => ({ id });
+  const previous = { messages: [1, 2, 4].map(entry), botViews: { b: { messages: [entry(1)] } } };
+  const next = applyLogChanges(previous, {
+    logChanges: { messages: { added: [entry(3), entry(5)], removed: [1] } },
+    botViews: { b: { logChanges: { messages: { added: [], removed: [] } } } }
+  } as never) as typeof previous;
+  assert.deepEqual(next, { messages: [2, 3, 4, 5].map(entry), botViews: { b: { messages: [entry(1)] } } });
+  assert.equal(next.botViews.b.messages, previous.botViews.b.messages);
+  assert.equal(applyLogChanges(null, { logChanges: { messages: { added: [], removed: [] } } } as never), null);
+  assert.deepEqual(applyLogChanges(previous, { messages: [] } as never), { messages: [] });
+});
+
+test("Undo tiles are read from runs or pixels and rejected when invalid", () => {
+  const runs = tileColors({ index: 3, runs: [0x1e88e5, 1000, 0, 24] });
+  assert.deepEqual([...runs!.slice(0, 4)], [0x1e, 0x88, 0xe5, 255]);
+  assert.deepEqual([...runs!.slice(-4)], [0, 0, 0, 255]);
+  const bytes = Buffer.alloc(4096);
+  bytes.writeUInt32LE(0x1e88e5, 0);
+  assert.deepEqual([...tileColors({ index: 0, pixels: bytes.toString("base64") })!.slice(0, 4)], [0x1e, 0x88, 0xe5, 255]);
+  for (const tile of [{ index: 0 }, { index: 1600, runs: [0, 1024] }, { index: 0, runs: [0, 1023] }, { index: 0, runs: [0, 1025] }, { index: 0, pixels: "AAAA" }]) {
+    assert.equal(tileColors(tile), null);
+  }
+});
+
+test("After a turn the answer and drawing are shown, and kicked players are not among the players", () => {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { value: { devicePixelRatio: 1 }, configurable: true });
+  try {
+    const person = (id: string, active = true) => ({ id, username: id, active, connected: true, score: 5, correct: 0 });
+    const game: DroewgoemSnapshot = {
+      ...snapshot, phase: "playing", step: "answer", drawerId: "ann", players: [person("ann"), person("ben"), person("kim", false)],
+      spectators: [{ id: "kim", username: "kim" }], answer: { drawerId: "ann", words: [{ prefix: "", text: "Cat" }, { prefix: "on top of", text: "Tower" }] }
+    };
+    const view = (state: DroewgoemSnapshot) => renderToStaticMarkup(createElement(DroewgoemLobby, {
+      snapshot: state, userId: "ben", isHost: false, isAdmin: false, connected: true, send: () => {}
+    }));
+    const html = view(game);
+    assert.match(html, /ann drew[\s\S]*Cat[\s\S]*on top of[\s\S]*Tower/);
+    assert.doesNotMatch(html, /droew-guess-input|Waiting for/);
+    assert.equal((html.match(/>kim</g) ?? []).length, 1);
+    assert.match(view({ ...game, step: "select", drawerId: "ann", selectingPlayerIds: ["ann"] }), /Tower[\s\S]*Waiting for[\s\S]*ann[\s\S]*to choose/);
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});
+
+test("The guess hint stays when someone else guesses, until your own next guess", () => {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { value: { devicePixelRatio: 1 }, configurable: true });
+  try {
+    const players = ["ann", "ben", "cas"].map(id => ({ id, username: id, active: true, connected: true, score: 0, correct: 0 }));
+    const messages: DroewgoemSnapshot["messages"] = [
+      { id: 1, username: "ben", userId: "ben", text: "zebr", turn: 1 },
+      { id: 2, username: "", text: "You are one letter off!", channel: "hint", turn: 1 },
+      { id: 3, username: "cas", userId: "cas", text: "lion", turn: 1 }
+    ];
+    const view = (list: DroewgoemSnapshot["messages"]) => renderToStaticMarkup(createElement(DroewgoemLobby, {
+      snapshot: { ...snapshot, phase: "playing", step: "draw", turn: 1, drawerId: "ann", players, messages: list },
+      userId: "ben", isHost: false, isAdmin: false, connected: true, send: () => {}
+    }));
+    assert.match(view(messages), /one letter off/);
+    assert.doesNotMatch(view([...messages, { id: 4, username: "ben", userId: "ben", text: "horse", turn: 1 }]), /one letter off/);
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Reflect.deleteProperty(globalThis, "window");
   }
 });

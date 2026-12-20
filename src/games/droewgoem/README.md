@@ -7,29 +7,36 @@ Fresh Favored Question answers from players and spectators are prioritized
 across the next game's choice sets. Banned answers can appear when freshly
 submitted, but votes do not restore them to the shared Favored Words pool.
 
-The visual theme uses flat black surfaces, white text and single-line
-dividers instead of boxed sections, with occasional colored status pills.
-The hub bar and shared lobby modals follow the same palette.
-In the pregame lobby, players and spectators share the top row (stacking on
-small screens). The question, combined admin settings and host controls, and
-shared bot panel appear as separate full-width sections below.
+The visual theme is flat black with white text and lines. Titles, sentences,
+guesses and large buttons use the hand-drawn Caveat Brush font; everything else
+uses Arial. The hub bar and shared lobby modals follow the same palette.
+In the pregame lobby a bar under the top menu fills as players join. Players
+stand in a row on a white line, you slightly larger; spectators are shown
+separately and lean in from the right on wide screens. The question and the
+button to spectate or join are on the left and the settings on the right.
+People who are neither host nor admin see a summary of the settings instead.
 The host sees the current settings and Start game together; only admins can
 edit settings. Mode changes apply immediately, and valid numeric changes
 apply when the field loses focus or Enter is pressed.
 Admins can also enable Blind mode for either game mode.
 In Telephone, admins choose 1–4 words per starting sentence, defaulting to 2.
 
-During play, the black drawing surface extends under the right player/spectator
-bar and the left-hand Rounds guess history. Neither bar has a border; the
-player bar fits its contents within the available screen width. Player names
-are right-aligned beside avatars, with a small gap after the aligned scores to their left.
-The viewer's name is blue rather than outlined, using a darker shade on the
-highlighted drawer row, and has no line above it. The turn heading fits between
-the bars. The pen starts white; the bucket fills the connected area clicked.
-The guess heading and ordinary messages blend with the drawing, appearing
-black over white and white over black; contrast varies over colored artwork.
-Victory messages remain light blue without blending. The active drawer's prompt choices are
-centered, and the current Rounds drawer is highlighted in the player bar.
+During play, the black drawing surface is as large as fits under the top menu,
+always in its own 16:10 shape with a thin line around it.
+A thin bar shows the round and the time left and shrinks as time runs out; its
+text is black on the white part and white on the black part. The other players
+lean in from the left and right edges and get smaller in large groups. In Rounds
+the drawer stands at the bottom next to the controls; in Telephone everyone
+works at once, so that is you. Spectators are a small group at the bottom right.
+A small white star marks everyone with the highest score, once there are points.
+Your own name is blue. Only each player's latest guess of this turn is shown, by
+their avatar. Names, guesses and the sentence blend with the drawing: black over
+white and white over black; contrast varies over colored artwork. Victory
+messages stay light blue without blending. Everything on top of the canvas,
+except the controls, lets the pen through.
+All guesses are in the Chat window, together with the lobby chat. It has two
+tabs, Current turn (the default) and Whole game. The server keeps at most the
+last 400 guesses of a game; private victory messages disappear after their turn.
 In Blind mode, drawers cannot see their own drawing, including after marking
 Telephone work finished. Rounds guessers and the next Telephone guesser see
 the drawing normally; the Telephone results reveal also remains visible.
@@ -44,29 +51,32 @@ automatically, or missing choices are filled when the selection timer expires.
 During each Rounds turn, shared random letter hints appear at equal intervals
 until 30% of the prompt's answer letters have been revealed, rounded down, at
 ten seconds remaining.
-Drawing controls appear in a bottom pill; Rounds guessers instead
-have a thumbs-up emote button and a guess field there. The button opens a grid of 30
-emotes; choosing one closes it. Reactions appear 30% larger than the row text
-outside the sender's player or spectator row, rise 10 pixels and fade over
-four seconds; each sender can react once every two seconds. The black palette
-color matches the blank canvas.
+Guessers see the sentence as blanks, with revealed letters filled in and the
+connecting words in smaller gray text.
+The drawer gets crayons, of which the selected one sticks out, and the tools.
+Rounds guessers instead have an emote button and a guess field there. The button
+opens a grid of 30 emotes; choosing one closes it. Reactions appear by the
+sender's avatar, rise and fade over four seconds; each sender can react once
+every two seconds. The black crayon matches the blank canvas.
 In Telephone, Finished is irreversible for the current step and becomes
 disabled, but drawers can still use every drawing tool until the game advances.
 Finished guesses remain locked.
 Interactive controls and the top menu take
-precedence over drawing. During gameplay, the host and admins can remove
-players from the top-menu Kick panel instead of the player bar. Gameplay
-end-game and shared test-bot controls are also in the top menu, aligned with
-the other navigation controls on desktop. The test-bot panel closes when
-gameplay starts and can be reopened manually. Admins see End game in place of
-Leave; other players can still leave without ending it.
+precedence over drawing. Host controls in the top menu, for the host and admins,
+contains Skip turn (Rounds), the kick list and, for admins, adding spectators
+or kicked players to a running Rounds game and the shared test-bot panel. End game is at the top right. Admins see it
+in place of Leave; a host who is not an admin sees both.
 
 The drawer and players who finish the sentence can send private victory
-messages, shown as light blue text without a background alongside the regular guess
-history. A completed guesser automatically switches to victory chat, without
-a channel toggle. The drawer's victory input sits below the guess history.
-An unfinished guesser privately sees "You are on letter off!" in that history
-when a guess differs from an unguessed answer by one missing, extra or substituted letter.
+messages. A completed guesser's guess field switches to victory chat. The
+drawer types victory messages in the Chat window, which then says who can read
+them; while that note is shown, nothing typed there goes to the lobby chat.
+When a turn ends, the answer and the drawing stay on screen for five seconds.
+After that, everyone except the next drawer keeps seeing them until the next
+drawing starts. With a mouse, the guess field is focused when a drawing starts.
+An unfinished guesser privately sees "You are one letter off!" above the guess
+field when a guess differs from an unguessed answer by one missing, extra or substituted letter.
+It stays until their next guess.
 
 After Rounds, a centered podium shows each top-three player's avatar, name and
 numeric score, including ties; remaining players and their scores follow below. Favored
@@ -80,8 +90,9 @@ Returning to the lobby after a completed or aborted game keeps active players
 seated and spectators unseated.
 
 The 1600×1000-pixel canvas supports mouse, touch and pen, with colors, brush sizes, fill,
-undo and clear. Pen, fill, undo and clear use labeled icon buttons; the selected
-tool is highlighted. Ctrl+Z also undoes a drawing action, including while the
+undo and clear. Undo events carry the changed tiles and clear events blank the
+canvas, so neither reloads the drawing. Pen, fill, undo and clear use labeled icon buttons; the selected
+tool is highlighted. Ctrl+Z or Cmd+Z also undoes a drawing action, including while the
 brush slider is focused, without overriding text editing. Drawing returns focus
 to the canvas. The tapered brush-size slider previews the selected stroke's displayed
 height and scales with the canvas. Drawing itself requires pointer input; the other controls are buttons
@@ -95,7 +106,8 @@ The UI reports invalid actions and storage or recovery errors.
 Close existing Droewgoem lobbies before switching to this canvas format;
 stored drawings and in-progress strokes from the previous resolution are incompatible.
 
-The host advances the Telephone reveal one entry at a time; empty submissions
+The host moves through the Telephone reveal one entry at a time with Next and
+Back, and a double-click counts as one step; empty submissions
 are labeled rather than displayed as though the fallback was their work.
 Manual bot control is supported, but bot drawing and guessing autopilot is not.
 Recent Telephone text edits can be lost if the server process stops before its

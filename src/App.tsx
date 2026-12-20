@@ -146,7 +146,7 @@ export default function App() {
         {hasHistory && <a href="#/history" onClick={event => openModal(event, "history")}>{inDworf && <NavIcon name="history" />}History</a>}
         {!user.isDisplay && <a href="#/chat" onClick={event => openModal(event, "chat")}>{inDworf && <NavIcon name="chat" />}Chat</a>}
         {inGame && lobbyGame === "kin" && <a href="#/rulebook" onClick={event => openModal(event, "rulebook")}>Rulebook</a>}
-        {!replaceLeaveGame && endGameButton}
+        {!replaceLeaveGame && lobbyGame !== "droewgoem" && endGameButton}
         {user.isAdmin && <a href="#/admin" onClick={event => openModal(event, "admin")}>{inDworf && <NavIcon name="admin" />}Admin</a>}
         {showBotControl && <label className="topbar-bot-control">
           <span>Control bot</span>
@@ -159,7 +159,7 @@ export default function App() {
         <div id="dworf-host-slot" />
         <div id="pass-time-host-slot" />
         <div id="cookaloor-bot-slot" />
-        <div id="droewgoem-bot-slot" />
+        <div id="droewgoem-host-slot" />
         <div id="plenet-language-slot" />
         <div id="wordle-name-slot" />
       </nav>
@@ -168,6 +168,7 @@ export default function App() {
         {user.isDisplay
           ? <span className="pill">display</span>
           : <a className={`profile-link ${onProfile ? "active" : ""}`} href="#/profile" title="Edit profile" onClick={event => openModal(event, "profile")}><Avatar avatar={user.avatar ?? defaultAvatar(user.id)} size={34} />{user.username}</a>}
+        {lobbyGame === "droewgoem" && !replaceLeaveGame && endGameButton}
         {returnToLobbyAction ? <button type="button" onClick={returnToLobbyAction}>Return to lobby</button>
           : replaceLeaveGame ? endGameButton : inGame ? <a className="button" href="#/">Leave</a> : <button onClick={() => void logout()}>Sign out</button>}
       </div>

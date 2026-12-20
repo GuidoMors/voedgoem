@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { FavoredQuestion, Send } from "../games/types";
 
-export function FavoredQuestionPrompt({ question, send, className, description, answerLabel = "Your answer", showSavedNote = true }: {
+export function FavoredQuestionPrompt({ question, send, className, description, answerLabel = "Your answer", showSavedNote = true, title = "Do you want to add a word to a category?" }: {
   question: FavoredQuestion | null;
   send: Send;
   className: string;
+  title?: string;
   /** Hint shown below the form until an answer is saved; omit to show none. */
   description?: string;
   /** Visible input label; pass "" to hide it (the input keeps "Your answer" as its accessible name). */
@@ -22,7 +23,7 @@ export function FavoredQuestionPrompt({ question, send, className, description, 
   };
   return (
     <section className={`card ${className}`}>
-      <h2>Do you want to add a word to a category?</h2>
+      <h2>{title}</h2>
       <p>{question.question}</p>
       <form onSubmit={submit}>
         <label>

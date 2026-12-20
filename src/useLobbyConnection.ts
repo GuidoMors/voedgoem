@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, lobbySocketUrl } from "./api";
 import type { Avatar } from "./avatar/model";
-import { keepUnchangedFields } from "./snapshot";
+import { applyLogChanges, keepUnchangedFields } from "./snapshot";
 import type { LobbySnapshot } from "./types";
 import type { ChatMessage } from "./components/ChatPanel";
 
@@ -69,7 +69,10 @@ export function useLobbyConnection(lobbyId: string) {
         try {
           const data = JSON.parse(event.data as string);
           if (data.type === "snapshot") {
-            setSnapshot(current => keepUnchangedFields(current, data as LobbySnapshot) ?? current);
+            setSnapshot(current => {
+              const next = keepUnchangedFields(current, data as LobbySnapshot);
+              return (next && applyLogChanges(current, next)) ?? current;
+            });
             setPasswordRequired(false);
             if (noticeTimer.current === undefined) setNotice(null);
           }

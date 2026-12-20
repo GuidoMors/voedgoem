@@ -7,6 +7,14 @@ import { DRAWING_COORDINATE_MAX, DRAWING_HEIGHT, DRAWING_WIDTH, MAX_BRUSH_WIDTH,
 import type { DrawingMeta, DrawingPoint, DrawingStroke } from "./types";
 
 const COLORS = ["#ffffff", "#000000", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa"];
+
+function Crayon({ color }: { color: string }) {
+  const outline = color === "#000000" ? "#ffffff" : "#000000";
+  return <svg viewBox="0 0 48 160" aria-hidden="true" focusable="false">
+    <path d="M18 5Q24 0 30 5L37 36H11zM4 36H44V170H4z" fill={color} stroke={outline} strokeWidth="2" />
+    <path d="M4 50H44M4 58H44" stroke={outline} strokeWidth="3" />
+  </svg>;
+}
 const WIDTH = DRAWING_WIDTH;
 const HEIGHT = DRAWING_HEIGHT;
 
@@ -41,8 +49,45 @@ function renderStroke(context: CanvasRenderingContext2D, stroke: DrawingStroke) 
 type LiveEvent = {
   type: string; boardId: string; requestId?: string; revision?: number; undoCount?: number;
   hasDrawing?: boolean; stroke?: DrawingStroke; done?: boolean;
-  tiles?: { index: number; pixels: string }[]; message?: string;
+  tiles?: LiveTile[]; cleared?: boolean; message?: string;
 };
+
+/** Colors as [color, count, ...] runs, or base64 pixels. */
+interface LiveTile { index: number; runs?: number[]; pixels?: string }
+
+/** The RGBA bytes of a tile, or null when it is not valid. */
+export function tileColors(tile: LiveTile): Uint8ClampedArray | null {
+  const size = TILE_SIZE * TILE_SIZE;
+  if (!Number.isInteger(tile.index) || tile.index < 0 || tile.index >= TILE_COLUMNS * TILE_ROWS) return null;
+  const data = new Uint8ClampedArray(size * 4);
+  if (Array.isArray(tile.runs)) {
+    let pixel = 0;
+    for (let run = 0; run < tile.runs.length; run += 2) {
+      const color = tile.runs[run];
+      const count = tile.runs[run + 1];
+      if (!Number.isInteger(color) || !Number.isInteger(count) || count < 1 || pixel + count > size) return null;
+      for (const end = pixel + count; pixel < end; pixel++) data.set([color >> 16 & 255, color >> 8 & 255, color & 255, 255], pixel * 4);
+    }
+    return pixel === size ? data : null;
+  }
+  if (typeof tile.pixels !== "string") return null;
+  let bytes: string;
+  try { bytes = atob(tile.pixels); } catch { return null; }
+  if (bytes.length !== size * 4) return null;
+  for (let offset = 0; offset < bytes.length; offset += 4) {
+    data.set([bytes.charCodeAt(offset + 2), bytes.charCodeAt(offset + 1), bytes.charCodeAt(offset), 255], offset);
+  }
+  return data;
+}
+
+function drawTile(context: CanvasRenderingContext2D, tile: LiveTile): boolean {
+  const colors = tileColors(tile);
+  if (!colors) return false;
+  const image = context.createImageData(TILE_SIZE, TILE_SIZE);
+  image.data.set(colors);
+  context.putImageData(image, (tile.index % TILE_COLUMNS) * TILE_SIZE, Math.floor(tile.index / TILE_COLUMNS) * TILE_SIZE);
+  return true;
+}
 
 interface LiveState {
   id: string;
@@ -55,13 +100,15 @@ interface LiveState {
   restart: () => void;
 }
 
-export function DrawingCanvas({ strokes, editable, send, label, fullscreen = false, extraControls, drawingKey, drawingError, userId, drawing: board, connected = true, blind = false }: {
+export function DrawingCanvas({ strokes, editable, send, label, fullscreen = false, lead, controls, drawingKey, drawingError, userId, drawing: board, connected = true, blind = false }: {
   strokes: DrawingStroke[];
   editable: boolean;
   send: Send;
   label: string;
   fullscreen?: boolean;
-  extraControls?: ReactNode;
+  /** Fullscreen only: who stands left of the controls at the bottom, and controls after the drawing tools. */
+  lead?: ReactNode;
+  controls?: ReactNode;
   drawingKey?: string;
   drawingError?: { userId: string } | null;
   userId?: string;
@@ -77,6 +124,7 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
   const lastError = useRef(drawingError);
   const lastKey = useRef(drawingKey);
   const live = useRef<LiveState | null>(null);
+  const shownBoard = useRef<string | undefined>(undefined);
   const [hasPending, setHasPending] = useState(false);
   const [liveReady, setLiveReady] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
@@ -175,6 +223,15 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
       backlog: [], acknowledged: new Map(), restart: () => undefined
     };
     live.current = state;
+    if (shownBoard.current !== board.id) {
+      // Do not show the previous drawing while this one loads.
+      shownBoard.current = board.id;
+      const visible = canvas.current?.getContext("2d");
+      if (visible) {
+        visible.fillStyle = "#000000";
+        visible.fillRect(0, 0, WIDTH, HEIGHT);
+      }
+    }
     setUndoCount(board.undoCount);
     setLiveHasDrawing(board.hasDrawing);
     const request = () => {
@@ -206,13 +263,17 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
         }
         return true;
       }
-      if (event.revision !== state.revision + 1 || !event.stroke) return false;
-      renderStroke(context, event.stroke);
+      if (event.revision !== state.revision + 1) return false;
+      if (event.stroke) renderStroke(context, event.stroke);
+      else if (event.cleared) {
+        context.fillStyle = "#000000";
+        context.fillRect(0, 0, WIDTH, HEIGHT);
+      } else if (!Array.isArray(event.tiles) || !event.tiles.every(tile => drawTile(context, tile))) return false;
       state.revision = event.revision;
       if (typeof event.undoCount === "number") setUndoCount(event.undoCount);
       if (typeof event.hasDrawing === "boolean") setLiveHasDrawing(event.hasDrawing);
-      const local = pending.current.get(event.stroke.id);
-      if (local) {
+      const local = event.stroke && pending.current.get(event.stroke.id);
+      if (event.stroke && local) {
         const old = state.acknowledged.get(event.stroke.id) ?? 0;
         const count = acknowledgeLiveStroke(local, old, event.stroke.points.length);
         if (count === null) {
@@ -247,21 +308,7 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
       } else if (event.type === "drawing:chunk") {
         if (!Array.isArray(event.tiles) || event.revision !== state.revision) { setLiveError("Invalid drawing snapshot."); return; }
         for (const tile of event.tiles) {
-          if (!Number.isInteger(tile.index) || tile.index < 0 || tile.index >= TILE_COLUMNS * TILE_ROWS || typeof tile.pixels !== "string") {
-            setLiveError("Invalid drawing tile."); return;
-          }
-          let bytes: string;
-          try { bytes = atob(tile.pixels); } catch { setLiveError("Invalid drawing tile."); return; }
-          if (bytes.length !== TILE_SIZE * TILE_SIZE * 4) { setLiveError("Invalid drawing tile."); return; }
-          const image = context.createImageData(TILE_SIZE, TILE_SIZE);
-          for (let index = 0; index < TILE_SIZE * TILE_SIZE; index++) {
-            const offset = index * 4;
-            image.data[offset] = bytes.charCodeAt(offset + 2);
-            image.data[offset + 1] = bytes.charCodeAt(offset + 1);
-            image.data[offset + 2] = bytes.charCodeAt(offset);
-            image.data[offset + 3] = 255;
-          }
-          context.putImageData(image, (tile.index % TILE_COLUMNS) * TILE_SIZE, Math.floor(tile.index / TILE_COLUMNS) * TILE_SIZE);
+          if (!drawTile(context, tile)) { setLiveError("Invalid drawing tile."); return; }
         }
         if (!event.done) {
           const after = event.tiles.at(-1)?.index;
@@ -377,7 +424,8 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
       const target = event.target;
       if (!(target instanceof Element) || target.closest("#site-topbar, .modal-backdrop, button, input, select, textarea, a, [data-draw-control]")) return;
       const bounds = canvas.current?.getBoundingClientRect();
-      if (!bounds || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
+      if (!bounds || event.clientY < bounds.top || event.clientY > bounds.bottom ||
+          event.clientX < bounds.left || event.clientX > bounds.right) return;
       begin(event);
     };
     const moving = (event: globalThis.PointerEvent) => move(event);
@@ -401,7 +449,7 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
   useEffect(() => {
     if (!editable || !connected) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || !event.ctrlKey || event.shiftKey || event.altKey || event.metaKey ||
+      if (event.defaultPrevented || event.ctrlKey === event.metaKey || event.shiftKey || event.altKey ||
           event.key.toLowerCase() !== "z") return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable ||
@@ -421,25 +469,27 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
     "--droew-brush-size": `${width * canvasScaleY}px`,
     "--droew-brush-track-height": `${brushTrackHeight}px`
   };
-  const tools = (editable || extraControls) && <div className={`droew-tools${fullscreen ? " droew-bottom-controls" : ""}`} aria-label="Drawing tools" data-draw-control>
-      {editable && <>
-      <button className="droew-tool" type="button" aria-label="Pen" title="Pen" aria-pressed={tool === "pen"} onClick={() => setTool("pen")}><ToolIcon name="pen" /></button>
-      <button className="droew-tool" type="button" aria-label="Fill" title="Fill" aria-pressed={tool === "fill"} onClick={() => setTool("fill")}><ToolIcon name="fill" /></button>
-      {COLORS.map(item => <button key={item} type="button" className={`droew-color${item === "#000000" ? " droew-color-black" : ""}${color === item ? " selected" : ""}`}
-        aria-label={`Drawing color ${item}`} aria-pressed={color === item}
-        style={{ backgroundColor: item }} onClick={() => setColor(item)} />)}
-      <span className="droew-brush-range" style={{ height: brushTrackHeight }}>
-        <svg className="droew-brush-preview" style={{ height: MAX_BRUSH_WIDTH * canvasScaleY }}
-          viewBox={`0 0 100 ${MAX_BRUSH_WIDTH}`} preserveAspectRatio="none" aria-hidden="true">
-          <polygon points={`0,${(MAX_BRUSH_WIDTH - 1) / 2} 100,0 100,${MAX_BRUSH_WIDTH} 0,${(MAX_BRUSH_WIDTH + 1) / 2}`} />
-        </svg>
-        <input className="droew-brush-slider" type="range" aria-label="Brush size" min="1" max={MAX_BRUSH_WIDTH} value={width}
-          style={brushStyle} onChange={event => setWidth(Number(event.target.value))} />
-      </span>
-      <button ref={undoButton} className="droew-tool" type="button" aria-label="Undo" title="Undo" onClick={() => send({ type: "undo" })} disabled={(board ? !liveReady || !undoCount : !strokes.length) || hasPending}><ToolIcon name="undo" /></button>
-      <button className="droew-tool" type="button" aria-label="Clear" title="Clear" onClick={() => send({ type: "clear" })} disabled={(board ? !liveReady || !liveHasDrawing : !strokes.length) || hasPending}><ToolIcon name="clear" /></button>
-      </>}
-      {extraControls}
+  const tools = editable && <div className="droew-tools" aria-label="Drawing tools" data-draw-control>
+      <div className="droew-crayons" role="group" aria-label="Colors">
+        {COLORS.map(item => <button key={item} type="button" className={`droew-color${color === item ? " selected" : ""}`}
+          aria-label={`Drawing color ${item}`} aria-pressed={color === item} onClick={() => setColor(item)}><Crayon color={item} /></button>)}
+      </div>
+      <div className="droew-tool-group">
+        <div className="droew-tool-row">
+          <button className="droew-tool" type="button" aria-label="Pen" title="Pen" aria-pressed={tool === "pen"} onClick={() => setTool("pen")}><ToolIcon name="pen" /></button>
+          <button className="droew-tool" type="button" aria-label="Fill" title="Fill" aria-pressed={tool === "fill"} onClick={() => setTool("fill")}><ToolIcon name="fill" /></button>
+          <button ref={undoButton} className="droew-tool" type="button" aria-label="Undo" title="Undo" onClick={() => send({ type: "undo" })} disabled={(board ? !liveReady || !undoCount : !strokes.length) || hasPending}><ToolIcon name="undo" /></button>
+          <button className="droew-tool" type="button" aria-label="Clear" title="Clear" onClick={() => send({ type: "clear" })} disabled={(board ? !liveReady || !liveHasDrawing : !strokes.length) || hasPending}><ToolIcon name="clear" /></button>
+        </div>
+        <span className="droew-brush-range" style={{ height: brushTrackHeight }}>
+          <svg className="droew-brush-preview" style={{ height: MAX_BRUSH_WIDTH * canvasScaleY }}
+            viewBox={`0 0 100 ${MAX_BRUSH_WIDTH}`} preserveAspectRatio="none" aria-hidden="true">
+            <polygon points={`0,${(MAX_BRUSH_WIDTH - 1) / 2} 100,0 100,${MAX_BRUSH_WIDTH} 0,${(MAX_BRUSH_WIDTH + 1) / 2}`} />
+          </svg>
+          <input className="droew-brush-slider" type="range" aria-label="Brush size" min="1" max={MAX_BRUSH_WIDTH} value={width}
+            style={brushStyle} onChange={event => setWidth(Number(event.target.value))} />
+        </span>
+      </div>
     </div>;
   return <div className={`droew-canvas-wrap${fullscreen ? " droew-canvas-fullscreen" : ""}`}>
     {!fullscreen && tools}
@@ -448,7 +498,7 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
       onPointerMove={fullscreen ? undefined : event => move(event)} onPointerUp={fullscreen ? undefined : event => move(event, true)}
       onPointerCancel={fullscreen ? undefined : event => move(event, true)} />
     {board && !liveReady && <p className="droew-canvas-status" role={liveError ? "alert" : "status"} data-draw-control>{liveError ?? "Loading drawing…"}</p>}
-    {fullscreen && tools}
+    {fullscreen && (lead || tools || controls) && <div className="droew-bottom">{lead}{tools}{controls}</div>}
     {editable && !fullscreen && <p className="small muted">Draw with a mouse, touch or pen. The canvas requires pointer input.</p>}
   </div>;
 }
