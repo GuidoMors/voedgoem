@@ -102,13 +102,16 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
       : [];
     onBotControlOptionsChange(bots.map(({ id, username }) => ({ id, username })));
   }, [snapshot, user.isAdmin, onBotControlOptionsChange]);
+  // Dworf: only the host can quit the game for everyone, also when someone else is an admin.
+  const dworfHost = snapshot?.game === "dworf" && snapshot.host.id === user.id && !user.isDisplay;
   const endGame = useCallback((next?: AfterGame) => {
+    if (dworfHost && snapshot?.phase === "playing") { send({ type: "abort" }); return; }
     if ((snapshot?.game === "cookaloor" || (snapshot?.game === "tetris" && !user.isDisplay) || (snapshot?.game === "droewgoem" && !user.isDisplay)) &&
         snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin)) {
       send({ type: snapshot.game === "tetris" ? next ?? "exit" : "abort" });
     }
-  }, [snapshot?.game, snapshot?.phase, snapshot?.host.id, user.id, user.isAdmin, user.isDisplay, send]);
-  const hasEndGame = (snapshot?.game === "cookaloor" || (snapshot?.game === "tetris" && !user.isDisplay) || (snapshot?.game === "droewgoem" && (snapshot.step !== "error" || user.isAdmin) && !user.isDisplay)) &&
+  }, [snapshot?.game, snapshot?.phase, snapshot?.host.id, user.id, user.isAdmin, user.isDisplay, dworfHost, send]);
+  const hasEndGame = (dworfHost && playing) || (snapshot?.game === "cookaloor" || (snapshot?.game === "tetris" && !user.isDisplay) || (snapshot?.game === "droewgoem" && (snapshot.step !== "error" || user.isAdmin) && !user.isDisplay)) &&
     snapshot.phase === "playing" && (snapshot.host.id === user.id || user.isAdmin);
   const isHost = snapshot?.host.id === user.id;
   const canReturnToLobby = snapshot?.game === "droewgoem" && snapshot.phase === "results" && snapshot.mode === "rounds" &&
@@ -180,8 +183,8 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   const view = acting ? ({ ...snapshot, ...botView } as LobbySnapshot) : snapshot;
   const turnBotId = getTurnBotId(snapshot);
   const supportsAutopilot = snapshot.game !== "waar-ligt-dat-land" && snapshot.game !== "droewgoem";
-  // 31 Seconds keeps the test bots in its Host controls menu, which is already the collapsed toggle.
-  const botsInHostMenu = snapshot.game === "thirtyone";
+  // 31 Seconds and Dworf keep the test bots in their Host controls menu, which is already the collapsed toggle.
+  const botsInHostMenu = snapshot.game === "thirtyone" || snapshot.game === "dworf";
   const thirtyoneStarted = snapshot.game === "thirtyone" && (snapshot.phase === "playing" || snapshot.phase === "results");
   const botSlot = droewPlaying || droewRoundsResults ? document.getElementById("droewgoem-bot-slot") : null;
   const kickSlot = snapshot.game === "droewgoem" && snapshot.phase === "playing"
@@ -231,14 +234,14 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
   return (
     <AvatarsContext.Provider value={avatars}>
     <div className="page">
-          {!droewRoundsResults && snapshot.game !== "werewolves" && !thirtyoneStarted && <div className="row between">
+          {!droewRoundsResults && snapshot.game !== "werewolves" && snapshot.game !== "dworf" && !thirtyoneStarted && <div className="row between">
             <h1>{snapshot.name}</h1>
             <div className="row lobby-head-right">
               <span className="host-tag">Hosted by {snapshot.host.name}{status === "reconnecting" && " · reconnecting…"}</span>
               <div id="lobby-head-actions" className="lobby-head-actions" />
             </div>
           </div>}
-          {(droewPlaying || droewRoundsResults || snapshot.game === "werewolves" || thirtyoneStarted) && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}
+          {(droewPlaying || droewRoundsResults || snapshot.game === "werewolves" || snapshot.game === "dworf" || thirtyoneStarted) && status !== "open" && <p className="lobby-notice" role="status">Reconnecting…</p>}
           {notice && <p className="error lobby-notice" role="alert">{notice}</p>}
           {acting && !droewRoundsResults && <p className="cn-status">Controlling <strong>{bot.username}</strong>. Everything you do is done as this bot.</p>}
           <GameLobby

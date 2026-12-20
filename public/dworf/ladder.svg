@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" fill="none" stroke-linecap="round">
+<defs><linearGradient id="day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f7ff" stop-opacity="0"/><stop offset=".38" stop-color="#e9f7ff" stop-opacity=".62"/><stop offset="1" stop-color="#e9f7ff" stop-opacity=".12"/></linearGradient></defs>
+<path d="M31 4L17 90H83L69 4z" fill="url(#day)"/><ellipse cx="50" cy="90" rx="33" ry="6.5" fill="#e9f7ff" opacity=".45"/>
+<path d="M43 15L33 93" stroke="#2a170a" stroke-width="8"/><path d="M44.6 15h-3L30.5 93h5.5z" fill="#f0c987"/><path d="M42 15L31.5 93" stroke="#b87a3c" stroke-width="1.6"/>
+<path d="M57 15L67 93" stroke="#2a170a" stroke-width="8"/><path d="M55.4 15h3L69.5 93h-5.5z" fill="#f0c987"/><path d="M58 15L68.5 93" stroke="#b87a3c" stroke-width="1.6"/>
+<path d="M35.21052631578947 86H64.78947368421052" stroke="#2a170a" stroke-width="7.1"/><path d="M35.21052631578947 85.4H64.78947368421052" stroke="#f0c987" stroke-width="3.6"/>
+<path d="M36.51315789473684 75H63.48684210526316" stroke="#2a170a" stroke-width="6.5"/><path d="M36.51315789473684 74.4H63.48684210526316" stroke="#f0c987" stroke-width="3.3"/>
+<path d="M37.69736842105263 65H62.30263157894737" stroke="#2a170a" stroke-width="5.9"/><path d="M37.69736842105263 64.4H62.30263157894737" stroke="#f0c987" stroke-width="3.0"/>
+<path d="M38.76315789473684 56H61.23684210526316" stroke="#2a170a" stroke-width="5.4"/><path d="M38.76315789473684 55.4H61.23684210526316" stroke="#f0c987" stroke-width="2.8"/>
+<path d="M39.71052631578947 48H60.28947368421053" stroke="#2a170a" stroke-width="4.9"/><path d="M39.71052631578947 47.4H60.28947368421053" stroke="#f0c987" stroke-width="2.5"/>
+<path d="M40.53947368421053 41H59.46052631578947" stroke="#2a170a" stroke-width="4.5"/><path d="M40.53947368421053 40.4H59.46052631578947" stroke="#f0c987" stroke-width="2.3"/>
+<path d="M41.25 35H58.75" stroke="#2a170a" stroke-width="4.1"/><path d="M41.25 34.4H58.75" stroke="#f0c987" stroke-width="2.2"/>
+<path d="M41.901315789473685 29.5H58.098684210526315" stroke="#2a170a" stroke-width="3.8"/><path d="M41.901315789473685 28.9H58.098684210526315" stroke="#f0c987" stroke-width="2.0"/>
+<path d="M42.43421052631579 25H57.56578947368421" stroke="#2a170a" stroke-width="3.5"/><path d="M42.43421052631579 24.4H57.56578947368421" stroke="#f0c987" stroke-width="1.9"/>
+</svg>

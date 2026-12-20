@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect, useRef } from "react";
 import { Avatar, AvatarsContext } from "../../avatar/Avatar";
 import { defaultAvatar } from "../../avatar/model";
+import { GoldPile } from "./Mine";
 import type { DworfEvent, DworfGoalEvent, DworfMoveEvent, MonsterType } from "./types";
 
 export interface Caption { text: string; tone: "plain" | "danger" | "win"; monster: MonsterType | null }
@@ -11,8 +12,10 @@ export const monsterImage = (type: MonsterType) => `${import.meta.env.BASE_URL}d
 // Plain moves happen after almost every turn, so they go faster than the special moments.
 const MOVE_RATE = 1.5;
 const BACKLOG_RATE = 1.5;
-const SMALL = 0.27;
-const REVEAL_TILES = 3.6;
+// The monster is drawn 1.54 tiles wide and stands on the board at 0.88 tiles, or a quarter larger while it waits.
+const SMALL = 0.57;
+const CHOOSING = 1.25;
+const REVEAL_TILES = 3.34;
 
 const place = ([x, y]: Point, scale = 1, turn = 0) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale}) rotate(${turn}deg)`;
 
@@ -56,7 +59,7 @@ class Run {
   }
 }
 
-// Plays one event on top of the board. The board below shows the moment before it and hides the pieces drawn here.
+// Plays one event on top of the board, while the whole page around it goes dark. The board below shows the moment before it and hides the pieces drawn here.
 export function BoardAnimation({ event, names, waiting, onCaption, onDone, onSkip }: {
   event: DworfEvent;
   names: Record<string, string>;
@@ -71,17 +74,33 @@ export function BoardAnimation({ event, names, waiting, onCaption, onDone, onSki
   // The sequence runs once: the parent gives every event its own key.
   useLayoutEffect(() => {
     const root = layer.current!;
-    const board = root.parentElement!;
+    const stage = root.parentElement!;
+    const board = stage.parentElement!.querySelector<HTMLElement>(".dworf-board")!;
     const view = board.parentElement!;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const plain = event.type === "move" && event.killed.length === 0;
     const run = new Run((plain ? MOVE_RATE : 1) * (waiting > 2 ? BACKLOG_RATE : 1));
     const find = (name: string) => root.querySelector<HTMLElement>(`.dworf-fx-${name}`)!;
     const bits = find("bits");
-    const shade = find("shade");
+    const shade = stage.querySelector<HTMLElement>(".dworf-fx-shade")!;
 
     const cells = board.querySelectorAll<HTMLElement>(".dworf-cell");
     const tile = cells[1].offsetLeft - cells[0].offsetLeft;
+    // The layer covers the window, so it follows the board when the page or the mine scrolls.
+    const follow = () => {
+      const base = view.getBoundingClientRect();
+      root.style.left = `${base.x + board.offsetLeft - view.offsetLeft - view.scrollLeft}px`;
+      root.style.top = `${base.y + board.offsetTop - view.offsetTop}px`;
+      root.style.width = `${board.offsetWidth}px`;
+      root.style.height = `${board.offsetHeight}px`;
+      root.style.setProperty("--tile", `${board.offsetWidth / columns}px`);
+    };
+    const columns = Number(board.style.getPropertyValue("--cols"));
+    follow();
+    const resized = new ResizeObserver(follow);
+    resized.observe(board);
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
     const center = (cell: number): Point => [cells[cell].offsetLeft + cells[cell].offsetWidth / 2, cells[cell].offsetTop + cells[cell].offsetHeight / 2];
     // Where a piece stands on the board below.
     const pieceAt = (piece: string, cell: number): Point => {
@@ -95,9 +114,9 @@ export function BoardAnimation({ event, names, waiting, onCaption, onDone, onSki
 
     const shake = async (distance: number, duration: number) => {
       if (calm) return;
-      await run.play(board, [0, 1, -1, 0.7, -0.5, 0].map((step, index) => ({
+      await Promise.all([board, root].map(element => run.play(element, [0, 1, -1, 0.7, -0.5, 0].map((step, index) => ({
         transform: `translate(${step * distance}px, ${(index % 2 ? step : -step) * distance * 0.6}px)`
-      })), duration, { fill: "none" });
+      })), duration, { fill: "none" })));
     };
 
     const burst = (from: Point, count: number, className: string, distance: number, duration: number) => {
@@ -133,7 +152,7 @@ export function BoardAnimation({ event, names, waiting, onCaption, onDone, onSki
       const arrowAt = (scale: number) => place([(start[0] + end[0]) / 2, (start[1] + end[1]) / 2], scale, direction);
       arrow.style.transform = arrowAt(1);
       // A monster that was waiting for a choice is already shown larger on the board.
-      const before = move.chosen ? SMALL * 2 : SMALL;
+      const before = move.chosen ? SMALL * CHOOSING : SMALL;
       monster.style.transform = place(from, before);
       // On narrow screens the board scrolls sideways: bring the monster into view.
       view.scrollTo({ left: board.offsetLeft - view.offsetLeft + end[0] - view.clientWidth / 2, behavior: calm ? "auto" : "smooth" });
@@ -252,17 +271,21 @@ export function BoardAnimation({ event, names, waiting, onCaption, onDone, onSki
     });
     return () => {
       run.stop();
+      resized.disconnect();
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
       bits.replaceChildren();
     };
   }, []);
 
   return (
-    <div ref={layer} className="dworf-fx" onClick={onSkip} title="Click to skip" aria-hidden="true">
-      <div className="dworf-fx-shade" />
+    <div className="dworf-fx-stage" aria-hidden="true">
+    <div className="dworf-fx-shade" />
+    <div ref={layer} className="dworf-fx" onClick={onSkip} title="Click to skip">
       {event.type === "move" ? (
         <>
-          <svg className="dworf-fx-arrow" viewBox="0 0 56 56"><path d="M12 28 H44 M33 17 L44 28 L33 39" fill="none" stroke="#ff3b30" strokeWidth="5" strokeLinecap="square" /></svg>
-          {event.killed.map(id => <span key={id} className="dworf-fx-dwarf"><Avatar avatar={avatars[id] ?? defaultAvatar(id)} size={16.8} resolutionScale={1.25} /></span>)}
+          <svg className="dworf-fx-arrow" viewBox="-50 -50 100 100"><path d="M-17 0H17M2-15L17 0 2 15" stroke="#0a1216" strokeWidth="15" /><path d="M-17 0H17M2-15L17 0 2 15" stroke="#ff6a4a" strokeWidth="7" /></svg>
+          {event.killed.map(id => <span key={id} className="dworf-fx-dwarf"><Avatar avatar={avatars[id] ?? defaultAvatar(id)} size={48} /></span>)}
           <img className="dworf-fx-monster" src={monsterImage(event.monsterType)} alt="" />
         </>
       ) : (
@@ -272,13 +295,14 @@ export function BoardAnimation({ event, names, waiting, onCaption, onDone, onSki
             <div className="dworf-fx-glow" />
             <div className="dworf-fx-face">
               <span className="dworf-fx-hidden">?</span>
-              <span className="dworf-fx-prize">{event.monsterType ? <img src={monsterImage(event.monsterType)} alt="" /> : "💰"}</span>
+              <span className="dworf-fx-prize">{event.monsterType ? <img src={monsterImage(event.monsterType)} alt="" /> : <svg viewBox="22 46 56 42"><GoldPile /></svg>}</span>
             </div>
           </div>
           <div className={`dworf-fx-title ${event.goal}`}>{event.monsterType ? `The ${event.monsterType} awakens!` : "Gold!"}</div>
         </>
       )}
       <div className="dworf-fx-bits" />
+    </div>
     </div>
   );
 }

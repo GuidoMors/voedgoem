@@ -15,6 +15,7 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { StatsPage } from "./pages/StatsPage";
 import { gameFaviconUrl } from "./gameFavicon";
 import { EndButtons, type AfterGame } from "./games/tetris/EndButtons";
+import { NavIcon } from "./games/dworf/icons";
 import { RulebookView } from "./games/kin/Rulebook";
 import { RULEBOOK_EVENT, type RulebookJump } from "./games/kin/Cards";
 import { useWakeLock } from "./useWakeLock";
@@ -122,11 +123,14 @@ export default function App() {
     if ((kinStarted || cookaloorPlaying) && window.matchMedia("(max-width: 700px), (pointer: coarse) and (hover: none)").matches) setTopbarCollapsed(true);
   };
 
-  const endGameButton = endGameAction && (lobbyGame === "tetris"
+  const inDworf = inGame && lobbyGame === "dworf";
+  const endGameButton = endGameAction && (inDworf
+    ? <button type="button" className="dworf-quit" onClick={() => setConfirmStop(true)}>Quit</button>
+    : lobbyGame === "tetris"
     ? <button type="button" onClick={() => { setConfirmStop(true); setMenuOpen(false); }}>Stop game</button>
     : <button type="button" className={lobbyGame === "cookaloor" ? "cookaloor-end-game" : "droew-end-game"} onClick={() => { if (window.confirm("End this game early?")) endGameAction(); }}>End game</button>);
   const replaceLeaveGame = inGame && endGameAction !== null &&
-    (lobbyGame === "tetris" ? isHost : user.isAdmin && (cookaloorPlaying || lobbyGame === "droewgoem"));
+    (lobbyGame === "tetris" || inDworf ? isHost : user.isAdmin && (cookaloorPlaying || lobbyGame === "droewgoem"));
   const showBotControl = inGame && lobbyGame === "cookaloor" && cookaloorPlaying && user.isAdmin && botControlOptions.length > 0;
   const topbarToggle = (kinStarted || cookaloorPlaying) && <button type="button" className={kinStarted ? "kin-topbar-toggle" : "cookaloor-topbar-toggle"} aria-label={`${topbarCollapsed ? "Show" : "Hide"} site menu`} aria-expanded={!topbarCollapsed} aria-controls="site-topbar" onClick={() => setTopbarCollapsed(value => !value)}><span className="topbar-toggle-arrow" aria-hidden="true">{topbarCollapsed ? "▼" : "▲"}</span><span className="topbar-toggle-burger" aria-hidden="true">{topbarCollapsed ? "☰" : "✕"}</span></button>;
   const topbar = (
@@ -138,12 +142,12 @@ export default function App() {
       <button type="button" className="burger" aria-label="Menu" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "✕" : "☰"}</button>
       <div id="site-menu" className={`menu ${menuOpen ? "open" : ""}`}>
       <nav>
-        {!user.isDisplay && <a href="#/stats" onClick={event => openModal(event, "stats")}>Statistics</a>}
-        {hasHistory && <a href="#/history" onClick={event => openModal(event, "history")}>History</a>}
-        {!user.isDisplay && <a href="#/chat" onClick={event => openModal(event, "chat")}>Chat</a>}
+        {!user.isDisplay && <a href="#/stats" onClick={event => openModal(event, "stats")}>{inDworf && <NavIcon name="stats" />}Statistics</a>}
+        {hasHistory && <a href="#/history" onClick={event => openModal(event, "history")}>{inDworf && <NavIcon name="history" />}History</a>}
+        {!user.isDisplay && <a href="#/chat" onClick={event => openModal(event, "chat")}>{inDworf && <NavIcon name="chat" />}Chat</a>}
         {inGame && lobbyGame === "kin" && <a href="#/rulebook" onClick={event => openModal(event, "rulebook")}>Rulebook</a>}
         {!replaceLeaveGame && endGameButton}
-        {user.isAdmin && <a href="#/admin" onClick={event => openModal(event, "admin")}>Admin</a>}
+        {user.isAdmin && <a href="#/admin" onClick={event => openModal(event, "admin")}>{inDworf && <NavIcon name="admin" />}Admin</a>}
         {showBotControl && <label className="topbar-bot-control">
           <span>Control bot</span>
           <select aria-label="Control bot" value={controlledBotId ?? ""} onChange={event => setControlledBotId(event.target.value || null)}>
@@ -152,6 +156,7 @@ export default function App() {
           </select>
         </label>}
         <div id="thirtyone-host-slot" />
+        <div id="dworf-host-slot" />
         <div id="droewgoem-bot-slot" />
         <div id="plenet-language-slot" />
       </nav>
@@ -193,7 +198,14 @@ export default function App() {
       </main>
       {modal === "chat" && !inGame && !user.isDisplay && <HubChatModal onClose={closeModal} />}
       {modal === "stats" && !user.isDisplay && <Modal title="Statistics" headSlot onClose={closeModal} gameTheme={statsGame}><StatsPage userId={user.id} defaultGame={inGame ? lobbyGame : null} onGameChange={setStatsGame} /></Modal>}
-      {confirmStop && endGameAction && <Modal title="Are you sure?" onClose={closeConfirmStop} themeGame={lobbyGame} className="confirm-modal">
+      {confirmStop && endGameAction && inDworf && <Modal title="Quit this game?" onClose={closeConfirmStop} themeGame={lobbyGame} className="confirm-modal dworf-quit-modal">
+        <p>The game stops for everyone and all players go back to the lobby. This round won't be finished.</p>
+        <div className="dworf-quit-actions">
+          <button type="button" className="dworf-big" autoFocus onClick={closeConfirmStop}>Keep playing</button>
+          <button type="button" className="dworf-big quit" onClick={() => { endGameAction(); closeConfirmStop(); }}>Quit to lobby</button>
+        </div>
+      </Modal>}
+      {confirmStop && endGameAction && !inDworf && <Modal title="Are you sure?" onClose={closeConfirmStop} themeGame={lobbyGame} className="confirm-modal">
         <p>This stops the game for everyone. It won't be saved.</p>
         <EndButtons onChoose={next => { endGameAction(next); closeConfirmStop(); }} onCancel={closeConfirmStop} />
       </Modal>}
