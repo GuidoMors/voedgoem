@@ -1,5 +1,12 @@
 # Repository Handoff
 
+## Session close: Wordle PvP redesign
+
+- Merged frontend `ed7a454` to `main` from `feature/wordle-pvp-redesign`. No server changes.
+- Redesigns the Wordle PvP lobby, match and results screens for desktop and mobile, day and night. End game sits in the top bar under Host controls.
+- Validated with frontend tests (141 pass), the frontend build and headless Chromium checks with bot matches on desktop, tablet and phone sizes. Not tested in Safari. A kick click failed once in an early run and did not recur; cause unknown.
+- No manual deployment or remote migration was performed.
+
 ## Session close: Dworf Lamplight redesign
 
 - Merged frontend `21607a1` to `main` from `feature/dworf-lamplight`. No server changes.
