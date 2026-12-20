@@ -6,7 +6,7 @@
 - New lobby, game, chat and result screens; see the frontend guide in `src/games/droewgoem/README.md`.
 - Fixed kick, scoring, word choice, hint and reconnect bugs. Undo and clear no longer reload the drawing, and messages are sent once per connection.
 - Validated with server tests (862 pass), frontend tests (158 pass), type-checks, the frontend build and headless Chromium at desktop and phone sizes, also with the new frontend on the previous server.
-- The server was not deployed in this session. No remote migration is needed.
+- The server was deployed on 2026-12-20 (version `77168eab`). No remote migration was needed.
 
 ## Session close: Woerdgoem face-off redesign
 
