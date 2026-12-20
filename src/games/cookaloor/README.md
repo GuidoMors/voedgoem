@@ -1,4 +1,27 @@
-# Cookaloor rendering
+# Cookaloor
+
+## Interface
+
+The lobby, orders and results share one idea: paper tickets on a steel rail. All of
+it lives inside `.ck-ui`; lettering uses Mystery Quest, with `Balloon.tsx` for the
+outlined text. The site's `voedgoem` brand keeps its own font.
+
+- Lobby (`Waiting.tsx`): every chef has a ticket, empty places are open tickets.
+  Spectators join on the first open ticket (versus: one for Red, one for Blue) and
+  are listed by name and avatar at the top right. The counter below holds the mode,
+  the kitchen and the order slip. Guests see the same counter, locked. If the round
+  cannot start, `startProblem` puts the reason above the grey start button.
+- The kitchen preview slowly moves up and down, unless the device asks for less motion.
+- Test bots sit in the top bar (`#cookaloor-bot-slot`); the shared panel opens under it.
+- Desktop game: a sidebar with the status and the orders, two to a rail. In versus,
+  Red has the left side and Blue the right.
+- Phone game: small order tickets over the kitchen, visible from the start. The button
+  at the top right hides them; tapping a ticket lists its ingredients. In versus your
+  own orders come first. Only the tickets catch taps.
+- Results (`Results.tsx`): one ticket for co-op, one per team in versus with the
+  winner hanging lower, and one per chef with their role in Impasta.
+
+## Rendering
 
 - Every start shows the original `effects/start/3.png`, `2.png`, and `1.png`
   over the kitchen, each for 1.5 seconds (4.5 seconds total). The server's
@@ -8,24 +31,26 @@
   the current number as a live status. Keyboard input is disabled and the
   overlay blocks board input during the countdown; the server also rejects
   premature actions.
-- Game time, cooperative score and lives appear only in the recipe sidebar,
-  above the recipes. Lives use the original full/empty heart images (three
+- On desktop, game time, cooperative score and lives appear above the orders. Lives use the original full/empty heart images (three
   slots); versus mode shows each team's hearts separately. Difficulty and the
   held-inventory summary are not displayed.
-- In versus, the colored team names at the top include their players' avatars.
-  Recipe cards use light red or blue backgrounds; a player's team recipes come
-  first, preserving their order within each team. Spectators retain the server's
-  recipe order.
-- The site-menu and mobile recipe-drawer toggles are round beige buttons.
-  The site-menu toggle travels with the menu's bottom edge as it expands or
+- On mobile, a small bar between the two buttons keeps time, score and lives
+  in view (`MobileStatus.tsx`). Tapping it opens or collapses the details.
+- Orders turn orange from 30 seconds and red and pulsing from 10 seconds before
+  they expire. Results show wrong dishes and expired orders, and mark a new
+  cooperative high score.
+- Space and Enter act once per press, without a direction: the server knows the
+  newest one. Mouse and touch still send theirs. Holding the pointer walks to the
+  tile and stops there. Only the first finger controls the chef.
+- The site-menu toggle travels with the menu's bottom edge as it expands or
   collapses, including changes to the mobile navigation height. It remains
   accessible while the collapsed menu itself is inert, and directly opens the
   navigation as a hamburger on mobile.
   There are no bottom-left movement/interaction buttons. Arrow keys/WASD,
   Space/Enter, and direct board mouse/touch controls remain available. Board
   controls support all eight movement and interaction directions.
-- Cookaloor form controls use black text and light native controls so lobby
-  settings, the kitchen-ban selector, and themed forms remain readable.
+- Cookaloor form controls use black text and light native controls so themed
+  forms remain readable.
 - Refreshing or reopening a running game reconnects without ending it. The
   site's End game callback is stored using a state-updater wrapper, not invoked
   when it is registered; only confirming the End game button sends `abort`.
@@ -47,7 +72,7 @@
   overlap the floor artwork from the preceding row.
 - Display accounts and Impasta spectators see a centered overview fitted to the whole kitchen, including
   every chef. Players, including banned Impasta chefs, retain their following camera.
-  The overview resizes with the viewport and leaves room for the display QR code.
+  The overview resizes with the viewport. The display QR code is hidden during the game.
   Avatar canvases redraw when their pixel dimensions change.
 - Impasta's following camera renders the kitchen and characters 25% larger than
   the other modes. Its centered viewport is clipped to at most eight tile widths
@@ -101,8 +126,7 @@
   Furnaces cook unattended, repeatedly applying JSON transitions every eleven
   seconds until failed/burned contents become `poop`. The three original fire
   images animate behind cooking stacks. Pickup pauses every type of processing.
-- The lobby Game tab shows the selected cooperative kitchen's global high score
-  and starting team. It refreshes while visible; bot-assisted games are excluded.
+- The co-op lobby shows the selected kitchen's global high score and the chefs who set it. It refreshes while visible; bot-assisted games are excluded.
 - Plate dispensers start with one dirty dish. Plated submissions consume their
   stack and queue a dirty dish at rotating dispensers; each queued return adds
   one dispenser charge after ten seconds. Each available charge draws a dirty
@@ -113,26 +137,23 @@
 - Recipe-log ingredients stack vertically at the same X coordinate, first
   ingredient at the bottom and later ingredients drawn above it, including
   duplicates. The overlap follows the original `drawRecipesLog` proportions;
-  card height grows with the stack on desktop and mobile. Recipe names are
-  displayed in smaller italic text in both the sidebar and results.
+  ticket height grows with the stack on desktop and mobile.
 
 ## Impasta mode
 
-- Hosts can select Impasta in the lobby and enter a whole-minute timer from 1
+- Hosts can select Impasta in the lobby and set a whole-minute timer from 1
   to 30 (6 minutes by default). Impasta supports 3–12 chefs.
 - The host can choose Hell's Kitchen (default) or Cubicles. Each has one serving
   tray per order, starting with a clean plate; unused tray spots are tables.
   Both have a ban button; Cubicles has no trash.
 - All chefs see the same six shared recipes, one of each difficulty from 1 to 6,
-  regardless of player count. The sidebar shows the viewer's role above the
-  remaining time without their name, followed by the recipes and banned chefs'
-  names without their roles.
-  On desktop the role starts hidden and the eye button reveals or hides it;
-  mobile keeps the role visible in the drawer. Meals on serving trays use the
+  regardless of player count. The sidebar shows the remaining time, the viewer's
+  role, the orders and the banned chefs' names without their roles. The role
+  starts hidden; tapping its ticket reveals or hides it. On phones it is in the
+  opened status bar. Meals on serving trays use the
   usual full-sized counter stack artwork.
-- During the start countdown on mobile and desktop, a banner identifies each
-  player's own role as GOOD CHEF or IMPASTA regardless of the eye button;
-  spectators do not receive a role banner.
+- During the start countdown, a ticket shows each player's own role;
+  spectators do not get one.
 - Take a clean plate from a serving tray, complete and plate each order, then
   return each meal to its own serving tray.
 - A correctly plated, still-needed order shows a small, slightly transparent

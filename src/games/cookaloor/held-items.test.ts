@@ -10,8 +10,23 @@ import { RecipeStack } from "./RecipeStack";
 import { StartCountdown } from "./StartCountdown";
 import { GameStatus } from "./GameStatus";
 import { SubmissionEffect } from "./SubmissionEffect";
-import { boardDirection, CookaloorLobby, CooperativeHighScore } from "./Lobby";
+import { CooperativeHighScore } from "./HighScore";
+import { boardDirection, CookaloorLobby, walkDirection } from "./Lobby";
+import { recipeUrgency } from "./Orders";
+import { startProblem } from "./Waiting";
+import { MobileStatus } from "./MobileStatus";
+import { keepUnchangedFields } from "../../snapshot";
 import type { CookaloorDirection, CookaloorPlayer, CookaloorSnapshot } from "./types";
+
+// Avatars read the pixel ratio while rendering.
+function withWindow(run: () => void) {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { value: { innerWidth: 1440, innerHeight: 800, devicePixelRatio: 1 }, configurable: true });
+  try { run(); } finally {
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+}
 
 function render(direction: CookaloorDirection, hands: Partial<CookaloorPlayer["hands"]> = {}, avatarWidth = 70) {
   return renderToStaticMarkup(createElement(HeldItems, {
@@ -41,10 +56,10 @@ test("submission feedback renders the original badge and exact reward at the cou
 });
 
 test("recipe-sidebar status shows game time, cooperative score and filled/empty heart images", () => {
-  const snapshot = { mode: "cooperative" as const, elapsed: 125, lives: { 1: 2, 2: 3 }, scores: { 1: 175, 2: 0 } };
+  const snapshot = { mode: "cooperative" as const, elapsed: 125, lives: { 1: 2, 2: 3 }, scores: { 1: 175, 2: 0 }, impastaRemainingSeconds: 0, yourRole: null, players: [] };
   const html = renderToStaticMarkup(createElement(GameStatus, { snapshot }));
-  assert.ok(html.includes('dateTime="PT125S">2:05</time>'));
-  assert.ok(html.includes("<span>Score</span><strong>175</strong>"));
+  assert.match(html, /dateTime="PT125S"><span[^>]*>2:05<\/span><\/time>/);
+  assert.match(html, /aria-label="Score 175"><span[^>]*>175<\/span>/);
   assert.equal((html.match(/src="\/cookaloor\/effects\/lives\.png"/g) ?? []).length, 2);
   assert.equal((html.match(/src="\/cookaloor\/effects\/unlives\.png"/g) ?? []).length, 1);
   assert.ok(html.includes('aria-label="Lives: 2 of 3 lives remaining"'));
@@ -61,10 +76,10 @@ test("versus sidebar status presents both teams' hearts without introducing vers
   assert.ok(html.includes('aria-label="Blue: 1 of 3 lives remaining"'));
   assert.equal((html.match(/src="\/cookaloor\/effects\/lives\.png"/g) ?? []).length, 4);
   assert.equal((html.match(/src="\/cookaloor\/effects\/unlives\.png"/g) ?? []).length, 2);
-  assert.ok(!html.includes("<span>Score</span>"));
+  assert.ok(!html.includes("Score"));
 });
 
-test("versus shows team avatars and prioritizes the current player's recipes", () => {
+test("versus shows team avatars, with Red's orders left and Blue's right on desktop and your own orders first on a phone", () => {
   const player = (id: string, username: string, team: 1 | 2): CookaloorPlayer => ({
     id, username, team, banned: false, bannedBy: null, isImposter: null, x: 0, y: 0, direction: "down", slipTicks: 0,
     hands: { ingredients: [], tool: null, progress: 0, progressType: "", progressMax: 0 }, connected: true
@@ -88,30 +103,32 @@ test("versus shows team avatars and prioritizes the current player's recipes", (
   };
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   try {
-    Object.defineProperty(globalThis, "window", { value: { innerWidth: 1440, innerHeight: 800, devicePixelRatio: 1 }, configurable: true });
-    for (const [viewer, expected] of [
-      ["red", ["Red A", "Red B", "Blue A", "Blue B"]],
-      ["blue", ["Blue A", "Blue B", "Red A", "Red B"]],
-      ["bot", ["Blue A", "Blue B", "Red A", "Red B"]],
-      ["spectator", ["Blue A", "Red A", "Blue B", "Red B"]]
+    const pairs = ["Red A", "Blue A", "Red B", "Blue B"];
+    for (const [width, viewer, expected] of [
+      [1440, "red", pairs], [1440, "blue", pairs], [1440, "spectator", pairs],
+      [390, "red", ["Red A", "Red B", "Blue A", "Blue B"]],
+      [390, "bot", ["Blue A", "Blue B", "Red A", "Red B"]],
+      [390, "spectator", ["Blue A", "Red A", "Blue B", "Red B"]]
     ] as const) {
+      Object.defineProperty(globalThis, "window", { value: { innerWidth: width, innerHeight: 800, devicePixelRatio: 1 }, configurable: true });
       const html = renderToStaticMarkup(createElement(CookaloorLobby, {
         snapshot, userId: viewer, isHost: false, isAdmin: false, send: () => {}
       }));
       const positions = expected.map(name => html.indexOf(`<em class="cookaloor-recipe-name">${name}</em>`));
       assert.ok(positions.every(position => position >= 0));
       assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
-      const redLabel = html.indexOf('class="cookaloor-team-name team-1"');
+      assert.ok(html.includes('class="cookaloor-recipe team-1"'));
+      assert.ok(html.includes('class="cookaloor-recipe team-2"'));
+      if (width < 900) continue;
+      const redLabel = html.indexOf('data-text="Red"');
       const redAvatar = html.indexOf('aria-label="Red Chef"');
       const redLives = html.indexOf('aria-label="Red: 3 of 3 lives remaining"');
-      const blueLabel = html.indexOf('class="cookaloor-team-name team-2"');
+      const blueLabel = html.indexOf('data-text="Blue"');
       const blueAvatar = html.indexOf('aria-label="Blue Chef"');
       const blueBotAvatar = html.indexOf('aria-label="Blue Bot"');
       const blueLives = html.indexOf('aria-label="Blue: 2 of 3 lives remaining"');
       assert.ok(redLabel >= 0 && redLabel < redAvatar && redAvatar < redLives);
       assert.ok(redLives < blueLabel && blueLabel < blueAvatar && blueAvatar < blueBotAvatar && blueBotAvatar < blueLives);
-      assert.ok(html.includes('class="cookaloor-recipe team-1"'));
-      assert.ok(html.includes('class="cookaloor-recipe team-2"'));
     }
     assert.deepEqual(snapshot.recipes.map(recipe => recipe.name), ["Blue A", "Red A", "Blue B", "Red B"]);
   } finally {
@@ -120,7 +137,7 @@ test("versus shows team avatars and prioritizes the current player's recipes", (
   }
 });
 
-test("Impasta status shows the private role and round timer", () => {
+test("Impasta status shows the round timer and keeps the private role hidden until it is tapped", () => {
   const player: CookaloorPlayer = {
     id: "u1",
     username: "Ada",
@@ -146,24 +163,18 @@ test("Impasta status shows the private role and round timer", () => {
       players: [player]
     }
   }));
-  assert.ok(html.includes('dateTime="PT367S">6:07</time>'));
-  assert.ok(html.includes('aria-label="Show role" aria-pressed="false"'));
-  assert.ok(html.includes("Role hidden"));
-  assert.ok(html.includes("cookaloor-role-mobile cookaloor-role-imposter"));
+  assert.match(html, /Time left<\/span><time dateTime="PT367S"><span[^>]*>6:07<\/span>/);
+  assert.match(html, /class="cookaloor-role" aria-pressed="false"><span>Show my role</);
   assert.ok(!html.includes("Ada"));
-  assert.ok(html.indexOf("Imposter chef") >= 0 && html.indexOf("Imposter chef") < html.indexOf("Time left"));
-  assert.ok(!html.includes("cookaloor-status-hint"));
+  assert.ok(!html.includes("Impasta") && !html.includes("cookaloor-role-imposter"));
   assert.ok(!html.includes("/effects/lives.png"));
-  const noBell = renderToStaticMarkup(createElement(GameStatus, {
+  const spectator = renderToStaticMarkup(createElement(GameStatus, {
     snapshot: {
       mode: "impasta", elapsed: 0, lives: { 1: 3, 2: 3 }, scores: { 1: 0, 2: 0 },
-      impastaRemainingSeconds: 100, yourRole: "regular", players: [player]
+      impastaRemainingSeconds: 100, yourRole: null, players: [player]
     }
   }));
-  assert.ok(!noBell.includes("cookaloor-status-hint"));
-  assert.ok(!noBell.includes("cookaloor-bell-warning"));
-  assert.ok(noBell.indexOf("Good Chef") >= 0 && noBell.indexOf("Good Chef") < noBell.indexOf("Time left"));
-  assert.ok(!noBell.includes("Ada"));
+  assert.ok(!spectator.includes("cookaloor-role"));
 });
 
 test("display accounts and spectators see the whole kitchen while all Impasta chefs keep their camera", () => {
@@ -199,7 +210,7 @@ test("display accounts and spectators see the whole kitchen while all Impasta ch
     }));
     assert.ok(sidebar.includes("Test recipe"));
     assert.ok(sidebar.includes("Time left"));
-    assert.ok(sidebar.includes("Good Chef"));
+    assert.ok(sidebar.includes("Show my role") && !sidebar.includes("Good Chef"));
     assert.ok(sidebar.includes("Banned chefs"));
     assert.ok(sidebar.includes('class="cookaloor-ground-stack"'));
     assert.ok(sidebar.includes('class="cookaloor-tray-completed"'));
@@ -326,7 +337,7 @@ test("board movement and interaction target all eight directions", () => {
   }
 });
 
-test("Impasta lobby shows the host a whole-minute timer input with the current duration", () => {
+test("Impasta lobby lets only the host change the minutes, mode and kitchen", () => withWindow(() => {
   const snapshot: CookaloorSnapshot = {
     type: "snapshot", game: "cookaloor", name: "Test", host: { id: "host", name: "Host" },
     maxPlayers: 12, spectators: [], bots: [], phase: "lobby", mode: "impasta",
@@ -345,14 +356,36 @@ test("Impasta lobby shows the host a whole-minute timer input with the current d
   const html = renderToStaticMarkup(createElement(CookaloorLobby, {
     snapshot, userId: "host", isHost: true, isAdmin: false, send: () => {}
   }));
-  assert.match(html, /Round timer \(minutes\) <input[^>]*class="cookaloor-timer-input"[^>]*type="number"[^>]*min="1"[^>]*max="30"[^>]*step="1"[^>]*value="7"/);
-  assert.match(html, /<option value="impasta-small-kitchen">Hell&#x27;s Kitchen<\/option>/);
-  assert.match(html, /<option value="impasta-cubicles" selected="">Cubicles<\/option>/);
+  assert.match(html, /One minute less"[^>]*>.*data-text="7".*One minute more"/);
+  assert.match(html, /aria-pressed="false">Hell&#x27;s Kitchen<\/button>/);
+  assert.match(html, /aria-pressed="true">Cubicles<\/button>/);
+  assert.match(html, /Impasta needs 3 chefs<\/p><button[^>]*disabled=""[^>]*>Order up!/);
   const guest = renderToStaticMarkup(createElement(CookaloorLobby, {
     snapshot, userId: "guest", isHost: false, isAdmin: false, send: () => {}
   }));
-  assert.ok(!guest.includes("Round timer (minutes)"));
-});
+  assert.ok(guest.includes('data-text="7"') && !guest.includes("One minute"));
+  assert.ok(guest.includes("Waiting for Host to start") && !guest.includes("Order up!"));
+  assert.match(guest, /<div class="ck-choice ck-kitchen chosen locked" aria-current="true">Cubicles<\/div>/);
+  assert.equal((guest.match(/<button/g) ?? []).length, 1, "a guest can only join");
+
+  const chefs = (teams: (1 | 2)[]) => teams.map((team, index): CookaloorPlayer => ({
+    id: `p${index}`, username: `Chef ${index}`, team, banned: false, bannedBy: null, isImposter: null, x: 0, y: 0, direction: "down", slipTicks: 0,
+    hands: { ingredients: [], tool: null, progress: 0, progressType: "", progressMax: 0 }, connected: true
+  }));
+  const lobbyFor = (overrides: Partial<CookaloorSnapshot>, userId = "guest", isDisplay = false) => renderToStaticMarkup(createElement(CookaloorLobby, {
+    snapshot: { ...snapshot, ...overrides }, userId, isDisplay, isHost: false, isAdmin: false, send: () => {}
+  }));
+  const versus = { mode: "versus" as const, maxPlayers: 8 };
+  assert.match(lobbyFor({ ...versus, players: chefs([1]) }), /<span>02<\/span><span>Join Red<\/span>.*<span>03<\/span><span>Join Blue<\/span>/);
+  assert.ok(!lobbyFor({ ...versus, players: chefs([1, 2, 1, 2, 1, 2, 1, 2]) }).includes("Join"), "a full kitchen has no join ticket");
+  assert.ok(!lobbyFor({}, "guest", true).includes("Join"), "display accounts cannot join");
+  const seated = lobbyFor({ ...versus, players: chefs([1, 2]) }, "p0");
+  assert.ok(seated.includes("Switch my team") && !seated.includes("Join"));
+
+  assert.equal(startProblem({ ...snapshot, players: chefs([1, 1, 1]) }), null);
+  assert.equal(startProblem({ ...snapshot, ...versus, players: chefs([1, 1]) }), "Both teams need at least one chef");
+  assert.equal(startProblem({ ...snapshot, mode: "cooperative", kitchenName: "Twowork", kitchens: [{ id: snapshot.kitchenId, name: "Twowork", teamsize: 8, minPlayers: 3 }], players: chefs([1]) }), "Twowork needs 3 chefs");
+}));
 
 test("Impasta marks only the specific completed recipe in the sidebar", () => {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -383,9 +416,9 @@ test("Impasta marks only the specific completed recipe in the sidebar", () => {
         snapshot: { ...snapshot, ...overrides }, userId: "spectator", isHost: false, isAdmin: false, send: () => {}
       }));
       const html = render({});
-      assert.match(html, /First<\/em><div class="cookaloor-recipe-ingredients"/);
+      assert.match(html, /First<\/em><\/span>/);
       assert.match(html, /Second<\/em><img class="cookaloor-recipe-completed"[^>]*alt="Recipe completed"/);
-      assert.match(html, /Third<\/em><div class="cookaloor-recipe-ingredients"/);
+      assert.match(html, /Third<\/em><\/span>/);
       assert.equal((html.match(/class="cookaloor-recipe-completed"/g) ?? []).length, 1);
       assert.ok(!render({ trayMeals: [] }).includes("cookaloor-recipe-completed"));
       assert.ok(!render({ mode: "cooperative" }).includes("cookaloor-recipe-completed"));
@@ -419,7 +452,7 @@ test("Impasta displays every shared recipe", () => {
       const html = renderToStaticMarkup(createElement(CookaloorLobby, {
         snapshot, userId: "spectator", isHost: false, isAdmin: false, send: () => {}
       }));
-      assert.ok(html.includes("<h2>Recipes</h2>"));
+      assert.ok(html.includes('aria-label="Orders"'));
       for (let index = 1; index <= 7; index++) assert.ok(html.includes(`<em class="cookaloor-recipe-name">Meal ${index}</em>`));
       assert.ok(!html.toLowerCase().includes("bell"));
       assert.ok(!html.includes("<h2>Serving tray"));
@@ -435,6 +468,7 @@ test("Impasta displays every shared recipe", () => {
       snapshot: { ...snapshot, players: [banned], ...overrides },
       userId: "spectator", isHost: false, isAdmin: false, send: () => {}
     }));
+    Object.defineProperty(globalThis, "window", { value: { innerWidth: 1440, innerHeight: 800 }, configurable: true });
     for (const isImposter of [false, true, null]) {
       const sidebar = renderRole({ players: [{ ...banned, isImposter }] });
       assert.ok(sidebar.includes("<p>Ada</p>"));
@@ -445,23 +479,22 @@ test("Impasta displays every shared recipe", () => {
       snapshot: { ...snapshot, players: [{ ...banned, banned: false }], yourBanMenuOpen: true },
       userId: "u1", isHost: false, isAdmin: false, send: () => {}
     }));
-    assert.ok(banMenu.includes("You can cancel without using it."));
+    assert.ok(banMenu.includes('role="dialog"') && banMenu.includes("Your ban is only used when you confirm."));
     const goodWin = renderRole({ phase: "results", impastaWinner: "regular", impastaResultRemainingSeconds: 126 });
     assert.ok(goodWin.includes("Good Chefs win!"));
-    assert.ok(goodWin.includes("Ada · Good Chef"));
-    assert.ok(goodWin.includes("Ada · Good Chef · Banned by Morgan"));
-    assert.ok(goodWin.includes('Good Chefs&#x27; time remaining: <time dateTime="PT126S">2:06</time>'));
+    assert.match(goodWin, /role-regular"><span class="ck-ticket-number">Good Chef<\/span>.*Ada.*Banned by Morgan/);
+    assert.ok(goodWin.includes('Time left: <time dateTime="PT126S">2:06</time>'));
     const legacyWin = renderRole({ phase: "results", impastaWinner: "regular", players: [{ ...banned, bannedBy: null }] });
-    assert.ok(legacyWin.includes("Ada · Good Chef · Banned by unknown chef"));
-    assert.ok(legacyWin.includes("time remaining: Unavailable"));
+    assert.ok(legacyWin.includes("Banned by unknown chef"));
+    assert.ok(legacyWin.includes("Time left: Unavailable"));
     assert.ok(goodWin.includes('<em class="cookaloor-recipe-name">Meal 1</em>'));
     assert.ok(renderRole({ phase: "results", impastaWinner: "imposter" }).includes("The Good Chefs did not complete"));
     assert.ok(renderRole({ phase: "results", impastaWinner: "imposter", impastaResultRemainingSeconds: 0 }).includes('dateTime="PT0S">0:00</time>'));
     for (const width of [1440, 390]) {
       Object.defineProperty(globalThis, "window", { value: { innerWidth: width, innerHeight: 800 }, configurable: true });
       for (const [mode, seconds, role, expected] of [
-        ["impasta", 4.5, "regular", "GOOD CHEF"],
-        ["impasta", 0.1, "imposter", "IMPASTA"],
+        ["impasta", 4.5, "regular", "Good Chef"],
+        ["impasta", 0.1, "imposter", "Impasta"],
         ["impasta", 0, "regular", null],
         ["impasta", 4.5, null, null],
         ["cooperative", 4.5, "regular", null]
@@ -471,9 +504,9 @@ test("Impasta displays every shared recipe", () => {
           userId: "viewer", isHost: false, isAdmin: false, send: () => {}
         }));
         if (expected) {
-          assert.ok(html.includes(`Your role: <strong>${expected}</strong>`));
+          assert.match(html, new RegExp(`Your role: <span[^>]*>${expected}</span>`));
           assert.ok(html.includes(`cookaloor-start-role-${role}`));
-          assert.ok(html.includes('aria-label="Show role" aria-pressed="false"'));
+          assert.equal(html.includes("Show my role"), width > 900, "on phones the role is inside the closed bar");
         } else {
           assert.ok(!html.includes("cookaloor-start-role"));
         }
@@ -649,11 +682,55 @@ test("plate dispensers draw one dirty plate per available charge at the original
     }
   }
 });
-test("cooperative high scores display the score and its team, or the empty state", () => {
+test("cooperative high scores display the score and its team, or the empty state", () => withWindow(() => {
   const score = renderToStaticMarkup(createElement(CooperativeHighScore, {
     score: { kitchenId: "map-1", score: 1234, players: [{ id: "u1", username: "Ada" }, { id: "u2", username: "Bea" }] }
   }));
-  assert.ok(score.includes((1234).toLocaleString()));
-  assert.ok(score.includes("Ada, Bea"));
-  assert.ok(renderToStaticMarkup(createElement(CooperativeHighScore, { score: null })).includes("No cooperative high score yet."));
+  assert.ok(score.includes('data-text="1,234"'));
+  assert.ok(score.indexOf("Ada") > 0 && score.indexOf("Ada") < score.indexOf("Bea"));
+  assert.ok(renderToStaticMarkup(createElement(CooperativeHighScore, { score: null })).includes("Be the first to set one"));
+}));
+
+const statusSnapshot = {
+  mode: "cooperative" as const, elapsed: 222, lives: { 1: 2, 2: 3 }, scores: { 1: 415, 2: 0 }, completed: { 1: 5, 2: 0 },
+  failed: { 1: 1, 2: 0 }, expired: { 1: 1, 2: 0 }, difficulty: 1, impastaRemainingSeconds: 90, recipes: [], trayMeals: [], players: [], yourRole: null
+};
+
+test("the mobile bar starts collapsed and shows time, score and lives per mode", () => {
+  const coop = renderToStaticMarkup(createElement(MobileStatus, { snapshot: statusSnapshot }));
+  assert.ok(coop.includes('aria-expanded="false"') && coop.includes(">3:42</time>") && coop.includes('aria-label="Score 415"'));
+  assert.ok(!coop.includes("Dishes served"));
+  const versus = renderToStaticMarkup(createElement(MobileStatus, { snapshot: { ...statusSnapshot, mode: "versus" } }));
+  assert.ok(versus.includes('aria-label="Red 2 lives"') && versus.includes('aria-label="Blue 3 lives"') && !versus.includes("Score"));
+  const impasta = renderToStaticMarkup(createElement(MobileStatus, { snapshot: { ...statusSnapshot, mode: "impasta" } }));
+  assert.ok(impasta.includes(">1:30</time>") && !impasta.includes("lives"));
+});
+
+test("holding a tile walks there and stops, despite steps and delayed snapshots", () => {
+  for (const delay of [0, 1, 3, 6]) {
+    for (let start = 0; start < 4; start += 0.13) {
+      const history = [start];
+      let direction: string | null = "right";
+      for (let tick = 0; tick < 200 && direction; tick++) {
+        history.push(history[history.length - 1] + 0.1406);
+        // Snapshots arrive about every three simulation ticks.
+        if (tick % 3 === 0) direction = walkDirection(6 - history[Math.max(0, history.length - 1 - delay)], 0.1);
+      }
+      assert.equal(direction, null, "the chef must not walk past the tile forever");
+      assert.ok(Math.abs(history[history.length - 1] - 6) < 1.2);
+    }
+  }
+  assert.equal(walkDirection(0.1, 1), "down");
+});
+
+test("orders stand out from 30 and 10 seconds before they expire", () => {
+  assert.deepEqual([31, 30, 11, 10, 1].map(recipeUrgency), ["", " urgent", " urgent", " critical", " critical"]);
+});
+
+test("snapshots keep the fields the server left out, but never show incomplete data", () => {
+  const previous = { grid: [["floor1"]], timer: 1 };
+  assert.deepEqual(keepUnchangedFields(previous, { timer: 2, unchanged: ["grid"] } as never), { grid: [["floor1"]], timer: 2 });
+  assert.equal(keepUnchangedFields(null, { timer: 2, unchanged: ["grid"] } as never), null);
+  const full = { grid: [], timer: 3 };
+  assert.equal(keepUnchangedFields(previous, full as never), full);
 });

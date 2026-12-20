@@ -29,7 +29,8 @@ export async function api<T = void>(path: string, init: RequestInit = {}): Promi
 
 export function lobbySocketUrl(lobbyId: string) {
   const base = API_BASE || window.location.origin;
-  return `${base.replace(/^http/, "ws")}/api/lobbies/${encodeURIComponent(lobbyId)}/ws?token=${encodeURIComponent(getToken() ?? "")}`;
+  // stable=1: this client keeps unchanged snapshot fields itself (see keepUnchangedFields).
+  return `${base.replace(/^http/, "ws")}/api/lobbies/${encodeURIComponent(lobbyId)}/ws?stable=1&token=${encodeURIComponent(getToken() ?? "")}`;
 }
 
 export function hubChatSocketUrl() {

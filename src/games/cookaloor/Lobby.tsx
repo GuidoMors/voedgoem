@@ -1,27 +1,21 @@
 import { useContext, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { api } from "../../api";
-import { Avatar, AvatarsContext, Person } from "../../avatar/Avatar";
+import { Avatar, AvatarsContext } from "../../avatar/Avatar";
 import { defaultAvatar, type AvatarView } from "../../avatar/model";
-import { HostControlsTab } from "../../components/HostControlsTab";
-import { KickButton } from "../../components/KickButton";
 import type { GameLobbyProps } from "../types";
 import type { CookaloorCardinalDirection, CookaloorDirection, CookaloorSnapshot } from "./types";
 import { avatarBlockClip, isBlockingTile, itemLayerDepth, playerLayerDepth } from "./depth";
 import { HeldItems } from "./HeldItems";
 import { GroundStack } from "./GroundStack";
 import { DispenserStack } from "./DispenserStack";
-import { RecipeStack } from "./RecipeStack";
+import { Balloon } from "./Balloon";
+import { OrderRails, OrderStrip } from "./Orders";
+import { Results } from "./Results";
+import { tileImage } from "./tiles";
+import { Waiting } from "./Waiting";
 import { StartCountdown } from "./StartCountdown";
 import { GameStatus } from "./GameStatus";
+import { MobileStatus } from "./MobileStatus";
 import { SubmissionEffect } from "./SubmissionEffect";
-
-const TILE_IMAGES: Record<string, string> = {
-  floor1: "floor_1.jpg", floorred: "floor_red_1.jpg", floorblue: "floor_blue_1.jpg", flooryellow: "floor_yellow_1.jpg",
-  table1: "table_1.jpg", cuttingboard1: "cuttingboard_1.jpg", submitcounter1: "submitcounter_1.jpg",
-  servingtray: "serving_tray.png", banbutton: "button.png",
-  trash1: "trash_1.jpg", furnace1: "furnace_1.jpg", sink_bottom_1: "sink_bottom_1.jpg",
-  sink_left_1: "sink_left_1.jpg", sink_right_1: "sink_right_1.jpg", sink_top_1: "sink_top_1.jpg"
-};
 
 const AVATAR_BODY_LAYERS = ["body"] as const;
 const AVATAR_TOP_LAYERS = ["face-top", "hat"] as const;
@@ -42,6 +36,13 @@ export function boardDirection(dx: number, dy: number): CookaloorDirection | nul
   return vertical ?? horizontal;
 }
 
+// Where to walk to reach a tile while the pointer is held; null once the chef is close enough.
+// The margin is wider than one snapshot of movement, so the chef cannot keep stepping over the target.
+const ARRIVAL_MARGIN = 0.3;
+export function walkDirection(dx: number, dy: number): CookaloorDirection | null {
+  return boardDirection(Math.abs(dx) < ARRIVAL_MARGIN ? 0 : dx, Math.abs(dy) < ARRIVAL_MARGIN ? 0 : dy);
+}
+
 function boardMovement(direction: CookaloorDirection): CookaloorMovement {
   return {
     up: direction.startsWith("up"), down: direction.startsWith("down"),
@@ -49,184 +50,11 @@ function boardMovement(direction: CookaloorDirection): CookaloorMovement {
   };
 }
 
-function tileImage(tile: string) {
-  if (tile.includes("dispenser")) {
-    if (tile === "platedispenser1") return "/cookaloor/tiles/dispenser_plate_1.jpg";
-    const names = ["tomato", "potato", "cheese", "cabbage", "bun", "meat", "cucumber", "sausage"];
-    const name = names.find(candidate => tile.startsWith(candidate));
-    if (name) return `/cookaloor/tiles/dispenser_${name}_1.jpg`;
-  }
-  return TILE_IMAGES[tile] ? `/cookaloor/tiles/${TILE_IMAGES[tile]}` : null;
-}
-
-interface KitchenHighScore {
-  kitchenId: string;
-  score: number;
-  players: { id: string; username: string }[];
-}
-
-export function CooperativeHighScore({ score }: { score: KitchenHighScore | null }) {
-  return score
-    ? <p>High score: <strong>{score.score.toLocaleString()}</strong><br />By {score.players.map(player => player.username).join(", ")}</p>
-    : <p className="muted">No cooperative high score yet.</p>;
-}
-
-function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<CookaloorSnapshot>) {
-  const me = snapshot.players.find(player => player.id === userId);
-  const full = snapshot.players.length >= snapshot.maxPlayers;
-  const [tab, setTab] = useState<"game" | "spectators">("game");
-  const [highScore, setHighScore] = useState<{ kitchenId: string; status: "loading" | "error" | "ready"; score: KitchenHighScore | null; error: string } | null>(null);
-  const [highScoreRetry, setHighScoreRetry] = useState(0);
-  useEffect(() => {
-    if (snapshot.mode !== "cooperative" || tab !== "game") return;
-    let active = true;
-    let requestId = 0;
-    const load = () => {
-      const current = ++requestId;
-      setHighScore(previous => previous?.kitchenId === snapshot.kitchenId && previous.status === "ready"
-        ? previous : { kitchenId: snapshot.kitchenId, status: "loading", score: null, error: "" });
-      api<{ scores: KitchenHighScore[] }>("/api/cookaloor/highscores")
-        .then(({ scores }) => {
-          if (active && current === requestId) {
-            setHighScore({ kitchenId: snapshot.kitchenId, status: "ready", score: scores.find(score => score.kitchenId === snapshot.kitchenId) ?? null, error: "" });
-          }
-        })
-        .catch((error: unknown) => {
-          if (active && current === requestId) {
-            setHighScore({ kitchenId: snapshot.kitchenId, status: "error", score: null, error: error instanceof Error ? error.message : String(error) });
-          }
-        });
-    };
-    load();
-    window.addEventListener("focus", load);
-    const timer = window.setInterval(() => { if (!document.hidden) load(); }, 30_000);
-    return () => { active = false; window.removeEventListener("focus", load); window.clearInterval(timer); };
-  }, [snapshot.mode, snapshot.kitchenId, tab, highScoreRetry]);
-  const [timerMinutes, setTimerMinutes] = useState(String(snapshot.impastaDurationSeconds / 60));
-  const [timerTouched, setTimerTouched] = useState(false);
-  const timerDirty = useRef(false);
-  const pendingTimerSeconds = useRef<number | null>(null);
-  const minutes = Number(timerMinutes);
-  const timerValid = /^\d+$/.test(timerMinutes) && Number.isInteger(minutes) && minutes >= 1 && minutes <= 30;
-  useEffect(() => {
-    if (pendingTimerSeconds.current !== null && pendingTimerSeconds.current !== snapshot.impastaDurationSeconds) return;
-    pendingTimerSeconds.current = null;
-    if (!timerDirty.current) {
-      setTimerMinutes(String(snapshot.impastaDurationSeconds / 60));
-      setTimerTouched(false);
-    }
-  }, [snapshot.impastaDurationSeconds]);
-  const saveTimer = () => {
-    setTimerTouched(true);
-    if (!timerValid) return false;
-    timerDirty.current = false;
-    const seconds = minutes * 60;
-    if (seconds !== (pendingTimerSeconds.current ?? snapshot.impastaDurationSeconds)) {
-      pendingTimerSeconds.current = seconds;
-      send({ type: "setImpastaDuration", seconds });
-    }
-    return true;
-  };
-  return (
-    <>
-      <div className="grid-2">
-        <section className="card">
-          <h2>Players <span className="pill">{snapshot.players.length}/{snapshot.maxPlayers}</span></h2>
-          {snapshot.mode === "versus" ? (
-            <div className="cookaloor-teams">
-              {[1, 2].map(team => (
-                <div key={team} className={`cookaloor-team team-${team}`}>
-                  <strong>Team {team === 1 ? "Red" : "Blue"}</strong>
-                  {snapshot.players.filter(player => player.team === team).map(player =>
-                    <div className="row between" key={player.id}><Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} /><KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} /></div>
-                  )}
-                  {me?.team !== team && <button disabled={full && !me} onClick={() => send(me ? { type: "setTeam", team } : { type: "seat", team })}>{me ? "Switch team" : "Join team"}</button>}
-                </div>
-              ))}
-            </div>
-          ) : snapshot.players.length === 0 ? <p className="muted">Nobody has joined yet.</p> : (
-            <ul className="names">{snapshot.players.map(player => <li className="row between" key={player.id}><Person id={player.id} name={player.username} isYou={player.id === userId} disconnected={!player.connected} /><KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} /></li>)}</ul>
-          )}
-          {!me && snapshot.mode !== "versus" && <button className="primary" disabled={full} onClick={() => send({ type: "seat" })}>{full ? "Game is full" : "Join the kitchen"}</button>}
-        </section>
-        <section className="card">
-          <div className="cookaloor-tabs" role="tablist" aria-label="Lobby information">
-            <button type="button" role="tab" aria-selected={tab === "game"} className={tab === "game" ? "active" : ""} onClick={() => setTab("game")}>Game</button>
-            <button type="button" role="tab" aria-selected={tab === "spectators"} className={tab === "spectators" ? "active" : ""} onClick={() => setTab("spectators")}>Spectators <span className="pill">{snapshot.spectators.length}</span></button>
-          </div>
-          {tab === "game" ? (
-            <>
-              <h2>Kitchen</h2>
-              <img className="cookaloor-logo" src="/cookaloor/gameLogo_resized9.png" alt="Cookaloor" />
-              <p><strong>{snapshot.kitchenName}</strong></p>
-              {snapshot.mode === "cooperative" && (highScore?.kitchenId !== snapshot.kitchenId || highScore.status === "loading"
-                ? <p className="muted">Loading high score...</p>
-                : highScore.status === "error"
-                  ? <p role="alert">Could not load high score: {highScore.error} <button type="button" onClick={() => setHighScoreRetry(value => value + 1)}>Retry</button></p>
-                  : <CooperativeHighScore score={highScore.score} />)}
-              <p className="muted">{snapshot.mode === "cooperative"
-                ? "Cooperative: work together to cook as many recipes as you can!"
-                : snapshot.mode === "versus"
-                  ? "Versus: See which team of chefs can complete recipes the fastest!"
-                  : "Impasta: Any one of the chefs can be an impasta."}</p>
-              {!isHost && <p className="muted small">Waiting for {snapshot.host.name} to start the game.</p>}
-            </>
-          ) : (
-            <>
-              <h2>Spectators <span className="pill">{snapshot.spectators.length}</span></h2>
-              {snapshot.spectators.length === 0
-                ? <p className="muted">No spectators.</p>
-                : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>}
-            </>
-          )}
-        </section>
-      </div>
-      {isHost && <HostControlsTab>
-        <div className="host-actions">
-          <label>Mode <select value={snapshot.mode} onChange={event => send({ type: "setMode", mode: event.target.value })}>
-            <option value="cooperative">Cooperative</option><option value="versus">Versus</option><option value="impasta">Impasta</option>
-          </select></label>
-          <label>Kitchen <select value={snapshot.kitchenId} onChange={event => send({ type: "setKitchen", kitchenId: event.target.value })}>
-            {snapshot.kitchens.map(kitchen => <option key={kitchen.id} value={kitchen.id}>{kitchen.name}</option>)}
-          </select></label>
-          {snapshot.mode === "impasta" && <label>Round timer (minutes) <input
-            className="cookaloor-timer-input" type="number" min={1} max={30} step={1} inputMode="numeric"
-            value={timerMinutes}
-            aria-invalid={timerTouched && !timerValid ? true : undefined}
-            aria-describedby={timerTouched && !timerValid ? "cookaloor-timer-error" : undefined}
-            onChange={event => { timerDirty.current = true; setTimerMinutes(event.target.value); setTimerTouched(true); }}
-            onBlur={saveTimer}
-            onKeyDown={event => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                event.currentTarget.blur();
-              }
-            }}
-          /></label>}
-          {snapshot.mode === "impasta" && timerTouched && !timerValid &&
-            <p id="cookaloor-timer-error" className="error small" role="alert">Enter a whole number of minutes from 1 to 30.</p>}
-          <button className="primary" disabled={snapshot.players.length < (snapshot.mode === "impasta" ? 3 : 1) || (snapshot.mode === "impasta" && !timerValid)} onClick={() => {
-            if (snapshot.mode === "impasta" && !saveTimer()) return;
-            send({ type: "start" });
-          }}>
-            {snapshot.mode === "impasta" ? "Start Impasta" : "Start Cookaloor"}
-          </button>
-          {snapshot.mode === "impasta" && snapshot.players.length < 3 && <p className="muted small">Impasta needs at least 3 chefs.</p>}
-        </div>
-      </HostControlsTab>}
-    </>
-  );
-}
-
 function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSnapshot>) {
   const starting = snapshot.countdownSeconds > 0;
   const me = snapshot.players.find(player => player.id === userId);
   const overview = !!isDisplay || (snapshot.mode === "impasta" && !me);
   const banMenuOpen = snapshot.yourBanMenuOpen && !me?.banned;
-  const recipes = snapshot.mode === "versus" && me
-    ? [...snapshot.recipes.filter(recipe => recipe.team === me.team), ...snapshot.recipes.filter(recipe => recipe.team !== me.team)]
-    : snapshot.recipes;
-  const completedRecipeIds = new Set(snapshot.trayMeals.flatMap(meal => meal.completedRecipeId ? [meal.completedRecipeId] : []));
   const renderedPlayers = useRef(new Map(snapshot.players.map(player => [player.id, { x: player.x, y: player.y }])));
   const playerTargets = useRef(new Map(snapshot.players.map(player => [player.id, {
     x: player.x, y: player.y, fromX: player.x, fromY: player.y, startedAt: performance.now()
@@ -240,14 +68,15 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
   const boardHoldTimer = useRef<number | null>(null);
   const boardHeld = useRef(false);
   const boardPointerActive = useRef(false);
+  const boardPointerId = useRef<number | null>(null);
+  const boardWalk = useRef<{ target: string; direction: CookaloorDirection | null } | null>(null);
   const boardTarget = useRef<{ x: number; y: number } | null>(null);
   const lastBoardTap = useRef<{ time: number; direction: CookaloorDirection } | null>(null);
   const lastBoardAction = useRef(0);
   const heldKeyboardKeys = useRef(new Set<string>());
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight);
-  const [displayQrHeight, setDisplayQrHeight] = useState(0);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [ordersOpen, setOrdersOpen] = useState(true);
   const [banTarget, setBanTarget] = useState("");
   const eligibleBanTargets = snapshot.players.filter(player => player.id !== userId && !player.banned);
   useEffect(() => {
@@ -269,23 +98,6 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
-  useEffect(() => {
-    if (!isDisplay || viewportWidth > 900) {
-      setDisplayQrHeight(0);
-      return;
-    }
-    const qr = document.querySelector<HTMLElement>(".display-qr");
-    if (!qr) return;
-    const update = () => setDisplayQrHeight(Math.max(0, window.innerHeight - qr.getBoundingClientRect().top));
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(qr);
-    window.addEventListener("resize", update);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", update);
-    };
-  }, [isDisplay, viewportWidth]);
   useEffect(() => () => {
     if (movementTimer.current !== null) window.clearInterval(movementTimer.current);
     if (boardHoldTimer.current !== null) window.clearTimeout(boardHoldTimer.current);
@@ -340,7 +152,8 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
       }
       if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
-        if (!me.banned) send({ type: "act", direction: me.direction });
+        // One action per press. The server knows the newest direction; the one in this snapshot can be outdated.
+        if (!me.banned && !event.repeat) send({ type: "act" });
       }
     };
     const onKeyUp = (event: KeyboardEvent) => {
@@ -400,13 +213,12 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
   const boardViewportWidth = isMobile ? viewportWidth : overview
     ? Math.min(viewportWidth * 0.8, viewportWidth - 220)
     : viewportWidth * 0.8;
-  const boardViewportHeight = overview ? Math.max(1, viewportHeight - displayQrHeight) : viewportHeight;
   const cell = overview
-    ? Math.max(0.1, Math.min((boardViewportWidth - 32) / snapshot.width, (boardViewportHeight - 40) / (snapshot.height + 1 / 3)))
+    ? Math.max(0.1, Math.min((boardViewportWidth - 32) / snapshot.width, (viewportHeight - 40) / (snapshot.height + 1 / 3)))
     : Math.ceil((viewportHeight / snapshot.height) * 1.2) * (snapshot.mode === "impasta" ? 1.25 : 1);
   const limitedVision = snapshot.mode === "impasta" && !overview && !!me;
   const visionWidth = limitedVision ? Math.min(boardViewportWidth, IMPASTA_VISION_TILES * cell) : boardViewportWidth;
-  const visionHeight = limitedVision ? Math.min(boardViewportHeight, IMPASTA_VISION_TILES * cell) : boardViewportHeight;
+  const visionHeight = limitedVision ? Math.min(viewportHeight, IMPASTA_VISION_TILES * cell) : viewportHeight;
   const avatarMinWidth = 18 * (!overview && snapshot.mode === "impasta" ? 1.25 : 1);
   const boardWidth = snapshot.width * cell;
   const boardHeight = snapshot.height * cell;
@@ -414,7 +226,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
   const offsetX = overview ? (boardViewportWidth - boardWidth) / 2 : renderedMe
     ? (visionWidth / 2) - (renderedMe.x + 0.5) * cell
     : 0;
-  const offsetY = overview ? (boardViewportHeight - boardHeight - cell / 3) / 2 : renderedMe
+  const offsetY = overview ? (viewportHeight - boardHeight - cell / 3) / 2 : renderedMe
     ? (visionHeight / 2) - (renderedMe.y + 0.5) * cell
     : 0;
   const playerDepths = new Map([...renderedPlayers.current]
@@ -468,37 +280,49 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
   };
   const moveTowardsBoardTarget = () => {
     if (!boardPointerActive.current || !boardTarget.current || !meRef.current) return;
-    const direction = boardDirection(boardTarget.current.x - meRef.current.x, boardTarget.current.y - meRef.current.y);
+    const target = `${boardTarget.current.x},${boardTarget.current.y}`;
+    const previous = boardWalk.current?.target === target ? boardWalk.current : null;
+    // Having arrived, stand still until the pointer moves to another tile.
+    if (previous && !previous.direction) return;
+    const direction = walkDirection(boardTarget.current.x - meRef.current.x, boardTarget.current.y - meRef.current.y);
+    if (previous?.direction === direction) return;
+    boardWalk.current = { target, direction };
     if (direction) sendBoardMovement(direction);
-    else stopMovement();
+    else send({ type: "stop" });
   };
+  const moveTowardsBoardTargetRef = useRef(moveTowardsBoardTarget);
+  moveTowardsBoardTargetRef.current = moveTowardsBoardTarget;
   const startBoardWalk = () => {
     if (!me || overview) return;
     boardHeld.current = true;
-    movementTimer.current = window.setInterval(moveTowardsBoardTarget, 140);
+    boardWalk.current = null;
+    if (movementTimer.current !== null) window.clearInterval(movementTimer.current);
+    movementTimer.current = window.setInterval(() => moveTowardsBoardTargetRef.current(), 50);
     moveTowardsBoardTarget();
   };
   const boardPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!me || overview || event.button !== 0) return;
     event.preventDefault();
+    // Only the first finger controls the chef.
+    if (boardPointerActive.current) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     boardPointerActive.current = true;
+    boardPointerId.current = event.pointerId;
     boardHeld.current = false;
     const direction = directionFromBoardPoint(event);
-    if (!direction) return;
-    sendBoardMovement(direction);
+    if (direction) sendBoardMovement(direction);
     boardHoldTimer.current = window.setTimeout(() => {
       if (boardPointerActive.current) startBoardWalk();
       boardHoldTimer.current = null;
     }, 100);
   };
   const boardPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!boardPointerActive.current) return;
+    if (!boardPointerActive.current || event.pointerId !== boardPointerId.current) return;
     event.preventDefault();
     directionFromBoardPoint(event);
   };
   const boardPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!boardPointerActive.current) return;
+    if (!boardPointerActive.current || event.pointerId !== boardPointerId.current) return;
     event.preventDefault();
     if (boardHoldTimer.current !== null) {
       window.clearTimeout(boardHoldTimer.current);
@@ -521,7 +345,8 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
       lastBoardTap.current = { time: now, direction };
     }
   };
-  const boardPointerCancel = () => {
+  const boardPointerCancel = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!boardPointerActive.current || event.pointerId !== boardPointerId.current) return;
     boardPointerActive.current = false;
     boardHeld.current = false;
     if (boardHoldTimer.current !== null) {
@@ -541,7 +366,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
     "down-right": "frontright"
   } satisfies Record<CookaloorDirection, AvatarView>)[direction];
   return (
-    <div className="cookaloor-game">
+    <div className="cookaloor-game ck-ui">
       <link rel="preload" as="image" href="/cookaloor/effects/submit/submitgood.png" />
       <link rel="preload" as="image" href="/cookaloor/effects/submit/submitbad.png" />
       <section className={`cookaloor-board-card${overview ? " cookaloor-board-overview" : ""}`}>
@@ -553,6 +378,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
           onPointerMove={boardPointerMove}
           onPointerUp={boardPointerUp}
           onPointerCancel={boardPointerCancel}
+          onLostPointerCapture={boardPointerCancel}
           onDoubleClick={event => {
             if (Date.now() - lastBoardAction.current < 350) return;
             const rect = event.currentTarget.getBoundingClientRect();
@@ -676,85 +502,45 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
         {starting && snapshot.mode === "impasta" && snapshot.yourRole && <div
           className={`cookaloor-start-role cookaloor-start-role-${snapshot.yourRole}`}
           role="status" aria-live="polite"
-        >Your role: <strong>{snapshot.yourRole === "imposter" ? "IMPASTA" : "GOOD CHEF"}</strong></div>}
+        ><div>Your role: <Balloon text={snapshot.yourRole === "imposter" ? "Impasta" : "Good Chef"} /></div></div>}
       </section>
-      <button
-        className={`cookaloor-drawer-toggle${drawerOpen ? " open" : ""}`}
-        onClick={() => setDrawerOpen(open => !open)}
-        onPointerDown={event => event.stopPropagation()}
-        aria-label={drawerOpen ? "Hide recipes" : "Show recipes"}
-        aria-expanded={drawerOpen}
-      >
-        {drawerOpen ? "▶" : "◀"}
-      </button>
-      <aside className={`cookaloor-side${drawerOpen ? " open" : ""}`}>
+      {isMobile ? <>
+        {ordersOpen && <OrderStrip snapshot={snapshot} team={me?.team} />}
+        <MobileStatus snapshot={snapshot} />
+        <button type="button" className="cookaloor-orders-toggle" aria-label={ordersOpen ? "Hide orders" : "Show orders"}
+          aria-expanded={ordersOpen} onClick={() => setOrdersOpen(open => !open)}>
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 4h18M6 4v15l3-2 3 2 3-2 3 2V4M9.5 9h5M9.5 13h5" />
+          </svg>
+        </button>
+      </> : <aside className="cookaloor-side">
         <GameStatus snapshot={snapshot} />
-        <h2>Recipes</h2>
-        {recipes.length === 0 ? <p className="muted">No recipes.</p> : recipes.map(recipe =>
-          <div className={`cookaloor-recipe${snapshot.mode === "versus" ? ` team-${recipe.team}` : ""}`} key={recipe.id}>
-            <em className="cookaloor-recipe-name">{recipe.name}</em>{snapshot.mode !== "impasta" && <span>{recipe.timer}s</span>}
-            {snapshot.mode === "impasta" && completedRecipeIds.has(recipe.id) &&
-              <img className="cookaloor-recipe-completed" src="/cookaloor/effects/submit/submitgood.png" alt="Recipe completed" />}
-            <RecipeStack ingredients={recipe.ingredients} />
-          </div>
-        )}
+        <OrderRails snapshot={snapshot} size={viewportWidth >= 1700 ? 66 : 50} />
         {snapshot.mode === "impasta" && snapshot.players.some(player => player.banned) &&
           <section className="cookaloor-banned">
             <h2>Banned chefs</h2>
-            {snapshot.players.filter(player => player.banned).map(player =>
-              <p key={player.id}>{player.username}</p>
-            )}
+            {snapshot.players.filter(player => player.banned).map(player => <p key={player.id}>{player.username}</p>)}
           </section>}
-      </aside>
+      </aside>}
       {banMenuOpen && !overview && <div className="cookaloor-ban-backdrop" onPointerDown={event => event.stopPropagation()}>
         <section className="cookaloor-ban-dialog" role="dialog" aria-modal="true" aria-labelledby="cookaloor-ban-title">
-          <h2 id="cookaloor-ban-title">Ban a chef?</h2>
-          <p>They can walk, but cannot interact. Their role will be revealed.</p>
-          <p className="muted small">Your ban is used only when you confirm. You can cancel without using it.</p>
+          <h2 id="cookaloor-ban-title"><Balloon text="Ban a chef?" className="ck-tone-orange" /></h2>
+          <p>They can still walk, but can't touch anything. Your ban is only used when you confirm.</p>
           {eligibleBanTargets.length === 0
-            ? <p className="muted">There are no other chefs left to ban.</p>
-            : <label>Chef
-              <select value={banTarget} onChange={event => setBanTarget(event.target.value)}>
-                {eligibleBanTargets.map(player => <option key={player.id} value={player.id}>{player.username}</option>)}
-              </select>
-            </label>}
+            ? <p>There are no other chefs left to ban.</p>
+            : <div className="cookaloor-ban-targets" role="group" aria-label="Chef">
+              {eligibleBanTargets.map(player => <button type="button" key={player.id} aria-pressed={banTarget === player.id} onClick={() => setBanTarget(player.id)}>
+                <Avatar avatar={avatars[player.id] ?? defaultAvatar(player.id)} size={56} /><span>{player.username}</span>
+              </button>)}
+            </div>}
           <div className="cookaloor-ban-actions">
-            <button type="button" onClick={() => send({ type: "cancelBan" })}>Cancel</button>
-            <button className="primary" type="button" disabled={!banTarget || eligibleBanTargets.length === 0} onClick={() => send({ type: "ban", targetId: banTarget })}>Ban chef</button>
+            <button type="button" className="ck-plain-button" onClick={() => send({ type: "cancelBan" })}>Cancel</button>
+            <button className="ck-main-button" type="button" disabled={!banTarget || eligibleBanTargets.length === 0} onClick={() => send({ type: "ban", targetId: banTarget })}>Ban {eligibleBanTargets.find(player => player.id === banTarget)?.username ?? "chef"}</button>
           </div>
         </section>
       </div>}
     </div>
   );
-}
-
-function Results({ snapshot, isHost, send }: GameLobbyProps<CookaloorSnapshot>) {
-  const isImpastaWin = snapshot.mode === "impasta";
-  return <section className="card results"><h2>{isImpastaWin
-    ? snapshot.impastaWinner === "regular" ? "Good Chefs win!" : "Imposter chefs win!"
-    : snapshot.mode === "cooperative" ? (snapshot.lives[1] > 0 ? "Cooperative success" : "Kitchen closed") : snapshot.winner === 1 ? "Red team wins" : "Blue team wins"}</h2>
-    {isImpastaWin ? <>
-      <p>{snapshot.impastaWinner === "regular"
-        ? "Every order matched the serving tray."
-        : "The Good Chefs did not complete and serve every order in time."}</p>
-      <p>Good Chefs' time remaining: {snapshot.impastaResultRemainingSeconds == null
-        ? "Unavailable"
-        : <time dateTime={`PT${snapshot.impastaResultRemainingSeconds}S`}>{Math.floor(snapshot.impastaResultRemainingSeconds / 60)}:{String(snapshot.impastaResultRemainingSeconds % 60).padStart(2, "0")}</time>}</p>
-      <h3>Chefs</h3>
-      <ul className="names">{snapshot.players.map(player =>
-        <li key={player.id}>{player.username} · {player.isImposter ? "Imposter" : "Good Chef"}{player.banned ? ` · Banned by ${player.bannedBy ?? "unknown chef"}` : ""}</li>
-      )}</ul>
-      <h3>Orders</h3>
-      {snapshot.recipes.map(recipe =>
-        <div className="cookaloor-recipe" key={recipe.id}>
-          <em className="cookaloor-recipe-name">{recipe.name}</em>
-          <RecipeStack ingredients={recipe.ingredients} />
-        </div>
-      )}
-    </> : snapshot.mode === "cooperative" ? <p>Score <strong>{snapshot.scores[1]}</strong> · {snapshot.completed[1]} recipes completed.</p> :
-      <p>Red: {snapshot.completed[1]} recipes · Blue: {snapshot.completed[2]} recipes</p>}
-    {isHost ? <button className="primary" onClick={() => send({ type: "exit" })}>Back to lobby</button> : <p className="muted small">Waiting for {snapshot.host.name} to return to the lobby.</p>}
-  </section>;
 }
 
 export function CookaloorLobby(props: GameLobbyProps<CookaloorSnapshot>) {

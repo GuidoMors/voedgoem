@@ -158,6 +158,7 @@ export default function App() {
         <div id="thirtyone-host-slot" />
         <div id="dworf-host-slot" />
         <div id="pass-time-host-slot" />
+        <div id="cookaloor-bot-slot" />
         <div id="droewgoem-bot-slot" />
         <div id="plenet-language-slot" />
         <div id="wordle-name-slot" />

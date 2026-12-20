@@ -59,7 +59,7 @@ export interface CookaloorSnapshot extends BaseSnapshot {
   mode: CookaloorMode;
   kitchenId: string;
   kitchenName: string;
-  kitchens: { id: string; name: string; teamsize: number }[];
+  kitchens: { id: string; name: string; teamsize: number; minPlayers?: number }[];
   grid: string[][];
   width: number;
   height: number;
@@ -77,6 +77,8 @@ export interface CookaloorSnapshot extends BaseSnapshot {
   scores: Record<1 | 2, number>;
   completed: Record<1 | 2, number>;
   failed: Record<1 | 2, number>;
+  expired?: Record<1 | 2, number>;
+  newHighScore?: boolean;
   winner: 1 | 2 | null;
   impastaWinner: ImpastaRole | null;
   impastaDurationSeconds: number;

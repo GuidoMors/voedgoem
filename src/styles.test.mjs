@@ -39,11 +39,8 @@ test("leave game preserves the player seat and the hub offers rejoin", async () 
   assert.ok(!cookaloorCss.includes(".topbar .brand"), "Cookaloor must inherit the shared voedgoem brand font and size");
   assert.ok(cookaloorCss.includes(".person-name"), "Cookaloor lobby player names should use a lobby-specific brown text rule");
   assert.ok(!cookaloorCss.includes("& .topbar .profile-link"), "Cookaloor topbar player text should remain unchanged");
-  assert.ok(cookaloorCss.includes("& .host-actions label"), "Cookaloor host mode and kitchen labels must be brown");
-  assert.ok(cookaloorCss.includes("& .host-actions option"), "Cookaloor host mode and kitchen options must be brown");
-  assert.ok(cookaloorCss.includes("background: #fff7df"), "Cookaloor host picker options must use the beige panel");
   assert.ok(cookaloorCss.includes("& .profile-parts"), "Cookaloor profile editor text must use the brown palette");
-  assert.ok(cookaloorCss.includes("color: #402919"), "Cookaloor host picker options must use brown text");
+  assert.ok(cookaloorCss.includes("color: #402919"), "Cookaloor panels must use brown text");
   assert.ok(hub.includes('lobby.memberIds.includes(user.id) ? "Rejoin" : "Join"'), "Existing members must see Rejoin");
   assert.ok(hub.includes('<span className="row">'), "Join and administrative actions must share one mobile action row");
   assert.ok(shared.includes("grid-template-columns: 1fr"), "Mobile hub games must use one column");
@@ -388,9 +385,12 @@ test("game styles are loaded globally and keep each game's themes together", asy
   }
 });
 
-test("Cookaloor preserves board input and keeps game status in the recipe drawer", async () => {
+test("Cookaloor preserves board input and keeps status and orders in view", async () => {
   const lobby = await readFile(new URL("./games/cookaloor/Lobby.tsx", import.meta.url), "utf8");
-  const css = await readFile(new URL("./games/cookaloor/styles.css", import.meta.url), "utf8");
+  const waiting = await readFile(new URL("./games/cookaloor/Waiting.tsx", import.meta.url), "utf8");
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const page = await readFile(new URL("./pages/LobbyPage.tsx", import.meta.url), "utf8");
+  const css = (await readFile(new URL("./games/cookaloor/styles.css", import.meta.url), "utf8")).replace(/\r\n/g, "\n");
   assert.ok(lobby.includes("heldKeyboardKeys"), "WASD and arrow keys must track simultaneous held movement keys");
   assert.ok(lobby.includes("if (event.repeat) return"), "Only the first movement keydown should start movement");
   assert.ok(lobby.includes("movement: movementState()"), "Cookaloor must send the complete movement state for diagonal movement");
@@ -409,9 +409,9 @@ test("Cookaloor preserves board input and keeps game status in the recipe drawer
   assert.ok(lobby.includes("(viewportHeight / snapshot.height) * 1.2"), "Cookaloor board tiles must be zoomed in 20%");
   assert.ok(!css.includes("cookaloor-player.me"), "Cookaloor must not draw a square outline around the local player");
   assert.ok(!css.includes('a[href="#/chat"]'), "Cookaloor Chat must use the shared top-menu link style");
-  assert.ok(lobby.includes('aria-selected={tab === "spectators"}'), "Cookaloor lobby must have a spectators tab");
-  assert.ok(lobby.includes("snapshot.spectators.map"), "The Cookaloor spectators tab must list spectators");
-  assert.ok(css.includes("grid-template-columns: 1fr;"), "Cookaloor versus team boxes must stack vertically");
+  assert.ok(waiting.includes("snapshot.spectators.map"), "The Cookaloor lobby must list spectators");
+  assert.ok(app.includes('id="cookaloor-bot-slot"') && page.includes('"cookaloor-bot-slot"'), "Cookaloor test bots must open from the top bar");
+  assert.ok(css.includes("body.cookaloor-playing .display-qr { display: none; }"), "The QR code must not cover the kitchen during the game");
   assert.ok(lobby.includes("setInterval"), "holding the board must sustain movement");
   assert.ok(lobby.includes("onPointerDown"), "the board needs touch press handling");
   assert.ok(lobby.includes("onPointerUp"), "board movement must stop on release");
@@ -426,12 +426,10 @@ test("Cookaloor preserves board input and keeps game status in the recipe drawer
   assert.ok(css.includes("@media (max-width: 480px)"), "Cookaloor needs narrow-phone layout");
   assert.ok(lobby.includes("cookaloor-playing"), "play should hide the generic Voedgoem shell");
   assert.ok(css.includes("width: 80%"), "desktop play must reserve 20% for the recipe panel");
-  assert.ok(css.includes("transform: translateX(100%)"), "mobile recipes must use the original right-side drawer");
+  assert.match(css, /\.ck-order-strip \{[^}]*pointer-events: none/, "the kitchen between the phone orders must stay playable");
   assert.ok(css.includes("133.333"), "blocking tiles must match the original 4/3 tile height");
   assert.ok(css.includes("33.333"), "floor tiles must retain the original one-third vertical offset");
-  assert.ok(css.includes("left: 12px"), "The round Cookaloor topbar toggle must sit fully inside the left edge");
-  assert.ok(css.includes(".cookaloor-drawer-toggle.open"), "The open recipe drawer must keep a close toggle visible");
-  assert.ok(css.includes("right: 300px"), "The open recipe close toggle must attach to the right drawer edge");
+  assert.ok(css.includes("left: 8px"), "The Cookaloor topbar toggle must sit fully inside the left edge");
   assert.ok(css.includes("linear-gradient"), "Cookaloor should have a playful kitchen surface style");
   assert.ok(css.includes("--chat-surface"), "Cookaloor chat must use its own visual palette");
   assert.ok(css.includes("--stats-surface"), "Cookaloor statistics must use its own visual palette");
@@ -441,18 +439,16 @@ test("Cookaloor preserves board input and keeps game status in the recipe drawer
   assert.ok(css.includes(".hub-lobby-bar"), "Cookaloor hub styling must theme the lobby bar border");
   assert.ok(lobby.includes("<Avatar"), "Cookaloor players must render their Voedgoem avatars");
   assert.ok(lobby.includes('view={avatarView(player.direction)}'), "Cookaloor avatars must turn with movement direction");
-  assert.ok(lobby.includes("<RecipeStack ingredients={recipe.ingredients} />"), "Cookaloor recipe cards must use the tested vertical ingredient stack");
-  assert.ok(lobby.includes('aria-expanded={drawerOpen}'), "The mobile recipe drawer toggle must expose open state");
-  assert.ok(lobby.includes("Hide recipes"), "The open mobile recipe drawer must have a close label");
+  assert.match(lobby, /className="cookaloor-orders-toggle"[^>]*aria-expanded=/, "The phone orders toggle must expose open state");
+  assert.ok(lobby.includes("Hide orders"), "The phone orders toggle must have a close label");
   assert.ok(lobby.includes("onPointerMove={boardPointerMove}"), "Holding or dragging on the board must update movement");
   assert.ok(lobby.includes("onDoubleClick"), "Mouse double-click on the board must request interaction");
   assert.ok(lobby.includes("now - previous.time < 350"), "Quick double-taps must request interaction");
   assert.match(lobby, /visionWidth = limitedVision \? Math\.min\(boardViewportWidth, IMPASTA_VISION_TILES \* cell\) : boardViewportWidth/, "Impasta vision must be limited to the configured width");
-  assert.match(lobby, /visionHeight = limitedVision \? Math\.min\(boardViewportHeight, IMPASTA_VISION_TILES \* cell\) : boardViewportHeight/, "Impasta vision must be limited to the configured height");
+  assert.match(lobby, /visionHeight = limitedVision \? Math\.min\(viewportHeight, IMPASTA_VISION_TILES \* cell\) : viewportHeight/, "Impasta vision must be limited to the configured height");
   assert.match(lobby, /\(visionWidth \/ 2\) - \(renderedMe\.x \+ 0\.5\) \* cell/, "Cookaloor camera must center on the local player within the visible width");
   assert.match(lobby, /\(visionHeight \/ 2\) - \(renderedMe\.y \+ 0\.5\) \* cell/, "Cookaloor camera must center vertically on the local player within the visible height");
   assert.ok(css.includes("--font-small: system-ui"), "Cookaloor must set the standard small font");
-  assert.ok(css.includes("& .host-actions"), "Cookaloor host controls must use the standard font");
   assert.ok(css.includes("font-weight: 800"), "Cookaloor headers must remain bold");
   assert.ok(css.includes("font-size: 26px"), "Cookaloor h1 headers must remain larger");
   assert.ok(lobby.includes("(rendered.x + 0.5) * cell"), "Cookaloor avatars must use continuous fractional board coordinates");
