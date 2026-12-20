@@ -1,5 +1,13 @@
 # Repository Handoff
 
+## Session close: Cookaloor fixes and ticket rail redesign
+
+- Merged server `c4a5495` and frontend `9ee925e` to `main` from `feature/cookaloor-fixes`.
+- New lobby, order, status and result screens for desktop and phone; see the Interface section in the frontend's Cookaloor README.
+- Fixed kitchen, team, scoring and control bugs. Co-op rounds no longer count for the win rate. Maps are sent once per connection.
+- Validated with server tests (849 pass), frontend tests (150 pass), type-checks, the frontend build and headless Chromium at desktop, tablet and phone sizes.
+- The server was deployed on 2026-12-20 (version `6f3aadf3`), which also released the Pass Time fixes. No remote migration was needed.
+
 ## Session close: Pass Time fixes
 
 - Merged server `673be1a` and frontend `6e8b604` to `main` from `feature/pass-time-fixes`.
