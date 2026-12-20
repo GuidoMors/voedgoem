@@ -1,5 +1,13 @@
 # Repository Handoff
 
+## Session close: Pass Time fixes
+
+- Merged server `673be1a` and frontend `6e8b604` to `main` from `feature/pass-time-fixes`.
+- Nobody can play for one second after a card. Results list every broken rule. Segments that do not take the selected card are grey. Two rule texts and the editor's "Lowest" choice are fixed.
+- The clock list takes starter clocks from the code, no longer writes when loading and skips invalid custom clocks.
+- Validated with server tests (836 pass), frontend tests (146 pass), type-checks, the frontend build and headless Chromium bot games.
+- The server still needs a deploy; no remote migration is needed. Until then the frontend shows only the first broken rule, and greys segments only for `#N` rules.
+
 ## Session close: Pass Time Clockhouse redesign
 
 - Merged server `dc156a2` and frontend `28ee060` to `main` from `feature/pass-time-clockhouse`.
