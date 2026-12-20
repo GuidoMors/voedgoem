@@ -44,7 +44,7 @@ export interface PassTimeSnapshot extends BaseSnapshot {
   lobbyClock: PassTimeClock | null;
   starterClocks: PassTimeClock[];
   handBoundary: number;
-  hand: { id: string; value: number; color: "black" | "white" }[];
+  hand: { id: string; value: number; color: "black" | "white"; openSegments: number[] }[];
   board: PassTimeCard[][];
   totalPlaced: number;
   turnNumber: number;
@@ -53,6 +53,11 @@ export interface PassTimeSnapshot extends BaseSnapshot {
   passedHandMove: string[];
   handMoveEndsAt: number | null;
   outcome: "won" | "lost" | null;
+  /** The win text, or one line for every broken rule. */
+  outcomeReasons: string[];
+  /** The segments to color red, clockwise from the hand. With several, the reasons number them in this order. */
+  outcomeSegments: number[];
+  /** A server from before every broken rule was listed sends only the first one. */
   outcomeReason: string | null;
   outcomeSegment: number | null;
   results: {

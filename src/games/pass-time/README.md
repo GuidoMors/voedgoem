@@ -22,7 +22,12 @@ game so shared controls and other games retain their own appearance.
 - Extra rules for the whole clock go in the middle of the dial. The three
   standard rules are small text at the bottom right.
 - The dial shows no segment numbers or totals. The server's end message says
-  "the red segment" and `outcomeSegment` tells which one to color.
+  "the red segment" and `outcomeSegments` tells which ones to color. Only with
+  several red segments does each get a number, which the messages then use.
+- The results list every broken rule. A game that ended before the last card
+  lists only the rule that ended it.
+- With a card selected, segments that do not take it are grey. The server sends
+  them as `openSegments` on each card in the player's hand.
 - Other hands show card backs in their real color, never a value or a count in
   text.
 - The order of play is a numbered list with arrows, read down the first column

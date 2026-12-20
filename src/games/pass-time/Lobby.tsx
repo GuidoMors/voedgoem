@@ -7,7 +7,7 @@ import { ClockEditor } from "./ClockEditor";
 import { Dial } from "./Dial";
 import { Game } from "./Game";
 import { HostMenu } from "./HostMenu";
-import { handGroups } from "./layout";
+import { handGroups, requiredSegment } from "./layout";
 import { clockTitle, StandardRules, TurnOrder } from "./parts";
 import { Results } from "./Results";
 import type { PassTimeClock, PassTimeSnapshot } from "./types";
@@ -131,14 +131,20 @@ function Deliberation({ snapshot, userId, isHost, isDisplay, send }: PassTimePro
   </div>;
 }
 
-/** A server from before the Clockhouse release sends no card colors, only how many cards each hand has. */
-const withColors = (snapshot: PassTimeSnapshot): PassTimeSnapshot => snapshot.seats.every(seat => seat.handColors) ? snapshot : {
-  ...snapshot,
-  seats: snapshot.seats.map(seat => ({ ...seat, handColors: seat.handColors ?? Array(seat.cardCount).fill("unknown") }))
+/** Fills in what an older server does not send: card colors, the open segments of a card and every broken rule. */
+const complete = (snapshot: PassTimeSnapshot): PassTimeSnapshot => {
+  const only = requiredSegment(snapshot.clock?.rules ?? [], snapshot.turnNumber + 1);
+  return {
+    ...snapshot,
+    seats: snapshot.seats.map(seat => ({ ...seat, handColors: seat.handColors ?? Array(seat.cardCount).fill("unknown") })),
+    hand: snapshot.hand.map(card => ({ ...card, openSegments: card.openSegments ?? (only === null ? [0, 1, 2, 3, 4, 5] : [only]) })),
+    outcomeReasons: snapshot.outcomeReasons ?? (snapshot.outcomeReason ? [snapshot.outcomeReason] : []),
+    outcomeSegments: snapshot.outcomeSegments ?? (snapshot.outcomeSegment === null ? [] : [snapshot.outcomeSegment])
+  };
 };
 
 export function PassTimeLobby(input: PassTimeProps) {
-  const props = { ...input, snapshot: withColors(input.snapshot) };
+  const props = { ...input, snapshot: complete(input.snapshot) };
   const { snapshot, isHost, isDisplay, hostControls, send } = props;
   const canEnd = isHost && !isDisplay && snapshot.phase === "playing";
   return <div className="pass-time-page">

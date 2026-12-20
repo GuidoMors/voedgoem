@@ -64,7 +64,7 @@ export function Game({ snapshot, userId, isDisplay, send }: PassTimeProps) {
   let sub: string;
   if (moving) sub = canMove ? "One player may move it once. Pick a blue dot, or leave it." : me ? `You left it. ${passed} of ${snapshot.seats.length} players did.` : "One player may move it once.";
   else if (card) sub = only === null ? `Now pick a segment for your ${card.color} ${card.value}.` : `Your ${card.color} ${card.value} must go in the segment marked #${number}.`;
-  else if (canPlay) sub = current ? `Pick a card. It is card ${number} of 12.` : "Any player may place the first card.";
+  else if (canPlay || current?.id === userId) sub = current ? `Pick a card. It is card ${number} of 12.` : "Any player may place the first card.";
   else sub = current ? `Choosing where to put card ${number} of 12.` : "Any player may place the first card.";
 
   return <div className="pt-screen">
@@ -72,7 +72,7 @@ export function Game({ snapshot, userId, isDisplay, send }: PassTimeProps) {
       clock={clock}
       board={snapshot.board}
       hand={snapshot.handBoundary}
-      onlySegment={only}
+      openSegments={card?.openSegments}
       onSegment={card ? segment => { send({ type: "play", cardId: card.id, segment, hint }); setSelected(null); setHint(false); } : undefined}
       onBoundary={canMove ? boundary => send({ type: "hand_move", boundary }) : undefined}
     />

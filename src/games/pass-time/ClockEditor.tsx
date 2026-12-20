@@ -21,7 +21,7 @@ const RULE_TYPES: { type: RuleType; label: string; global?: boolean }[] = [
   { type: "rotate", label: "Turn the rules" }
 ];
 
-function newRule(type: RuleType, value: number, black: number, white: number, color: "black" | "white", direction: "clockwise" | "counter-clockwise", numbers: number[]): PassTimeRule {
+export function newRule(type: RuleType, value: number, black: number, white: number, color: "black" | "white", extreme: "highest" | "lowest", direction: "clockwise" | "counter-clockwise", numbers: number[]): PassTimeRule {
   const id = `rule-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   switch (type) {
     case "clock-two-cards": case "no-hint": case "nothing": case "most": case "draw": return { id, type };
@@ -29,7 +29,7 @@ function newRule(type: RuleType, value: number, black: number, white: number, co
     case "composition": return { id, type, black, white };
     case "card-count": return { id, type, count: value };
     case "turn-number": return { id, type, numbers };
-    case "extreme-card": return { id, type, color, extreme: value >= 0 ? "highest" : "lowest" };
+    case "extreme-card": return { id, type, color, extreme };
     case "rotate": return { id, type, direction };
   }
 }
@@ -46,6 +46,7 @@ export function ClockEditor({ clocks, onSaved }: { clocks: PassTimeClock[]; onSa
   const [black, setBlack] = useState(1);
   const [white, setWhite] = useState(1);
   const [color, setColor] = useState<"black" | "white">("black");
+  const [extreme, setExtreme] = useState<"highest" | "lowest">("highest");
   const [direction, setDirection] = useState<"clockwise" | "counter-clockwise">("clockwise");
   const [numbers, setNumbers] = useState("1");
   const [busy, setBusy] = useState(false);
@@ -62,7 +63,7 @@ export function ClockEditor({ clocks, onSaved }: { clocks: PassTimeClock[]; onSa
   };
 
   const addRule = () => {
-    const item = newRule(ruleType, value, black, white, color, direction, numbers.split(",").map(entry => Number(entry.trim())));
+    const item = newRule(ruleType, value, black, white, color, extreme, direction, numbers.split(",").map(entry => Number(entry.trim())));
     if (ruleType === "clock-two-cards" || ruleType === "no-hint") {
       setGlobalRules(current => [...current.filter(rule => rule.type !== ruleType), item]);
     } else {
@@ -138,7 +139,7 @@ export function ClockEditor({ clocks, onSaved }: { clocks: PassTimeClock[]; onSa
         {["no-number", "sum-near", "card-count"].includes(ruleType) && <label>Number<input type="number" min={1} max={24} value={value} onChange={event => setValue(Number(event.target.value))} /></label>}
         {ruleType === "turn-number" && <label>Card numbers, comma-separated<input value={numbers} onChange={event => setNumbers(event.target.value)} placeholder="1, 2" /></label>}
         {ruleType === "composition" && <div className="pt-editor-fields"><label>Black cards<input type="number" min={0} max={24} value={black} onChange={event => setBlack(Number(event.target.value))} /></label><label>White cards<input type="number" min={0} max={24} value={white} onChange={event => setWhite(Number(event.target.value))} /></label></div>}
-        {ruleType === "extreme-card" && <div className="pt-editor-fields"><label>Color<select value={color} onChange={event => setColor(event.target.value as "black" | "white")}><option value="black">Black</option><option value="white">White</option></select></label><label>Extreme<select value={value >= 0 ? "highest" : "lowest"} onChange={event => setValue(event.target.value === "highest" ? 1 : -1)}><option value="highest">Highest</option><option value="lowest">Lowest</option></select></label></div>}
+        {ruleType === "extreme-card" && <div className="pt-editor-fields"><label>Color<select value={color} onChange={event => setColor(event.target.value as "black" | "white")}><option value="black">Black</option><option value="white">White</option></select></label><label>Extreme<select value={extreme} onChange={event => setExtreme(event.target.value as "highest" | "lowest")}><option value="highest">Highest</option><option value="lowest">Lowest</option></select></label></div>}
         {ruleType === "rotate" && <label>Direction<select value={direction} onChange={event => setDirection(event.target.value as "clockwise" | "counter-clockwise")}><option value="clockwise">Clockwise</option><option value="counter-clockwise">Counter-clockwise</option></select></label>}
         <button type="button" onClick={addRule}>Add rule</button>
         <div className="pt-editor-rule-list">

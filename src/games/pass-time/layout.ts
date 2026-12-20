@@ -48,6 +48,9 @@ export function requiredSegment(rules: PassTimeRule[][], card: number): number |
   return segment < 0 ? null : segment;
 }
 
+/** The number of a red segment sits beside its symbol, on the side away from the hand. */
+export const badNumberSpot = (segment: number, hand: number) => polar(272, segmentAngle(segment) + ((segment + 1) % 6 === hand ? -22 : 22));
+
 type Seat = PassTimeSnapshot["seats"][number];
 
 /** Who plays after the current player: the next seat whose hand still has cards once the current card is placed. */

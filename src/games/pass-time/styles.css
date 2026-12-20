@@ -330,6 +330,19 @@ body[data-game="pass-time"] {
     color: var(--pt-soft);
   }
 
+  & .pt-reasons {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--pt-soft);
+  }
+
+  & .pt-reasons > li { padding: 5px 0; }
+  & .pt-reasons > li + li { border-top: 1px solid #55655d; }
+
+  & .pt-bad-number circle { fill: #a8321f; stroke: #fffef9; stroke-width: 3; }
+  & .pt-bad-number text { fill: #fffef9; font-weight: 700; }
+
   & .pt-stage {
     display: flex;
     flex-direction: column;
@@ -392,7 +405,7 @@ body[data-game="pass-time"] {
 
   & .pt-wedge:nth-of-type(even) { fill: #f4f3ee; }
   & .pt-wedge.is-bad { fill: #e9a595; }
-  & .pt-wedge.is-closed { fill: #b9b7ae; }
+  & .pt-wedge.is-closed { fill: #8f8d86; }
   & .pt-wedge.is-open { fill: #d9deea; cursor: pointer; }
   & .pt-wedge.is-open:is(:hover, :focus-visible) { fill: #b3bfdc; }
 
@@ -419,6 +432,7 @@ body[data-game="pass-time"] {
 
   & .pt-dial-symbol { cursor: help; }
   & .pt-dial-symbol.is-placing { cursor: pointer; }
+  & .pt-dial-symbol.is-closed { opacity: .45; }
   & .pt-dial-symbol:focus-visible > rect:first-child { stroke: #1f3f8f; stroke-width: 3; }
 
   & .pt-hand {

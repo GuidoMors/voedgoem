@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { boundaryAngle, CARD, cardSpots, polar, RIM, symbolSpots } from "./layout";
+import { badNumberSpot, boundaryAngle, CARD, cardSpots, polar, RIM, symbolSpots } from "./layout";
 import { RuleArt, ruleText } from "./rules";
 import type { PassTimeCard, PassTimeClock, PassTimeRule } from "./types";
 
@@ -38,16 +38,17 @@ function Hand({ boundary }: { boundary: number }) {
   </g>;
 }
 
-export function Dial({ clock, board, hand, cropped = false, badSegment = null, onSegment, onlySegment = null, onBoundary }: {
+export function Dial({ clock, board, hand, cropped = false, badSegments = [], onSegment, openSegments = [], onBoundary }: {
   clock: PassTimeClock;
   board?: PassTimeCard[][];
   hand: number;
   /** Leaves out the space for cards around the rim. */
   cropped?: boolean;
-  badSegment?: number | null;
+  /** Colored red. With several, each gets its number in this list. */
+  badSegments?: number[];
   onSegment?: (segment: number) => void;
-  /** When set, the only segment that takes the next card. */
-  onlySegment?: number | null;
+  /** The segments that take the selected card. The others turn grey. */
+  openSegments?: number[];
   onBoundary?: (boundary: number) => void;
 }) {
   const pattern = useId();
@@ -55,7 +56,7 @@ export function Dial({ clock, board, hand, cropped = false, badSegment = null, o
   const global = clock.globalRules ?? [];
   const from = cropped ? 90 : 0;
   const box = 1000 - 2 * from;
-  const open = (segment: number) => !!onSegment && (onlySegment === null || onlySegment === segment);
+  const open = (segment: number) => !!onSegment && openSegments.includes(segment);
 
   const symbol = (rule: PassTimeRule, spot: { x: number; y: number; rotate: number; size: number }, tipY: number, segment?: number): ReactNode => {
     const text = ruleText(rule);
@@ -63,7 +64,7 @@ export function Dial({ clock, board, hand, cropped = false, badSegment = null, o
     const place = segment !== undefined && open(segment);
     return <g
       key={rule.id}
-      className={`pt-dial-symbol${place ? " is-placing" : ""}`}
+      className={`pt-dial-symbol${place ? " is-placing" : segment !== undefined && onSegment ? " is-closed" : ""}`}
       transform={`translate(${spot.x} ${spot.y}) rotate(${spot.rotate}) scale(${spot.size / 96}) translate(-48 -48)`}
       aria-label={text}
       {...press(() => { if (place) { setTip(null); onSegment!(segment); } else show(); })}
@@ -83,7 +84,7 @@ export function Dial({ clock, board, hand, cropped = false, badSegment = null, o
       {wedges.map((d, segment) => <path
         key={segment}
         d={d}
-        className={`pt-wedge${badSegment === segment ? " is-bad" : ""}${open(segment) ? " is-open" : onSegment ? " is-closed" : ""}`}
+        className={`pt-wedge${badSegments.includes(segment) ? " is-bad" : ""}${open(segment) ? " is-open" : onSegment ? " is-closed" : ""}`}
         {...(open(segment) ? { ...press(() => onSegment!(segment)), "aria-label": `Place the card in segment ${segment + 1}, which has ${board?.[segment].length ?? 0} cards` } : {})}
       />)}
       <g stroke="#1d1b18" aria-hidden="true">{ticks}</g>
@@ -105,6 +106,10 @@ export function Dial({ clock, board, hand, cropped = false, badSegment = null, o
       }))}
       {clock.rules.map((rules, segment) => symbolSpots(segment, rules.length).map((spot, i) => symbol(rules[i], spot, spot.y + spot.size * 0.6, segment)))}
       <Hand boundary={hand} />
+      {badSegments.length > 1 && badSegments.map((segment, i) => {
+        const [x, y] = badNumberSpot(segment, hand);
+        return <g key={segment} className="pt-bad-number" aria-hidden="true"><circle cx={x} cy={y} r="26" /><text x={x} y={y + 12} fontSize="34" textAnchor="middle">{i + 1}</text></g>;
+      })}
       <circle cx="500" cy="500" r={hub} fill="#7d5c22" /><circle cx="500" cy="500" r={hub - 3} fill="#c99f4e" />
       {global.length === 0 && <g aria-hidden="true"><circle cx="500" cy="500" r="62" fill="none" stroke="#7d5c22" strokeWidth="4" /><circle cx="500" cy="500" r="16" fill="#7d5c22" /></g>}
       {global.map((rule, i) => symbol(rule, { x: 500 + (i - (global.length - 1) / 2) * 120, y: 500, rotate: 0, size: global.length > 1 ? 116 : 176 }, 610))}

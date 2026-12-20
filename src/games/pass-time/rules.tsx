@@ -10,18 +10,21 @@ const ENAMEL = "#f4f3ee";
 
 const cards = (count: number, color: string) => `${count} ${color} ${count === 1 ? "card" : "cards"}`;
 
+const either = (values: number[]) => values.length > 1 ? `${values.slice(0, -1).join(", ")} or ${values.at(-1)}` : `${values[0]}`;
+const around = (value: number, max: number) => [value - 1, value, value + 1].filter(item => item >= 1 && item <= max);
+
 /** A rule in words. Cards are numbered by when players place them. */
 export function ruleText(rule: PassTimeRule): string {
   switch (rule.type) {
     case "clock-two-cards": return "Every segment must hold exactly 2 cards.";
     case "no-hint": return "No card may be shown to everyone on this clock.";
     case "no-number": {
-      const values = [rule.value - 1, rule.value, rule.value + 1].filter(value => value >= 1 && value <= 12);
-      return `No card of ${values.slice(0, -1).join(", ")}${values.length > 1 ? " or " : ""}${values.at(-1)} here.`;
+      const values = around(rule.value, 12);
+      return values.length ? `No card of ${either(values)} here.` : "Any card may go here, because cards only go up to 12.";
     }
     case "nothing": return "No card may be placed here while this symbol is here.";
     case "most": return "This segment must hold more cards than any other.";
-    case "sum-near": return `The cards here total ${rule.value - 1}, ${rule.value} or ${rule.value + 1}.`;
+    case "sum-near": return `The cards here total ${either(around(rule.value, 24))}.`;
     case "composition": return `Exactly ${cards(rule.black, "black")} and ${cards(rule.white, "white")}.`;
     case "card-count": return `Exactly ${rule.count} ${rule.count === 1 ? "card" : "cards"}, of any color.`;
     case "turn-number": return `${rule.numbers.length > 1 ? "Cards" : "Card"} ${rule.numbers.join(" and ")} of 12 must go here.`;
