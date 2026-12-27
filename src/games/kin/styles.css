@@ -176,6 +176,16 @@ body[data-game="kin"] {
   & a.k-term:hover { text-decoration: underline; text-underline-offset: 3px; }
   & .k-list { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
   & .k-list .met { color: #1f6b34; font-weight: 700; }
+  & .k-history { display: grid; gap: 18px; min-height: min(320px, 40vh); align-content: start; }
+  & .k-history h3 { margin: 0 0 6px; font-size: 22px; }
+  & .k-history ul { margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--kin-line); }
+  & .k-history li { padding: 6px 2px; border-bottom: 1px solid var(--kin-line); overflow-wrap: anywhere; }
+  & .k-history-secret { display: block; color: #6b3f8a; font-size: 16px; }
+  & .k-load { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  & .k-load-seats { display: grid; gap: 10px; margin: 8px 0 0; padding: 0; list-style: none; }
+  & .k-load-seats label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; }
+  & .k-load-seats select { width: 100%; min-width: 0; padding: 8px; font-size: 17px; }
+  & .k-load-error { flex-basis: 100%; margin: 0; color: #a3231a; font-weight: 700; }
   & .k-count { font: 400 17px "Fira Sans", sans-serif; opacity: .8; }
   & .k-power-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 19px; }
   & .k-power-line strong { font-size: 27px; line-height: 1; }

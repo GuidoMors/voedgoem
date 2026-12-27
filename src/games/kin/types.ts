@@ -18,6 +18,16 @@ export interface KinSeat {
   production: Record<string, number>;
 }
 
+// One sentence of the history. It starts with `player`; players in the text are written as {id}. Only `player` is shown the secret.
+export interface KinHistoryEntry {
+  id: number;
+  round: number;
+  phase: string;
+  player?: string;
+  text: string;
+  secret?: string;
+}
+
 export interface KinSnapshot extends BaseSnapshot {
   game: "kin";
   // The chapter and its leader only matter in a short game.
@@ -30,6 +40,9 @@ export interface KinSnapshot extends BaseSnapshot {
   seed: number | null;
   you: { id: string; resources: Record<string, number> } | null;
   eventCount: number;
+  history?: KinHistoryEntry[];
+  // The parts of the game that only a save file needs, secrets included; null when there is nothing to save.
+  save?: Record<string, unknown> | null;
   victory: KinVictory | null;
   world: KinWorld | null;
 }

@@ -6,6 +6,8 @@ import type { KinItem, KinPromisedAction, KinWorld } from "./types";
 
 type Names = Record<string, string>;
 
+// For places without a snapshot of a started game; there the server sends the Kin with their names.
+export const KIN_NAMES: Record<string, string> = { "ethereal": "The Ethereal", "hanshu": "Dynasty of Hanshu", "wanderers": "Wanderers", "lumon": "Pride of Lumon", "beastmen": "Beastmen Tribes", "ark": "Archive Ark", "hammers": "Hammers of the Ash", "syndicate": "Seven Streams Syndicate", "tree": "Children of the Great Tree", "deepones": "Deep Ones" };
 export const chapterName = (chapter: string) => chapter.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ");
 // Why a player has a ban, addressed to that player like the other card texts.
 export function banReason({ reason }: Pick<KinItem, "reason">, names: Names = {}): string | undefined {

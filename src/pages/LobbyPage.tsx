@@ -246,6 +246,7 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
           {acting && !droewRoundsResults && <p className="cn-status">Controlling <strong>{bot.username}</strong>. Everything you do is done as this bot.</p>}
           <GameLobby
             key={acting ? bot.id : "me"}
+            lobbyId={lobbyId}
             snapshot={view}
             userId={acting ? bot.id : user.id}
             isHost={acting ? false : snapshot.host.id === user.id}

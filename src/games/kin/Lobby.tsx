@@ -11,6 +11,7 @@ import { hasChapterStep, isSimplified, missingLeader } from "./chapters";
 import { ChapterOptions, ChapterStep } from "./ChapterSetup";
 import { ChapterChoice } from "./Commonwealth";
 import { empireTask } from "./Empire";
+import { KinHistory, LoadGame } from "./History";
 import { KinCard } from "./KinCard";
 import { CharacterCard } from "./CharacterCard";
 import { CHARACTERS } from "./characters.data";
@@ -25,7 +26,9 @@ const MODES: { id: KinMode; name: string; text: string }[] = [
   { id: "campaign", name: "Campaign", text: "You play chapters until there are none left. The player who won the most chapters wins the game." }
 ];
 
-function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<KinSnapshot>) {
+type Props = GameLobbyProps<KinSnapshot> & { hostControls?: ReactNode; lobbyId: string };
+
+function Waiting({ snapshot, userId, isHost, isAdmin, isDisplay, send, lobbyId }: Props) {
   const me = snapshot.seats.some(seat => seat.id === userId);
   const full = snapshot.seats.length >= snapshot.maxPlayers;
   const canStart = snapshot.seats.length >= snapshot.minPlayers;
@@ -61,6 +64,7 @@ function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<Kin
         {isHost
           ? <Choices label="Testing" value={snapshot.options.testing ? "on" : ""} options={[{ id: "on", label: "Give the host testing tools" }]} onChange={() => send({ type: "setOptions", testing: !snapshot.options.testing })} />
           : snapshot.options.testing && <p className="k-note">Testing is on: the host has testing tools.</p>}
+        {!isDisplay && <div className="k-load"><p className="k-grow k-note">Do you have a save file? Anyone in the lobby can load it to continue that game.</p><LoadGame snapshot={snapshot} lobbyId={lobbyId} /></div>}
         <footer>
           {isHost
             ? <><p className="k-grow k-note">{canStart ? noLeader ? `${noLeader}.` : "Everybody ready?" : `At least ${snapshot.minPlayers} players are needed to start.`}</p><Btn primary className="big" off={!canStart ? "Not enough players yet" : noLeader} onClick={() => send({ type: "start" })}>Start Kin</Btn></>
@@ -194,6 +198,10 @@ function SetupScreen({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnaps
   );
 }
 
-export function KinLobby(props: GameLobbyProps<KinSnapshot> & { hostControls?: ReactNode }) {
-  return props.snapshot.phase === "lobby" ? <Waiting {...props} /> : <Started {...props} />;
+export function KinLobby(props: Props) {
+  // A loaded game can have other players: choices made for the previous ones are then dropped.
+  return <>
+    {props.snapshot.phase === "lobby" ? <Waiting {...props} /> : <Started key={props.snapshot.order.join()} {...props} />}
+    <KinHistory snapshot={props.snapshot} userId={props.userId} isDisplay={props.isDisplay} lobbyId={props.lobbyId} />
+  </>;
 }
