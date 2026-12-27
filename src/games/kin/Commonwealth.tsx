@@ -1,18 +1,11 @@
 import { useState } from "react";
 import { cardDef } from "./Cards";
+import { CHAPTERS } from "./chapters";
 import { chapterName } from "./labels";
 import { Btn, Icon, Popup, ResourceTile } from "./ui";
 import type { KinCommonwealth, KinSnapshot, KinWorld } from "./types";
 
 export { chapterName };
-
-const CHAPTERS: Record<string, { color: string; icon: string; text: string }> = {
-  "new-dawn": { color: "#f3e6c4", icon: "leader", text: "Lead in most of the six areas." },
-  commonwealth: { color: "#a9dab1", icon: "gold", text: "Donate gold, or join the Opposition." },
-  kingdom: { color: "#f6e8a8", icon: "law", text: "One King, and Rebels who want the throne." },
-  empire: { color: "#e2a9a2", icon: "authority", text: "Win the neutral villages, and gather the most authority." },
-  exploration: { color: "#cfe0f5", icon: "ruins", text: "Explore the ruins and collect the relics." }
-};
 
 export function ChapterChoice({ snapshot, userId, send }: { snapshot: KinSnapshot; userId: string; send: (action: Record<string, unknown>) => void }) {
   const pending = snapshot.victory?.pending;

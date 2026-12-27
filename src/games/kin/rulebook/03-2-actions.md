@@ -51,12 +51,13 @@ You may activate cards of the current phase on the phase board and cards of the 
 // Effect: Claim the selected technology, and claim any cards that the technology tells you to claim.
 
 ## Publicize | action card
-> Publicize a [[technology]] in a player's court.
+> Publicize a [[technology]] in a player's court. If it belongs to another player, pay 1 [[gear]] more than it costs to [[Research]].
+> Parameters: extra-gear=1
 >> Publicizing your own technology costs no [[gear]].
 // Phase: Discovery
 // Condition: There is a technology you could publicize.
 // On trigger: Select an untapped Discovery Character/Activation Card. Select a technology in any player's court.
-// Payment: Tap the selected character/activation card. If the selected technology belongs to another player, pay its gear cost. Publicizing your own technology costs no gear.
+// Payment: Tap the selected character/activation card. If the selected technology belongs to another player, pay its gear cost plus 1 gear. Publicizing your own technology costs no gear.
 // Effect: Make the selected technology [[public]].
 
 ## Barter | action card
@@ -87,14 +88,14 @@ You may activate cards of the current phase on the phase board and cards of the 
 // Extra Rules: You cannot build on a slot that is already built.
 
 ## Deploy | action card
-> Place a new [[army]] on a [[Barracks]] or another building you can recruit on.
+> Pay 2 [[food]] to place a new [[army]] on a [[Barracks]] (or another building you can recruit on).
 // Phase: Expansion
 > Id: deploy
 > Behavior: deploy
-> Parameters: strength=1
-// Condition: You have a building on which you can Deploy. You have fewer armies than your [[army limit]].
+> Parameters: default-resource=food, resource-cost=2, strength=1
+// Condition: You have a building on which you can Deploy. You have fewer armies than your [[army limit]]. You have 2 food.
 // On trigger: Select an untapped Expansion Character/Activation Card. Select a building you own on which you may Deploy armies.
-// Payment: Tap the selected character/activation card.
+// Payment: Tap the selected character/activation card. Pay 2 food.
 // Effect: Put an army of strength 1 on the tile with the building.
 
 ## Demolish | action card
@@ -135,10 +136,10 @@ You may activate cards of the current phase on the phase board and cards of the 
 > Start a battle with an [[army]] against another army. Both sides roll dice to deal [[hit]] or [[block]].
 // Phase: Control
 // Condition: You own an army that is adjacent to a tile building, center building, or army owned by another player.
-// On trigger: Select an untapped Control Character/Activation Card. Select an army that is adjacent to a tile building, center building, or army owned by another player. Select a tile adjacent to the selected army that contains either a tile building, center building, or army.
-// Payment: Tap the selected character card.
+// On trigger: Select an untapped Control Character. Activation cards can only be used for a Battle in a simplified game. Select an army that is adjacent to a tile building, center building, or army owned by another player. Select a tile adjacent to the selected army that contains either a tile building, center building, or army.
+// Payment: Tap the selected character.
 // Effect:
-// Step: **Generals.** You are the attacker. The other player is the defender. The character you tapped for the Battle action is the [[attacking general]]. The defender may respond by tapping a Control character in their court. If they do, that character is the [[defending general]].
+// Step: **Generals.** You are the attacker. The other player is the defender. The character you tapped for the Battle action is the [[attacking general]]. The defender may respond by tapping a Control character in their court. If they do, that character is the [[defending general]]. In a simplified game both sides tap activation cards instead.
 // Step: **Pool Strength.** Calculate the pools of strength. Each side has its own pool of strength. Add up the following for each side:
 // - The power of that side's general.
 // - The strength of the army on that side's tile.
@@ -150,11 +151,11 @@ You may activate cards of the current phase on the phase board and cards of the 
 // - Subtract the defender's blocks from the attacker's hits. Subtract the attacker's blocks from the defender's hits.
 // - Remaining hits are dealt to armies first. Each hit reduces an army's strength by 1. An army at 0 strength is [[disband]]ed.
 // - If hits remain after the defender's armies, the building on the tile is destroyed if the remaining hits are at least its garrison. A building with no garrison and no army on it is destroyed immediately, with no dice required.
-// Step: **Ambush.** Each side checks separately whether the opposing general can be taken hostage. The defending general can be taken hostage if the defender's tile is unbuilt; the attacking general can be taken hostage if the attacker's tile is unbuilt. The side attempting to take a general hostage must have dealt at least 1 unblocked hit and rolled an [[ambush]] total greater than that general's power. If both sides meet these conditions, both generals become hostages.
+// Step: **Ambush.** Each side checks separately whether the opposing general can be taken hostage. The defending general can be taken hostage if the defender's tile is unbuilt; the attacking general can be taken hostage if the attacker's tile is unbuilt. The side attempting to take a general hostage must have dealt at least 1 unblocked hit and rolled an [[ambush]] total greater than that general's power. If both sides meet these conditions, both generals become hostages. Activation cards are never taken hostage.
 // Extra Rules: Buildings are destroyed, not captured. Ownership of buildings cannot be transferred through Battle.
 
 ## Recruit | action card
-> Increase the [[strength]] of an [[army]] on a [[Barracks]] or another building that can Recruit.
+> Pay 2 [[food]] to increase the [[strength]] of an [[army]] on a [[Barracks]] (or another building that can Recruit).
 // Phase: Control
 > Id: recruit
 > Behavior: recruit
@@ -178,13 +179,13 @@ You may activate cards of the current phase on the phase board and cards of the 
 // Extra Rules: Neither army may go above the maximum strength of an army.
 
 ## Harvest | action card
-> Put an [[army]] to work on [[farmland]], [[forest]], or [[mountain]]s, gaining a resource of that type. The army becomes [[overexhausted]]: it cannot [[Move]], [[Battle]], or [[Harvest]] this round and next.
+> Put an [[army]] to work on [[farmland]], [[forest]], or [[mountain]]s, gaining a resource of that type. You cannot Harvest on a [[tile building]]. The army becomes [[overexhausted]]: it cannot [[Move]], [[Battle]], or [[Harvest]] this round and next.
 // Phase: Control
 > Id: harvest
 > Behavior: harvest
 > Parameters: resource-gain=1
-// Condition: You own an army on farmland, forest, or mountain.
-// On trigger: Select an untapped Control Character/Activation Card. Select an army you own on farmland, forest, or mountain.
+// Condition: You own an army on farmland, forest, or mountain, on a tile without a tile building.
+// On trigger: Select an untapped Control Character/Activation Card. Select an army you own on farmland, forest, or mountain, on a tile without a tile building.
 // Payment: Tap the selected character/activation cards.
 // Effect: Gain 1 resource of that tile's type. Farmland gives food, mountain gives stone, and forest gives lumber. Give the selected army the overexhausted status.
 // Extra Rules: The army is overexhausted for the rest of this round. At the next [[Seasons Change]], it becomes exhausted. It remains exhausted for that round and is cleared at the following Seasons Change.
@@ -204,7 +205,7 @@ You may activate cards of the current phase on the phase board and cards of the 
 // On 5 to 6, the ruins is a relic: put a relic block on that tile.
 
 ## Embark | action card
-> Move onto an [[ocean]] with an [[army]] on a [[Harbor]] or another building that can embark. The army is then [[embarked]]: it can move over oceans.
+> Move onto an [[ocean]] with an [[army]] on a [[Harbor]] (or another building that can embark). The army is then [[embarked]]: it can move over oceans.
 // Phase: Control
 // Condition: You own an army on a harbor with an adjacent ocean tile.
 // On trigger: Select an untapped Control Character/Activation Card. Select an army you own on a harbor. Then select an adjacent ocean tile.

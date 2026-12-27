@@ -9,7 +9,7 @@ import { wordIcon } from "./icons";
 import { kinImage } from "./KinCard";
 import { cssVars, Icon, InfoTip } from "./ui";
 import { CHARACTERS } from "./characters.data";
-import { START_SETUPS, cardById, type CardDef, type StartingSetup } from "./cards.data";
+import { CARDS, START_SETUPS, cardById, type CardDef, type StartingSetup } from "./cards.data";
 import type { KinInfo } from "./types";
 
 interface Pos {
@@ -94,6 +94,13 @@ function kinsOf(doc: Doc, def: Pick<CardDef, "kin">): KinInfo[] {
   const color = doc.blocks.map(b => b.t === "p" ? /^Color:\s*(.+)$/i.exec(b.text)?.[1].trim() : undefined).find(Boolean);
   return def.kin && color ? [{ id: def.kin, name: doc.title, color }] : [];
 }
+
+// Every Kin with its core faction effect, in natural order: the powers a Faction Treaty can give.
+const FACTION_POWERS: KinInfo[] = book.docs.filter(doc => doc.file.startsWith("12-")).sort((a, b) => a.file.localeCompare(b.file, "en", { numeric: true })).flatMap(doc => {
+  const headings = new Set(doc.blocks.flatMap(b => b.t === "h" ? [slugify(b.text.split("|")[0].trim())] : []));
+  const core = CARDS.find(card => card.kind === "faction" && card.core && headings.has(card.id));
+  return core ? kinsOf(doc, core) : [];
+});
 
 interface TabNode {
   doc: Doc;
@@ -337,7 +344,7 @@ export function RulebookView({ book: b = book, jump }: { book?: Book; jump?: { d
           : character
           ? <div key={i + 1} id={blk.id} className="rb-gamecard"><CharacterCard def={character} kins={charKins} state="claimed" /></div>
           : def
-          ? <div key={i + 1} id={blk.id} className="rb-gamecard"><GameCard def={def} kins={kinsOf(doc, def)} /></div>
+          ? <div key={i + 1} id={blk.id} className="rb-gamecard"><GameCard def={def} kins={kinsOf(doc, def)} powers={def.id === "faction-treaty" ? FACTION_POWERS : undefined} /></div>
           : <BlockView key={i + 1} b={next} head={blk} k={`${doc.slug}${i + 1}`} go={go} />);
         i++;
         continue;

@@ -1,6 +1,6 @@
 import type { BaseSnapshot } from "../types";
 
-export type KinMode = "short" | "long" | "campaign";
+export type KinMode = "simplified" | "short" | "long" | "campaign";
 
 export interface KinSeat {
   id: string;
@@ -20,7 +20,8 @@ export interface KinSeat {
 
 export interface KinSnapshot extends BaseSnapshot {
   game: "kin";
-  options: { mode: KinMode; testing: boolean };
+  // The chapter and its leader only matter in a short game.
+  options: { mode: KinMode; chapter: string; leader: string | null; testing: boolean };
   round: number;
   minPlayers: number;
   order: string[];
@@ -96,6 +97,12 @@ export interface KinSetup {
   dedicate?: boolean;
 }
 
+// A promise not to use an action card, or only not in a way that includes "player:<id>", "card:<id>" or "resource:<name>".
+export interface KinPromisedAction {
+  action: string;
+  includes?: string;
+}
+
 export interface KinItem {
   id: string;
   def: string;
@@ -106,6 +113,9 @@ export interface KinItem {
   duration?: number;
   promise?: string;
   arbiter?: string;
+  avoid?: KinPromisedAction;
+  // Why its holder has this ban.
+  reason?: { kind: "attack" | "toll" | "promise"; player: string; promise?: string };
 }
 
 export interface KinGoods {
@@ -121,6 +131,7 @@ export interface KinBarterTreaty {
   duration?: number;
   promise?: string;
   arbiter?: string;
+  avoid?: KinPromisedAction;
 }
 
 export interface KinBarterOffer {
@@ -135,6 +146,9 @@ export interface KinBarterOffer {
 export interface KinBarterInfo {
   targets: { player: string; connected: boolean; mintable: string[]; giveMintable: string[] }[];
   mintable: string[];
+  // The actions each player can promise not to use, and what an action can include ("player" is any player but the giver).
+  promises?: Record<string, string[]>;
+  promiseIncludes?: Record<string, string[]>;
 }
 
 export interface KinMoveSource {
@@ -260,7 +274,7 @@ export interface KinPlay {
   forcePass?: string[];
   autoEventPass?: boolean;
   move: { player: string; army: string; source: { kind: "character" | "item"; id: string }; speed: number; moved: boolean; targets: { tile: number; cost: number }[] } | null;
-  options: { sources: KinMoveSource[]; armies: string[]; research: KinTechOption[]; publicize: KinTechOption[]; dissolve: string[]; barter: KinBarterInfo | null; build?: KinBuildOption[]; observatory?: { id: string; name: string }[]; deploy?: string[]; demolish?: KinDemolishOption[]; recruit?: string[]; reinforce?: { army: string; partners: string[] }[]; harvest?: string[]; explore?: string[]; oxylium?: number[]; reclaim?: { building: string; tile: number; treasure: number; relic: number }[]; revoke?: boolean; revokeLaws?: string[]; ironGrip?: { laws: string[]; power: number }; rebel?: boolean; unify?: string[]; surpress?: string[]; surpressSources?: KinMoveSource[]; craft?: boolean; embark?: { army: string; tiles: number[] }[]; battle?: { army: string; targets: number[] }[]; smite?: boolean; goldRecruit?: boolean; manaRecruit?: boolean; recruitCost?: number; yuguan?: boolean; predict?: boolean; longReach?: boolean; hunt?: { army: string; tiles: number[] }[]; nomads?: { village: string; tiles: number[] }[]; ruthless?: string[]; drift?: number[]; dice?: KinDiceKind[] } | null;
+  options: { sources: KinMoveSource[]; armies: string[]; research: KinTechOption[]; publicize: KinTechOption[]; dissolve: string[]; barter: KinBarterInfo | null; build?: KinBuildOption[]; observatory?: { id: string; name: string }[]; deploy?: string[]; demolish?: KinDemolishOption[]; recruit?: string[]; reinforce?: { army: string; partners: string[] }[]; harvest?: string[]; explore?: string[]; oxylium?: number[]; reclaim?: { building: string; tile: number; treasure: number; relic: number }[]; revoke?: boolean; revokeLaws?: string[]; ironGrip?: { laws: string[]; power: number }; rebel?: boolean; unify?: string[]; surpress?: string[]; surpressSources?: KinMoveSource[]; craft?: boolean; embark?: { army: string; tiles: number[] }[]; battle?: { army: string; targets: number[] }[]; battleSources?: KinMoveSource[]; smite?: boolean; goldRecruit?: boolean; manaRecruit?: boolean; recruitCost?: number; yuguan?: boolean; predict?: boolean; longReach?: boolean; hunt?: { army: string; tiles: number[] }[]; nomads?: { village: string; tiles: number[] }[]; ruthless?: string[]; drift?: number[]; dice?: KinDiceKind[] } | null;
   consent?: { player: string; owner: string; building: string; counterfuge?: string; plea?: boolean } | null;
   predictions?: { player: string; target: string; action: string; character: string; round: number }[];
   calculators?: { players: { player: string; characters: string[] }[]; actions: string[] } | null;
@@ -382,7 +396,7 @@ export interface KinWorld {
   exploration?: KinExploration | null;
   commonwealth?: KinCommonwealth | null;
   kingdom?: KinKingdom | null;
-  step: "tiles" | "lastTiles" | "rivers" | "kin" | "setup" | "characters" | "done";
+  step: "tiles" | "lastTiles" | "rivers" | "kin" | "setup" | "characters" | "chapter" | "done";
   play: KinPlay | null;
   items: KinItem[];
   buildings: KinBuilding[];

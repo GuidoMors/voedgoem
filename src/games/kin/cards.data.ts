@@ -76,7 +76,7 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "start": false,
     "notes": [
-      "When activated, remove all Trade Treaties from the Courts of players who are no longer connected. For each Promise Treaty, each arbiter of that treaty submits whether they believe the treaty was broken last round. If an arbiter says yes, the giver of the treaty breaks it. This card taps."
+      "When activated, remove all Trade Treaties from the Courts of players who are no longer connected. For each Promise Treaty with an arbiter, that arbiter submits whether they believe the treaty was broken last round. If an arbiter says yes, the giver of the treaty breaks it. This card taps."
     ]
   },
   {
@@ -163,16 +163,19 @@ export const CARDS: readonly CardDef[] = [
     "id": "publicize",
     "kind": "action",
     "name": "Publicize",
-    "text": "Publicize a [[technology]] in a player's court.",
+    "text": "Publicize a [[technology]] in a player's court. If it belongs to another player, pay 1 [[gear]] more than it costs to [[Research]].",
     "kin": null,
     "phase": "discovery",
     "start": true,
     "behavior": "publicize",
+    "parameters": {
+      "extra-gear": 1
+    },
     "notes": [
       "Phase: Discovery",
       "Condition: There is a technology you could publicize.",
       "On trigger: Select an untapped Discovery Character/Activation Card. Select a technology in any player's court.",
-      "Payment: Tap the selected character/activation card. If the selected technology belongs to another player, pay its gear cost. Publicizing your own technology costs no gear.",
+      "Payment: Tap the selected character/activation card. If the selected technology belongs to another player, pay its gear cost plus 1 gear. Publicizing your own technology costs no gear.",
       "Effect: Make the selected technology public."
     ]
   },
@@ -234,19 +237,21 @@ export const CARDS: readonly CardDef[] = [
     "id": "deploy",
     "kind": "action",
     "name": "Deploy",
-    "text": "Place a new [[army]] on a [[Barracks]] or another building you can recruit on.",
+    "text": "Pay 2 [[food]] to place a new [[army]] on a [[Barracks]] (or another building you can recruit on).",
     "kin": null,
     "phase": "expansion",
     "start": true,
     "behavior": "deploy",
     "parameters": {
+      "default-resource": "food",
+      "resource-cost": 2,
       "strength": 1
     },
     "notes": [
       "Phase: Expansion",
-      "Condition: You have a building on which you can Deploy. You have fewer armies than your army limit.",
+      "Condition: You have a building on which you can Deploy. You have fewer armies than your army limit. You have 2 food.",
       "On trigger: Select an untapped Expansion Character/Activation Card. Select a building you own on which you may Deploy armies.",
-      "Payment: Tap the selected character/activation card.",
+      "Payment: Tap the selected character/activation card. Pay 2 food.",
       "Effect: Put an army of strength 1 on the tile with the building."
     ]
   },
@@ -324,10 +329,10 @@ export const CARDS: readonly CardDef[] = [
     "notes": [
       "Phase: Control",
       "Condition: You own an army that is adjacent to a tile building, center building, or army owned by another player.",
-      "On trigger: Select an untapped Control Character/Activation Card. Select an army that is adjacent to a tile building, center building, or army owned by another player. Select a tile adjacent to the selected army that contains either a tile building, center building, or army.",
-      "Payment: Tap the selected character card.",
+      "On trigger: Select an untapped Control Character. Activation cards can only be used for a Battle in a simplified game. Select an army that is adjacent to a tile building, center building, or army owned by another player. Select a tile adjacent to the selected army that contains either a tile building, center building, or army.",
+      "Payment: Tap the selected character.",
       "Effect:",
-      "Step: Generals. You are the attacker. The other player is the defender. The character you tapped for the Battle action is the attacking general. The defender may respond by tapping a Control character in their court. If they do, that character is the defending general.",
+      "Step: Generals. You are the attacker. The other player is the defender. The character you tapped for the Battle action is the attacking general. The defender may respond by tapping a Control character in their court. If they do, that character is the defending general. In a simplified game both sides tap activation cards instead.",
       "Step: Pool Strength. Calculate the pools of strength. Each side has its own pool of strength. Add up the following for each side:",
       "- The power of that side's general.",
       "- The strength of the army on that side's tile.",
@@ -339,7 +344,7 @@ export const CARDS: readonly CardDef[] = [
       "- Subtract the defender's blocks from the attacker's hits. Subtract the attacker's blocks from the defender's hits.",
       "- Remaining hits are dealt to armies first. Each hit reduces an army's strength by 1. An army at 0 strength is disbanded.",
       "- If hits remain after the defender's armies, the building on the tile is destroyed if the remaining hits are at least its garrison. A building with no garrison and no army on it is destroyed immediately, with no dice required.",
-      "Step: Ambush. Each side checks separately whether the opposing general can be taken hostage. The defending general can be taken hostage if the defender's tile is unbuilt; the attacking general can be taken hostage if the attacker's tile is unbuilt. The side attempting to take a general hostage must have dealt at least 1 unblocked hit and rolled an ambush total greater than that general's power. If both sides meet these conditions, both generals become hostages.",
+      "Step: Ambush. Each side checks separately whether the opposing general can be taken hostage. The defending general can be taken hostage if the defender's tile is unbuilt; the attacking general can be taken hostage if the attacker's tile is unbuilt. The side attempting to take a general hostage must have dealt at least 1 unblocked hit and rolled an ambush total greater than that general's power. If both sides meet these conditions, both generals become hostages. Activation cards are never taken hostage.",
       "Extra Rules: Buildings are destroyed, not captured. Ownership of buildings cannot be transferred through Battle."
     ]
   },
@@ -347,7 +352,7 @@ export const CARDS: readonly CardDef[] = [
     "id": "recruit",
     "kind": "action",
     "name": "Recruit",
-    "text": "Increase the [[strength]] of an [[army]] on a [[Barracks]] or another building that can Recruit.",
+    "text": "Pay 2 [[food]] to increase the [[strength]] of an [[army]] on a [[Barracks]] (or another building that can Recruit).",
     "kin": null,
     "phase": "control",
     "start": true,
@@ -391,7 +396,7 @@ export const CARDS: readonly CardDef[] = [
     "id": "harvest",
     "kind": "action",
     "name": "Harvest",
-    "text": "Put an [[army]] to work on [[farmland]], [[forest]], or [[mountain]]s, gaining a resource of that type. The army becomes [[overexhausted]]: it cannot [[Move]], [[Battle]], or [[Harvest]] this round and next.",
+    "text": "Put an [[army]] to work on [[farmland]], [[forest]], or [[mountain]]s, gaining a resource of that type. You cannot Harvest on a [[tile building]]. The army becomes [[overexhausted]]: it cannot [[Move]], [[Battle]], or [[Harvest]] this round and next.",
     "kin": null,
     "phase": "control",
     "start": true,
@@ -401,8 +406,8 @@ export const CARDS: readonly CardDef[] = [
     },
     "notes": [
       "Phase: Control",
-      "Condition: You own an army on farmland, forest, or mountain.",
-      "On trigger: Select an untapped Control Character/Activation Card. Select an army you own on farmland, forest, or mountain.",
+      "Condition: You own an army on farmland, forest, or mountain, on a tile without a tile building.",
+      "On trigger: Select an untapped Control Character/Activation Card. Select an army you own on farmland, forest, or mountain, on a tile without a tile building.",
       "Payment: Tap the selected character/activation cards.",
       "Effect: Gain 1 resource of that tile's type. Farmland gives food, mountain gives stone, and forest gives lumber. Give the selected army the overexhausted status.",
       "Extra Rules: The army is overexhausted for the rest of this round. At the next Seasons Change, it becomes exhausted. It remains exhausted for that round and is cleared at the following Seasons Change."
@@ -439,7 +444,7 @@ export const CARDS: readonly CardDef[] = [
     "id": "embark",
     "kind": "action",
     "name": "Embark",
-    "text": "Move onto an [[ocean]] with an [[army]] on a [[Harbor]] or another building that can embark. The army is then [[embarked]]: it can move over oceans.",
+    "text": "Move onto an [[ocean]] with an [[army]] on a [[Harbor]] (or another building that can embark). The army is then [[embarked]]: it can move over oceans.",
     "kin": null,
     "phase": "control",
     "start": false,
@@ -836,14 +841,14 @@ export const CARDS: readonly CardDef[] = [
     "id": "imperial-roads",
     "kind": "faction",
     "name": "Imperial Roads",
-    "text": "[[Building]] a [[Road]] [[untap]]s the [[character]] used to build it.",
+    "text": "[[Building]] a [[Road]] [[untap]]s the [[character]] or [[activation card]] used to build it.",
     "kin": "hanshu",
     "form": "passive",
     "core": true,
     "notes": [
-      "Condition: You completed a Build action, the character was used to perform that action, and the building built was a Road.",
+      "Condition: You completed a Build action, a character or activation card was used to perform that action, and the building built was a Road.",
       "Trigger: Build, after the action resolves fully.",
-      "Effect: Untap the character used to perform the Build action."
+      "Effect: Untap the character or activation card used to perform the Build action."
     ]
   },
   {
@@ -1999,7 +2004,7 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "archetype": "expansion",
     "power": 1,
-    "text": "Counts as a expansion character of power 1: tap it to activate an action card of its archetype."
+    "text": "Counts as an expansion character of power 1: tap it to activate an action card of its archetype."
   },
   {
     "id": "activation-control",
@@ -2008,7 +2013,7 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "archetype": "control",
     "power": 1,
-    "text": "Counts as a control character of power 1: tap it to activate an action card of its archetype."
+    "text": "Counts as a control character of power 1: tap it to activate an action card of its archetype. It can only lead a Battle in a simplified game."
   },
   {
     "id": "activation-universal",
@@ -2017,7 +2022,34 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "archetype": "universal",
     "power": 3,
-    "text": "Counts as a universal character of power 3: tap it to activate an action card of its archetype."
+    "text": "Counts as a universal character of power 3: tap it to activate an action card of its archetype. It can only lead a Battle in a simplified game."
+  },
+  {
+    "id": "activation-discovery-3",
+    "kind": "activation",
+    "name": "Discovery Activation Card",
+    "kin": null,
+    "archetype": "discovery",
+    "power": 3,
+    "text": "Counts as a discovery character of power 3: tap it to activate an action card of its archetype."
+  },
+  {
+    "id": "activation-expansion-3",
+    "kind": "activation",
+    "name": "Expansion Activation Card",
+    "kin": null,
+    "archetype": "expansion",
+    "power": 3,
+    "text": "Counts as an expansion character of power 3: tap it to activate an action card of its archetype."
+  },
+  {
+    "id": "activation-control-3",
+    "kind": "activation",
+    "name": "Control Activation Card",
+    "kin": null,
+    "archetype": "control",
+    "power": 3,
+    "text": "Counts as a control character of power 3: tap it to activate an action card of its archetype. It can also lead a Battle."
   },
   {
     "id": "trade-treaty",
@@ -2039,7 +2071,7 @@ export const CARDS: readonly CardDef[] = [
     "kin": null,
     "notes": [
       "Breaking: When the receiver or giver attacks the other, they break this treaty.",
-      "Penalty for breaking: Dissolve all Access Treaties the breaker holds, and all Access Treaties the breaker has given out, back to their giver. The breaker may never receive or give an Access Treaty again through Barter."
+      "Penalty for breaking: Gain the [[Access Ban]]."
     ]
   },
   {
@@ -2054,7 +2086,7 @@ export const CARDS: readonly CardDef[] = [
     "notes": [
       "Before barter offer: The giver assigns this treaty a duration in rounds, up to a maximum of 10 rounds. Each Seasons Change it lowers by 1. When the duration reaches 0, the Peace Treaty is dissolved.",
       "Breaking: When the receiver or giver attacks the other, they break this treaty.",
-      "Penalty for breaking: Dissolve all Peace Treaties the breaker holds, and all Peace Treaties the breaker has given out. Then the breaker gains a Peace Ban card."
+      "Penalty for breaking: Gain the [[Peace Ban]]."
     ]
   },
   {
@@ -2072,11 +2104,16 @@ export const CARDS: readonly CardDef[] = [
     "id": "promise-treaty",
     "kind": "treaty",
     "name": "Promise Treaty",
-    "text": "The giver of this treaty writes a promise in plain text on this treaty. The giver assigns another player as the arbiter to decide whether it is upheld each round.",
+    "text": "The giver makes a promise for a number of rounds. Either they promise not to use a certain action, or they write a promise in plain text and assign another player as its arbiter.",
     "kin": null,
+    "parameters": {
+      "max-duration": 10
+    },
     "notes": [
-      "Breaking: When the arbiter submits that the giver broke the treaty during the Lapsed Treaties event, the giver breaks it.",
-      "Penalty for breaking: Dissolve all Promise Treaties the breaker holds, and all Promise Treaties the breaker has given out. Then the breaker gains a Promise Ban card.",
+      "Before barter offer: The giver assigns this treaty a duration in rounds, up to a maximum of 10 rounds. Each Seasons Change it lowers by 1. When the duration reaches 0, the Promise Treaty is dissolved.",
+      "Promise about an action: The giver chooses an action card, and may narrow it down to uses that include a certain player, building, technology, treaty or resource. They can still use that action, but when they do, they break this treaty. The game checks this, so there is no arbiter. For a Barter, only the player who activates the card uses the action.",
+      "Promise in plain text: The arbiter decides whether it is upheld each round. When the arbiter submits that the giver broke it during the Lapsed Treaties event, the giver breaks this treaty. When the duration reaches 0, the arbiter judges the last round before the treaty is dissolved.",
+      "Penalty for breaking: Gain the [[Promise Ban]].",
       "Extra rules: Other players may hold multiple Promise Treaties of the same Kin at a time."
     ]
   },
@@ -2089,7 +2126,7 @@ export const CARDS: readonly CardDef[] = [
     "notes": [
       "Condition: No other player has a Vassal Treaty from the giver.",
       "Breaking: When the receiver or giver attacks the other, they break this treaty.",
-      "Penalty for breaking: Dissolve all Vassal Treaties the breaker holds, and all Vassal Treaties the breaker has given out. Then the breaker gains a Vassal Ban card. If the vassal breaks the treaty, the receiver takes one character of the vassal hostage in their court and takes all of the vassal's gold.",
+      "Penalty for breaking: Gain the [[Vassal Ban]]. If the vassal breaks the treaty, the receiver takes one character of the vassal hostage in their court and takes all of the vassal's gold.",
       "Extra rules: For victory conditions, the vassal counts as having 0 cards or resources in their court. Their cards and resources count towards their Lord's victory conditions."
     ]
   },
@@ -2100,7 +2137,7 @@ export const CARDS: readonly CardDef[] = [
     "text": "You may no longer give or receive the [[Trade Treaty]].",
     "kin": null,
     "notes": [
-      "Extra rules: this card exists, but is not handed out for breaking a Trade Treaty by default."
+      "Breaking a Trade Treaty does not result in a Trade Ban. This card can still be gained through other effects."
     ]
   },
   {
@@ -2124,7 +2161,7 @@ export const CARDS: readonly CardDef[] = [
     "text": "You may no longer give or receive the [[Faction Treaty]].",
     "kin": null,
     "notes": [
-      "Extra rules: this card exists, but is not handed out for breaking a Faction Treaty by default."
+      "Breaking a Faction Treaty does not result in a Faction Ban. This card can still be gained through other effects."
     ]
   },
   {
@@ -2661,6 +2698,9 @@ export const KIN_RULES = {
 };
 
 // Kin id -> technologies claimed in the starting setup.
+// What each player gets instead of characters in a simplified game.
+export const SIMPLIFIED_CARDS: readonly string[] = ["activation-discovery-3","activation-expansion-3","activation-control-3","activation-universal"];
+
 export const START_TECHS: Record<string, string[]> = {
   "ethereal": [
     "faction-diplomacy"

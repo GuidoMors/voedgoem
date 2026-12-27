@@ -7,7 +7,10 @@ import { TERRAIN_NAMES, WorldBoard } from "./Board";
 import { ArkBoard } from "./Buildings";
 import { CourtCards } from "./Cards";
 import { MainGame } from "./MainGame";
+import { hasChapterStep, isSimplified, missingLeader } from "./chapters";
+import { ChapterOptions, ChapterStep } from "./ChapterSetup";
 import { ChapterChoice } from "./Commonwealth";
+import { empireTask } from "./Empire";
 import { KinCard } from "./KinCard";
 import { CharacterCard } from "./CharacterCard";
 import { CHARACTERS } from "./characters.data";
@@ -16,7 +19,8 @@ import { Btn, Choices, Icon, PlayerBar, resourceOptions } from "./ui";
 import type { KinMode, KinSnapshot, KinWorld } from "./types";
 
 const MODES: { id: KinMode; name: string; text: string }[] = [
-  { id: "short", name: "Short game", text: "You only play the first chapter, New Dawn. The winner of the chapter wins the game." },
+  { id: "simplified", name: "Simplified game", text: "The New Dawn chapter without characters. Everybody starts with four activation cards of power 3." },
+  { id: "short", name: "Short game", text: "You play one chapter. The winner of the chapter wins the game." },
   { id: "long", name: "Long game", text: "You play chapters until someone wins two chapters in a row." },
   { id: "campaign", name: "Campaign", text: "You play chapters until there are none left. The player who won the most chapters wins the game." }
 ];
@@ -25,6 +29,7 @@ function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<Kin
   const me = snapshot.seats.some(seat => seat.id === userId);
   const full = snapshot.seats.length >= snapshot.maxPlayers;
   const canStart = snapshot.seats.length >= snapshot.minPlayers;
+  const noLeader = missingLeader(snapshot);
   return (
     <div className="kin-waiting">
       <section className="k-panel k-slab" aria-label="Players">
@@ -52,12 +57,13 @@ function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<Kin
             </button>;
           })}
         </div>
+        <ChapterOptions snapshot={snapshot} isHost={isHost} send={send} />
         {isHost
           ? <Choices label="Testing" value={snapshot.options.testing ? "on" : ""} options={[{ id: "on", label: "Give the host testing tools" }]} onChange={() => send({ type: "setOptions", testing: !snapshot.options.testing })} />
           : snapshot.options.testing && <p className="k-note">Testing is on: the host has testing tools.</p>}
         <footer>
           {isHost
-            ? <><p className="k-grow k-note">{canStart ? "Everybody ready?" : `At least ${snapshot.minPlayers} players are needed to start.`}</p><Btn primary className="big" off={!canStart && "Not enough players yet"} onClick={() => send({ type: "start" })}>Start Kin</Btn></>
+            ? <><p className="k-grow k-note">{canStart ? noLeader ? `${noLeader}.` : "Everybody ready?" : `At least ${snapshot.minPlayers} players are needed to start.`}</p><Btn primary className="big" off={!canStart ? "Not enough players yet" : noLeader} onClick={() => send({ type: "start" })}>Start Kin</Btn></>
             : <p className="k-grow">Waiting for <strong>{snapshot.host.name}</strong> to start the game.</p>}
         </footer>
       </section>
@@ -79,8 +85,8 @@ const CHARACTER_PROMPTS = [
 // Mirrors the server's climateOfRow: snow in the top 2 and bottom 2 rows, desert in the middle 2, plains elsewhere.
 const rowClimate = (row: number) => row < 2 || row >= 12 ? "snow" : row === 6 || row === 7 ? "desert" : "plains";
 
-const STEPS: KinWorld["step"][] = ["tiles", "lastTiles", "rivers", "kin", "setup", "characters"];
-const STEP_TITLES: Partial<Record<KinWorld["step"], string>> = { tiles: "Build the world", lastTiles: "The last tiles", rivers: "Rivers", kin: "Pick your Kin", setup: "Starting setup", characters: "Characters" };
+const STEPS: KinWorld["step"][] = ["tiles", "lastTiles", "rivers", "kin", "setup", "characters", "chapter"];
+const STEP_TITLES: Partial<Record<KinWorld["step"], string>> = { tiles: "Build the world", lastTiles: "The last tiles", rivers: "Rivers", kin: "Pick your Kin", setup: "Starting setup", characters: "Characters", chapter: "The chapter" };
 const stepTitle = (step: KinWorld["step"]) => STEP_TITLES[step] ?? "Setup";
 
 function Started(props: GameLobbyProps<KinSnapshot> & { hostControls?: ReactNode }) {
@@ -108,6 +114,9 @@ function SetupScreen({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnaps
   const lastPile = world.lastPile;
   const lastChosen = lastPile && lastPile[lastPick] > 0 ? lastPick : LAST_TYPES.find(type => (lastPile?.[type] ?? 0) > 0);
   const step = world.step;
+  const steps = STEPS.filter(id => id === "chapter" ? hasChapterStep(snapshot) : id !== "characters" || !isSimplified(snapshot.options));
+  const leader = snapshot.victory?.leader;
+  const placing = world.empire?.placing ? empireTask(world.empire) : world.exploration?.placing ? ["Click a highlighted tile to place ruins", "is placing ruins"] : null;
   const draft = CHARACTERS.filter(def => world.charPool.includes(def.id));
   const draftRows = [
     { id: "eligible", title: "You can choose from", characters: draft.filter(def => !world.charClaims[def.id] && world.charEligible.includes(def.id)) },
@@ -121,6 +130,8 @@ function SetupScreen({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnaps
       : `Waiting for ${turnName} to draw river ${world.riversDone + 1} of ${world.riverTotal}.`)
     : step === "kin" ? (myTurn ? "Pick your Kin." : `Waiting for ${turnName} to pick a Kin.`)
     : step === "setup" ? (myTurn ? world.setup?.prompt : `Waiting for ${turnName} to place their starting buildings.`)
+    : step === "chapter" ? (placing ? (myTurn ? `${placing[0]}.` : `${turnName} ${placing[1]}.`)
+      : myTurn || isHost ? "Everything is handed out. Start the first round when everybody is ready." : `Waiting for ${turnName} or the host to start the first round.`)
     : myTurn ? CHARACTER_PROMPTS[world.charRound ?? 0].replace(/^./, letter => letter.toUpperCase()) : `Waiting for ${turnName} to ${CHARACTER_PROMPTS[world.charRound ?? 0]}`;
   // The tiles that are left to place, as chips.
   const pile = <T extends string>(label: string, types: readonly T[], left: Record<T, number>, value: T | undefined, onChange: (type: T) => void) =>
@@ -129,7 +140,7 @@ function SetupScreen({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnaps
   return (
     <div className="kin-setup">
       <header className="kin-setup-top">
-        <div className="k-round k-slab"><span className="k-round-text"><strong>{stepTitle(step)}</strong><span>{step === "rivers" ? `River ${Math.min(world.riversDone + 1, world.riverTotal)} of ${world.riverTotal}` : `Step ${STEPS.indexOf(step) + 1} of ${STEPS.length}`}</span></span></div>
+        <div className="k-round k-slab"><span className="k-round-text"><strong>{stepTitle(step)}</strong><span>{step === "rivers" ? `River ${Math.min(world.riversDone + 1, world.riverTotal)} of ${world.riverTotal}` : `Step ${steps.indexOf(step) + 1} of ${steps.length}`}</span></span></div>
         <div className={`k-call k-slab ${myTurn ? "mine" : ""}`}><span className={`k-instruction ${myTurn ? "mine" : ""}`} role="status">{prompt}</span></div>
       </header>
       <div className="kin-setup-main">
@@ -152,7 +163,10 @@ function SetupScreen({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnaps
             return <CharacterCard key={def.id} def={def} kins={world.kins} state={ownerId ? "claimed" : world.charEligible.includes(def.id) ? "eligible" : "ineligible"} onPick={myTurn ? () => send({ type: "pickCharacter", character: def.id }) : undefined} />;
           })}</div>
         </section>)}
-        {step !== "characters" && step !== "kin" && <WorldBoard
+        {step === "chapter" && <ChapterStep snapshot={snapshot} userId={userId} isHost={isHost} send={send} board={<WorldBoard world={world}
+          onExplorationTile={myTurn ? tile => send({ type: "placeExplorationRuins", tile }) : undefined}
+          onNeutralVillage={myTurn ? tile => send({ type: "placeNeutralVillage", tile }) : undefined} />} />}
+        {step !== "characters" && step !== "kin" && step !== "chapter" && <WorldBoard
           world={world}
           onTile={step === "tiles" && myTurn && chosen ? index => send({ type: "placeTile", tile: index, terrain: chosen })
             : step === "lastTiles" && myTurn && lastChosen ? index => send({ type: "placeLastTile", tile: index, terrain: lastChosen }) : undefined}
@@ -170,7 +184,8 @@ function SetupScreen({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnaps
       <aside className="kin-setup-side" aria-label="Players">
         <ol>{snapshot.order.map(id => {
           const seat = names.get(id);
-          return seat && <li key={id}><PlayerBar id={id} name={seat.username} kin={kinOfPlayer(world, id)} isYou={id === userId} connected={seat.connected !== false} onTurn={world.turn === id} /></li>;
+          return seat && <li key={id}><PlayerBar id={id} name={seat.username} kin={kinOfPlayer(world, id)} isYou={id === userId} connected={seat.connected !== false} onTurn={world.turn === id}
+            note={step === "chapter" && id === leader ? "Chapter leader" : undefined} /></li>;
         })}</ol>
         {snapshot.testing && isHost && snapshot.seed !== null && <p className="k-note">Testing seed: {snapshot.seed}</p>}
         {isHost && <HostControlsTab><Btn onClick={() => window.confirm("Return to the lobby and discard this game?") && send({ type: "abort" })}>Back to lobby</Btn></HostControlsTab>}

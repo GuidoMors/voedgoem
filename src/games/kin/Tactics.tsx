@@ -11,7 +11,7 @@ const nameOf = (list: KinTacticCard[] | undefined, id: string) => (id === "secre
 
 function TacticCard({ card, type = "tactics", state }: { card: KinTacticCard; type?: "tactics" | "subterfuge"; state?: { selectable?: boolean; selected?: boolean; disabledReason?: string; onClick?: () => void } }) {
   return <CardShell type={type} label={type === "tactics" ? "Tactics" : "Subterfuge"} name={card.name} size={fitText(card.text)} state={state}
-    info={<p>{type === "tactics" ? "Everybody can see this card. It is discarded after use." : "Only you can see this card."}</p>}>
+    info={<p>{type === "tactics" ? "Everybody can see this card. Playing it uses your turn, and it is discarded after use." : "Only you can see this card."}</p>}>
     <h3>{card.name}</h3><hr /><div className="kc-text"><p><RuleText text={card.text} /></p></div>
   </CardShell>;
 }
@@ -50,6 +50,7 @@ function PlayPopup({ card, option, onPlay, onClose }: { card: KinTacticCard; opt
   const [target, setTarget] = useState(option.targets?.length === 1 ? option.targets[0].id : "");
   return <Popup title={card.name} sub="Tactics card" tone="tactics" onClose={onClose} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn primary off={!!option.targets && !target && "Choose a target first"} onClick={() => onPlay(option.targets ? target : undefined)}>Play</Btn></>}>
     <p><RuleText text={card.text} /></p>
+    <p>Playing this card uses your turn.</p>
     {option.targets && <Choices label="Target" options={option.targets} value={target} onChange={setTarget} />}
   </Popup>;
 }

@@ -260,6 +260,10 @@ body[data-game="kin"] {
   & .k-rule { padding: 10px 14px; background: #eadcb4; }
   & .k-popup blockquote { margin: 0; padding: 12px 16px; border-left: 6px solid #a2845a; background: var(--kin-white); font-size: 21px; }
   & .k-field { display: grid; gap: 6px; }
+  & .k-field select { width: 100%; min-width: 0; padding: 6px 8px; font-size: 17px; }
+  & .k-promise { display: grid; gap: 12px; }
+  & .k-promise p { margin: 0; }
+  & .k-warning { color: #a3261c; }
   & .k-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 16px; }
   & .k-steps li { padding: 5px 12px; background: #e3d6ad; }
   & .k-steps li.done { background: #cfe3c0; }
@@ -311,6 +315,17 @@ body[data-game="kin"] {
   & :is(.kc-text, .cc-text) ul { padding-left: 18px; white-space: normal; }
   & .kc-text dt { font-weight: 700; }
   & .kc-detail { font-weight: 700; }
+  /* What a Faction Treaty gives, or why someone has a ban, along the bottom of the card */
+  & .kc-powers { display: grid; margin: auto -12px -34px; }
+  & .kc-power { grid-area: 1 / 1; padding: 8px 40px 12px 12px; font-size: 14px; line-height: 1.25; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
+  & .kc-power.shown { opacity: 1; visibility: visible; }
+  & .kc-power small { display: block; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
+  & .kc-power > strong { display: block; font: 400 19px/1.15 var(--kin-head); }
+  & .kc-power p { margin: 3px 0 0; }
+  & .kc-reason { background: #7a5c33; color: var(--kin-white); overflow-wrap: anywhere; }
+  & .kc-reason p { font-size: 15px; font-weight: 700; }
+  & .kc:has(.kc-powers) .kc-text { padding-bottom: 10px; }
+  & .kc:has(.kc-powers.light) > .k-info { color: var(--kin-white); }
   & :is(.kc, .cc) > .k-info { position: absolute; right: 13px; bottom: 13px; z-index: 2; }
   & .kc.owned > .k-info { right: 17px; bottom: 17px; }
 
@@ -719,6 +734,17 @@ body[data-game="kin"] {
   & button.k-mode:disabled { opacity: 1 !important; cursor: default; }
   & button.k-mode:disabled:not([aria-pressed="true"]) { opacity: .6 !important; }
 
+  & .k-chapter-options { display: grid; gap: 12px; margin-bottom: 18px; }
+
+  /* The last setup step: the leader of the chapter and its components */
+  & .k-chapter-leader { width: 100%; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 26px; }
+  & .k-chapter-leader .k-grow { min-width: 220px; }
+  & .k-chapter-leader h2 { margin-bottom: 6px; font-size: 38px; }
+  & .k-leader { display: grid; justify-items: center; gap: 2px; padding: 8px 24px 10px; --edge: var(--kin-gold); --b: 5px; font-family: var(--kin-head); font-size: 23px; filter: var(--kin-glow) var(--kin-shadow); }
+  & .k-leader .person-name { font-size: 28px; }
+  & .k-chapter-leader ~ .kin-board-3d .kin-board { max-height: max(320px, calc(100dvh - 450px)); }
+  & .k-chapter-goal { width: min(760px, 100%); box-sizing: border-box; display: grid; gap: 12px; }
+
   & .kin-setup { display: grid; grid-template-columns: minmax(0, 1fr) 246px; gap: 22px 28px; align-items: start; }
   & .kin-setup-top { grid-column: 1 / -1; display: flex; gap: 12px; min-height: 66px; }
   & .kin-setup-top .k-round { padding-right: 26px; }
@@ -826,6 +852,7 @@ body[data-game="kin"] {
     & .kin-setup { grid-template-columns: minmax(0, 1fr); }
     & .kin-setup-top { flex-direction: column; }
     & .kin-setup-top > * { min-height: 58px; flex: none; }
+    & .kin-setup-top .k-call { margin-left: 0; }
     & .kin-setup-side { order: 3; }
     & .kin-setup-side ol { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); padding-left: 12px; }
     & .kin-setup-side .k-player { width: 100%; }
@@ -856,7 +883,7 @@ body[data-game="kin"] {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    & :is(.topbar.kin-topbar, .k-nav, .kin-main-right li, .kc, .cc, .kin-card) { transition: none !important; }
+    & :is(.topbar.kin-topbar, .k-nav, .kin-main-right li, .kc, .cc, .kc-power, .kin-card) { transition: none !important; }
     & .kin-army-pickable { animation: none; }
   }
   }

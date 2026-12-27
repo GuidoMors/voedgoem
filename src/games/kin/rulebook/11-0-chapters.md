@@ -1,12 +1,18 @@
 # Chapters
 
 When the last [[phase]] (the [[control]] phase) ends, the victory condition of the current chapter is checked.
-The game starts with the Chapter: New Dawn.
+The game starts with the Chapter: New Dawn. Only a short game can start with another chapter.
 
 Whenever a new chapter starts, all [[treaty|treaties]] and bans in every court are dissolved first, without breaking penalties. Then new components and rules are put into play. These are handed out. After that, the [[phase marker]] goes back to the event track.
 
 ## Game Types
-In a **short game** the winner of the [[New Dawn]] chapter is the winner of the game. No further chapters are played.
+A **simplified game** is a game without [[character]]s, that only plays the [[New Dawn]] chapter. Its winner is the winner of the game.
+- Each player starts with four [[activation card]]s of [[power]] 3 instead of characters: one of each [[archetype]] and one [[universal]].
+- Activation cards can be the [[general]] in a [[Battle]], attacking and defending. They are never taken [[hostage]].
+- Cards that are only about characters are not used: [[Calculators]], [[Chosen Thrall]], [[Otherworldly Presence]] and [[The White Prophet]].
+- [[Alchemical Plague]] and [[Trojan Trade]] tap activation cards instead of characters.
+
+In a **short game** only one chapter is played, and its winner is the winner of the game. This is the [[New Dawn]] chapter, unless the host chooses another chapter. In that case the host also chooses which player is the leader of the chapter, and its components are handed out as the last step of the [[setup]].
 
 In a **long game** the winner of the game is whoever wins two chapters in a row. The winner of a chapter picks the next chapter. They are considered the leader for that chapter. A leader who loses a chapter [[collapse]]s.
 

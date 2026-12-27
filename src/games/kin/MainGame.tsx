@@ -5,6 +5,7 @@ import { BuildingBoard, PhaseBoard, TechnologyBoard } from "./Boards";
 import { Plane, type PlaneView } from "./Plane";
 import { ArkBoard, type Spot } from "./Buildings";
 import { BUILDINGS } from "./buildings.data";
+import { isSimplified } from "./chapters";
 import { AttackPanel, BattleReport, DefendPanel, ReactionPanel } from "./Battle";
 import { AbilityForm, DIRECT_ABILITIES } from "./Neutrals";
 import { AREAS, VictoryPanel } from "./Victory";
@@ -19,7 +20,7 @@ import { CHARACTERS } from "./characters.data";
 import { CITY_STATES, INDIGO, kinColor, kinInk, PHASES } from "./colors";
 import { empireTask } from "./Empire";
 import { RESOURCE_ICON } from "./icons";
-import { chapterName, characterName } from "./labels";
+import { chapterName, characterName, promiseWarning } from "./labels";
 import { NumberInput } from "./NumberInput";
 import { BASIC, Btn, capital, Choices, cssVars, Icon, PlayerBar, PlayerChoices, Popup, resourceOptions, Tip } from "./ui";
 import { HotkeyPanel, MouseCards, useHotkeys, type HotkeyAction, type HotkeyOption } from "./HotkeyPanel";
@@ -99,6 +100,8 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const [selectedId, setSelectedId] = useState(myId);
   const selected = snapshot.seats.find(seat => seat.id === selectedId) ?? snapshot.seats[0];
   const kinOf = (id: string) => world.kins.find(kin => kin.id === world.kinPicks[id]);
+  const simplified = isSimplified(snapshot.options);
+  const tabName = (tab: (typeof COURT_TABS)[number]) => simplified && tab.id === "characters" ? "Activation" : tab.name;
   const selectedKin = selected ? kinOf(selected.id) : undefined;
   const courtCharacters = CHARACTERS.filter(def => world.charClaims[def.id] === selected?.id);
   // The order in which you laid the characters and activation cards of your own court, kept in this browser for this game.
@@ -176,7 +179,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const [deep, setDeep] = useState({ character: "", to: "", card: "" });
   const available = myTurn && !move && play.options ? play.options : null;
   // The cards that can pay for an action: those of the phase, or for Surpress every untapped card.
-  const sourcesOf = (def: string | null) => !available ? [] : def === "surpress" ? available.surpressSources ?? [] : available.sources;
+  const sourcesOf = (def: string | null) => !available ? [] : def === "surpress" ? available.surpressSources ?? [] : def === "battle" ? available.battleSources ?? available.sources : available.sources;
   const sources = action ? courtOrder(sourcesOf(action), world.items, courtSaved) : [];
   // Only what the untapped cards together have enough power for.
   const totalPower = (available?.sources ?? []).reduce((sum, source) => sum + source.power, 0);
@@ -232,7 +235,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
     : [];
   const unusableReason = (def: string): string => {
     if (isForbidden(def)) return world.kingdom ? "An effective Kingdom law forbids this action." : `${world.law?.name ?? "The active law"} is enacted: this card is forbidden.`;
-    if (sourcesOf(def).length === 0) return "You have no untapped activation card or character to activate it with.";
+    if (sourcesOf(def).length === 0) return simplified ? "You have no untapped activation card to activate it with." : def === "battle" ? "You have no untapped Control character to lead the attack." : "You have no untapped activation card or character to activate it with.";
     const reasons: Record<string, string> = {
       unify: "Your armies next to a neutral village or city need more than double the strength of the army on it.",
       surpress: (snapshot.seats.find(seat => seat.id === userId)?.resources.authority ?? 0) < 1 ? "You need 1 authority." : "You have no army below maximum strength on a Barracks or another building where you can Recruit.",
@@ -244,11 +247,11 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
       publicize: "You have no technology to publicize.",
       barter: "There is nobody you can barter with.",
       build: "You cannot build anything right now.",
-      deploy: "You have no army that can be deployed.",
+      deploy: "You need 2 food, room under your army limit, and a Barracks or another building you can recruit on.",
       demolish: "There is nothing you can demolish.",
-      recruit: "You cannot recruit anywhere.",
+      recruit: `You need ${available?.recruitCost ?? 2} food, and an army below its maximum strength on a Barracks or another building you can recruit on.`,
       reinforce: "No army has a partner to reinforce.",
-      harvest: "There is nothing to harvest.",
+      harvest: "You need an army that is not exhausted on farmland, a forest or a mountain, without a tile building there.",
       embark: "No army can embark.",
       battle: "No army has an enemy to attack.",
       explore: "There is nothing to explore.",
@@ -477,10 +480,13 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
     })()
     : undefined;
   const eventsAvailable = (eventPick?.ids.size ?? 0) > 0;
+  // What it costs to publicize each technology in a court, also those the player cannot pay for.
+  const publicizeCosts = Object.fromEntries(world.items.filter(item => item.zone.startsWith("court:") && item.def !== "steampower" && cardDef(item.def)?.kind === "technology")
+    .map(item => [item.id, item.owner === userId ? 0 : (cardDef(item.def)?.gearCost ?? 0) + Number(cardDef("publicize")?.parameters?.["extra-gear"] ?? 1)]));
   // Research and Publicize send their target right away; the technology is the last choice.
   const techAction = (type: "research" | "publicize", options: { item: string }[] | undefined): CardPick | undefined =>
     picked && action === type && options
-      ? { ids: new Set(options.map(option => option.item)), onPick: tech => { send({ type, kind: picked.kind, card: picked.id, tech }); cancel(); } }
+      ? { ids: new Set(options.map(option => option.item)), costs: type === "publicize" ? publicizeCosts : undefined, onPick: tech => { send({ type, kind: picked.kind, card: picked.id, tech }); cancel(); } }
       : undefined;
   const dissolvePick: CardPick | undefined = picked && action === "dissolve" && available
     ? { ids: new Set(available.dissolve), onPick: treaty => { send({ type: "dissolve", kind: picked.kind, card: picked.id, treaty }); cancel(); } }
@@ -511,7 +517,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
     : action === "build" ? listed("Building", world.items.filter((item, i, all) => BUILDING_KEYS[item.def] && (item.zone === "board:building" || item.zone === `court:${userId}`) && all.findIndex(other => other.def === item.def && other.zone === item.zone) === i)
       .map(item => ({ id: item.def, name: cardDef(item.def)?.name ?? item.def, key: BUILDING_KEYS[item.def], card: itemCard(item.id), reason: buildOptions.some(option => option.def === item.def) ? undefined : "You cannot build this now: there is no place for it, or you have too little power or resources." })))
     : action === "research" ? listed("Technology", available.research.map(option => ({ ...itemEntry(option.item), note: `${option.cost} gear` })))
-    : action === "publicize" ? listed("Technology", available.publicize.map(option => itemEntry(option.item)))
+    : action === "publicize" ? listed("Technology", available.publicize.map(option => ({ ...itemEntry(option.item), note: option.cost ? `${option.cost} gear` : "free" })))
     : action === "dissolve" ? listed("Treaty", available.dissolve.map(id => ({ ...itemEntry(id), note: `from ${names[world.items.find(item => item.id === id)?.giver ?? ""] ?? "?"}` })))
     : action === "revoke" ? listed("Law", revokeLawIds.map(lawEntry))
     : action === "iron-grip" ? listed("Law", (available.ironGrip?.laws ?? []).map(lawEntry))
@@ -594,6 +600,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
     treaty: ["Choose a treaty in the list", "is choosing a treaty"],
     dialog: ["Finish your action", "is finishing an action"]
   };
+  const promised = myTurn ? promiseWarning(world.items, userId, action, names) : undefined;
   const localStep = relicDialog || openAbility || calcOpen || deepOpen || action === "barter" || target || strikeTile !== null || reclaimAt || pair?.second ? "dialog"
     : !picked ? "default"
     : direct || ["revoke", "iron-grip", "ruthless-capitalists"].includes(action ?? "") ? "dialog"
@@ -744,6 +751,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
         {move && carryKinds.length > 0 && <div className="k-toast k-slab">
           <Choices label="Bring along on the next step" options={carryKinds.map(kind => ({ id: kind, label: `${capital(kind)} block`, icon: kind }))} value={[...carrying]} onChange={id => setLeave(toggled(leave, id) as typeof leave)} />
         </div>}
+        {promised && <div className="k-toast k-slab" role="status"><p>{promised}</p></div>}
         {report && !fought && report.id !== openedReport && <Toast onClose={() => setClosedReport(report.id)}><strong>{names[report.attacker.player]}</strong> attacked <strong>{names[report.defender.player]}</strong>. <button type="button" className="k-link" onClick={() => setOpenedReport(report.id)}>See the result</button></Toast>}
         {play?.auctionResult && play.auctionResult.id !== closedAuction && <Toast onClose={() => setClosedAuction(play.auctionResult!.id)}>{auctionText(play.auctionResult, world, names)}</Toast>}
         {play?.notice && play.notice.id !== closedNotice && <Toast onClose={() => setClosedNotice(play.notice!.id)}>{play.notice.text}</Toast>}
@@ -790,9 +798,9 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
           {!viewingMyCourt && <span className="k-viewing">Court of <strong>{selected?.username}</strong></span>}
           <span className="k-grow" />
           <div className="k-tabs">
-            {COURT_TABS.map(tab => <button key={tab.id} type="button" className={`k-tab k-slab ${courtTab === tab.id ? "red" : ""} ${viewingMyCourt && focusCourt === tab.id ? "needed" : ""}`} aria-pressed={courtTab === tab.id} disabled={!hasCards(tab.id)} title={hasCards(tab.id) ? undefined : `No ${tab.name.toLowerCase()} in this court`}
+            {COURT_TABS.map(tab => <button key={tab.id} type="button" className={`k-tab k-slab ${courtTab === tab.id ? "red" : ""} ${viewingMyCourt && focusCourt === tab.id ? "needed" : ""}`} aria-pressed={courtTab === tab.id} disabled={!hasCards(tab.id)} title={hasCards(tab.id) ? undefined : `No ${tabName(tab).toLowerCase()} in this court`}
               onClick={() => { if (courtTab === tab.id) fold("bottom"); else { setCourtTab(tab.id); setCollapsed(current => ({ ...current, bottom: false })); } }}>
-              <Icon id={tab.icon} size={28} /><span>{tab.name}</span><b>{courtCounts[tab.id]}</b></button>)}
+              <Icon id={tab.icon} size={28} /><span>{tabName(tab)}</span><b>{courtCounts[tab.id]}</b></button>)}
           </div>
           <HexButton className={`big ${collapsed.bottom && viewingMyCourt && focusCourt ? "needed" : ""}`} arrow={collapsed.bottom ? "up" : "down"} label={collapsed.bottom ? "Show the cards" : "Hide the cards"} open={!collapsed.bottom} onClick={() => fold("bottom")} />
         </div>
@@ -850,7 +858,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
         <AbilityForm key={option.character} option={option} world={world} names={names} send={message => { send(message); setOpenAbility(null); }} onClose={() => setOpenAbility(null)} />)}
 
       {/* The last choices of the action that is being set up. */}
-      {picked && action === "barter" && available && !hasBarter && <BarterComposer world={world} sub={actionSub} players={snapshot.seats} userId={userId} names={names} targets={available.barter?.targets ?? []} mintable={available.barter?.mintable ?? []} source={picked} sources={sources} onSource={key => setDraw({ index: 0, must: [key], not: [] })} send={send} onClose={cancel} />}
+      {picked && action === "barter" && available && !hasBarter && <BarterComposer world={world} sub={actionSub} players={snapshot.seats} userId={userId} names={names} targets={available.barter?.targets ?? []} mintable={available.barter?.mintable ?? []} promises={available.barter?.promises} promiseIncludes={available.barter?.promiseIncludes} warning={promised} simplified={simplified} source={picked} sources={sources} onSource={key => setDraw({ index: 0, must: [key], not: [] })} send={send} onClose={cancel} />}
       {picked && target && available && <PaymentPanel key={JSON.stringify(target.place)} title="Build" sub={actionSub} tone="expansion" confirm="Pay and build"
         card={chosenDef && <><span className="k-caps">You are building</span><GameCard def={chosenDef} kins={world.kins} /></>}
         power={target.place.power} picked={picked} pooled={pool.slice(1).map(sourceKey)} sources={sources}

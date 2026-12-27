@@ -55,11 +55,11 @@ The number on the circle of an [[army]]. It is used in [[Battle]]. Default maxim
 ## garrison | ⛨
 Strength a building adds to its side’s [[strength pool]] when its tile is attacked. The building is destroyed when leftover hits are at least equal to its garrison.
 ## general
-[[Character]] used in a [[Battle]].
+[[Character]] used in a [[Battle]]. In a simplified game this is an [[activation card]].
 ## attacking general
-The [[character]] tapped to take the [[Battle]] action.
+The [[character]] tapped to take the [[Battle]] action. In a simplified game this is an [[activation card]].
 ## defending general
-A [[character]] the defender may tap in response to a [[Battle]]. Optional.
+A [[character]] the defender may tap in response to a [[Battle]]. Optional. In a simplified game this is an [[activation card]].
 ## disband
 Remove an army from the [[world board]].
 ## ambush | 🗡
@@ -239,7 +239,7 @@ A tile is unbuilt if it has no buildings on it.
 ## action card
 Cards on the [[discovery]], [[expansion]], [[control]] track of the [[phase board]]. They can be activated by tapping a [[character]] or [[activation card]] of the same [[archetype]].
 ## activation card
-Like a [[character]] has [[power]] and an [[archetype]]. An action card can be [[tap]]ped to [[activate]] an [[action card]] of the same [[archetype]] during the same [[phase]].
+Like a [[character]] has [[power]] and an [[archetype]]. An action card can be [[tap]]ped to [[activate]] an [[action card]] of the same [[archetype]] during the same [[phase]]. Only in a simplified game it can be used for a [[Battle]].
 ## event card
 Cards on the [[event]] track of the [[phase board]]. When activated the event card [[tap]]s, they cannot be activated again until they are [[untap]]ped during the next [[Seasons Change]].
 ## law deck

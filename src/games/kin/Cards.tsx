@@ -1,8 +1,9 @@
-import type { CSSProperties, ReactNode } from "react";
-import { ARCHETYPE_COLORS, kinColor, kinInk, TECHNOLOGY_COLORS } from "./colors";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { ARCHETYPE_COLORS, kinColor, kinInk, TECHNOLOGY_COLORS, WHITE } from "./colors";
 import { CARDS, type CardArchetype, type CardDef } from "./cards.data";
 import { BLUEPRINT_FACES, blueprintCost, PLACEMENTS } from "./blueprints";
 import { buildingIcon, buildingImage, RESOURCE_ICON, wordIcon } from "./icons";
+import { banReason } from "./labels";
 import { book } from "./rulebookData";
 import { KeyCap, cssVars, Icon, InfoTip, pressable, RiverIcon, Tip } from "./ui";
 import type { KinInfo, KinItem, KinWorld } from "./types";
@@ -151,6 +152,8 @@ export interface CardPick {
   ids: ReadonlySet<string>;
   chosen?: string | ReadonlySet<string> | null;
   onPick: (id: string) => void;
+  // Technologies whose cost in gears is not their research cost for this action.
+  costs?: Readonly<Record<string, number>>;
   // Cards that cannot be clicked, with the reason shown on hover.
   disabled?: Readonly<Record<string, string>>;
 }
@@ -158,8 +161,37 @@ export interface CardPick {
 // The technology that has to be researched before a blueprint, event or action can be used.
 export const unlockedBy = (id: string) => CARDS.filter(card => card.kind === "technology" && card.grants?.includes(id)).map(card => card.name).join(" or ");
 
+export const coreEffect = (kin: string) => CARDS.find(card => card.kind === "faction" && card.core && card.kin === kin);
+
+const POWER_SECONDS = 5;
+
+// The bar of a Faction Treaty: the core faction effect it gives, in the colour of the Kin that gives it. With several Kin it shows them in turn,
+// and waits while it is pointed at. They all lie on top of each other, so the card keeps the height of the longest one.
+function PowerBar({ kins }: { kins: KinInfo[] }) {
+  const [shown, setShown] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = kins.length;
+  useEffect(() => {
+    if (count < 2 || paused) return;
+    const timer = window.setInterval(() => setShown(current => (current + 1) % count), POWER_SECONDS * 1000);
+    return () => window.clearInterval(timer);
+  }, [count, paused]);
+  const active = shown % count;
+  return <div className={`kc-powers ${kinInk(kins[active]) === WHITE ? "light" : ""}`} onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+    {kins.map((kin, index) => {
+      const effect = coreEffect(kin.id);
+      return <div key={kin.id} className={`kc-power ${index === active ? "shown" : ""}`} aria-hidden={index !== active} style={{ background: kinColor(kin), color: kinInk(kin) }}>
+        <small>{kin.name}</small>
+        <strong>{effect?.name}</strong>
+        <p><RuleText text={effect?.text ?? ""} /></p>
+      </div>;
+    })}
+  </div>;
+}
+
 // One card, drawn in the template of its type. `owner` is the Kin colour of the player who holds it.
-export function GameCard({ def, kins, owner, details, ...state }: { def: CardDef; kins: KinInfo[]; owner?: string; details?: string[] } & CardState) {
+// `powers`: for a Faction Treaty, the Kin that gives it, or every Kin that could. `reason`: why its holder has a ban.
+export function GameCard({ def, kins, owner, details, powers, reason, gearCost = def.gearCost, ...state }: { def: CardDef; kins: KinInfo[]; owner?: string; details?: string[]; powers?: KinInfo[]; reason?: string; gearCost?: number } & CardState) {
   const kin = kins.find(entry => entry.id === def.kin);
   if (def.kind === "activation") return <ActivationCard def={def} {...state} />;
   // Faction action and event cards look like the ordinary ones, with the border of their Kin.
@@ -179,7 +211,7 @@ export function GameCard({ def, kins, owner, details, ...state }: { def: CardDef
   const hasInfo = !!(effectOf || stats || details?.length || def.notes?.length);
   return (
     <CardShell type={type} label={TYPE_LABEL[type]} name={def.name} state={state} info={hasInfo && info}
-      badge={def.kind === "technology" && <>{def.gearCost}<Icon id="gear" size={21} label="gears" /></>}
+      badge={def.kind === "technology" && <>{gearCost}<Icon id="gear" size={21} label="gears" /></>}
       owner={owner ?? (def.kin && (playForm || def.kind === "blueprint") && kin ? kinColor(kin) : undefined)}
       face={type === "faction" && kin ? kinColor(kin) : undefined} ink={type === "faction" && kin ? kinInk(kin) : undefined}
       size={fitText(text + (def.kind === "treaty" ? details?.join(" ") ?? "" : ""))}>
@@ -190,6 +222,8 @@ export function GameCard({ def, kins, owner, details, ...state }: { def: CardDef
           {def.lines ? <dl>{def.lines.map(([term, value]) => <div key={term}><dt>{term}</dt><dd><RuleText text={value} /></dd></div>)}</dl> : <CardText text={text} />}
           {def.kind === "treaty" && details?.map(line => <p key={line} className="kc-detail">{line}</p>)}
         </div>
+        {!!powers?.length && <PowerBar kins={powers} />}
+        {reason && <div className="kc-powers light"><div className="kc-power kc-reason shown"><small>Why you have this ban</small><p>{reason}</p></div></div>}
       </>}
     </CardShell>
   );
@@ -239,13 +273,14 @@ export function ItemCard({ item, kins, kinPicks, names, pick, bordered = true, d
   const treaty = def.kind === "treaty" || def.kind === "ban";
   const details = [
     ...(item.giver ? [`Given by ${describe(item.giver)}.`] : []),
-    ...(item.duration !== undefined ? [`${item.duration} season${item.duration === 1 ? "" : "s"} left.`] : []),
+    ...(item.duration === 0 ? ["Ended: waiting for the last verdict of the arbiter."] : item.duration !== undefined ? [`${item.duration} season${item.duration === 1 ? "" : "s"} left.`] : []),
     ...(item.promise ? [`Promise: ${item.promise}`] : []),
-    ...(item.arbiter ? [`Arbiter: ${describe(item.arbiter)}.`] : []),
+    ...(item.arbiter ? [`Arbiter: ${describe(item.arbiter)}.`] : item.avoid ? ["Using that action breaks this treaty."] : []),
     ...(holder && !treaty ? [`Held by ${describe(holder)}.`] : [])
   ];
+  const giverKin = def.id === "faction-treaty" ? kinOf(item.giver) : undefined;
   const bySelf = def.kind === "faction" && def.form === "passive";
-  return <GameCard def={def} kins={kins} owner={holder && bordered && def.kind !== "ban" && !bySelf ? kinColor(kinOf(holder)) : undefined} details={details}
+  return <GameCard def={def} kins={kins} owner={holder && bordered && def.kind !== "ban" && !bySelf ? kinColor(kinOf(holder)) : undefined} details={details} powers={giverKin && [giverKin]} reason={def.kind === "ban" ? banReason(item, names) : undefined} gearCost={pick?.costs?.[item.id]}
     tapped={item.tapped} hotkey={hotkey} selectable={!!pick?.ids.has(item.id)} selected={typeof pick?.chosen === "object" ? !!pick?.chosen?.has(item.id) : pick?.chosen === item.id} disabledReason={pick?.disabled?.[item.id] ?? disabledReason} onClick={() => pick?.onPick(item.id)} />;
 }
 

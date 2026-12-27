@@ -1,5 +1,5 @@
 # Tactics Card | 🕀
-These cards are shuffled into the [[tactics deck]] upon someone researching the [[Tactician Science]] [[technology]]. It is bid on during the [[Tactician]] Event. Only players that know the [[Tactician Science]] may bid on it. Tactics cards can be played in the discovery, expansion, control phase by tapping it.
+These cards are shuffled into the [[tactics deck]] upon someone researching the [[Tactician Science]] [[technology]]. It is bid on during the [[Tactician]] Event. Only players that know the [[Tactician Science]] may bid on it. Tactics cards can be played on your turn in the discovery, expansion and control phases. Playing one uses your turn: it then passes to the next player in [[natural order]].
 
 ## Diplomatic Maneuvering | 🕀
 > Short description: You may [[Dissolve]] a [[treaty]], any treaty.
@@ -11,12 +11,12 @@ These cards are shuffled into the [[tactics deck]] upon someone researching the 
 > Extra rules: this does not count towards breaking any treaties.
 
 ## Alchemical Plague | 🕀
-> Short description: [[Tap]]s a character in a [[court]], any court.
+> Short description: [[Tap]]s a character in a [[court]], any court. In a simplified game: an [[activation card]].
 > Condition: discovery, expansion, or control phase
 > Trigger: click the activate button on the card.
-> On trigger: select any character
+> On trigger: select any character, or in a simplified game any activation card
 > Payment: this card goes to the tactics deck discard pile.
-> Effect: tap the selected character
+> Effect: tap the selected card
 > Extra rules: this does not count towards breaking any treaties.
 
 ## Blackmail | 🕀
@@ -83,11 +83,11 @@ Subterfuge cards are cards you hold unreaveled in your [[court]]. Only you know 
 
 ## Trojan Trade | ☽
 > Short description: When a succesful [[Barter]] offer includes: you receiving nothing
-> Then: play this to [[tap]] all characters in their [[court]]
+> Then: play this to [[tap]] all characters in their [[court]]. In a simplified game: all their [[activation card]]s.
 > Condition: A barter this player is involved in has them receiving nothing at all, but giving something.
 > Trigger: Barter, after succesful activation
 > Payment: this card goes to the tactics deck discard pile.
-> Effect: Tap all characters of the player involved in the Barter that is not this player.
+> Effect: Tap all characters (in a simplified game: activation cards) of the player involved in the Barter that is not this player.
 
 ## Counterattack | ☽
 > Short description: When you are attacked in [[Battle]] 

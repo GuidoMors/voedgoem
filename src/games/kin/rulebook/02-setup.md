@@ -5,6 +5,7 @@
 > Rivers: 6
 > Land per terrain: 12
 > Last terrain per type: 4
+> Simplified cards: activation-Discovery:3, activation-Expansion:3, activation-Control:3, activation-Universal:3
 
 ## 1. Build the world
 
@@ -51,6 +52,8 @@ These are the rules to create a river:
 
 ## 6. Characters
 
+A **simplified game** has no characters, so skip the steps below. Instead each player [[claim]]s four [[activation card]]s of [[power]] 3: one Discovery, one Expansion, one Control and one [[universal]].
+
 - Stack the neutral characters and the regular characters of the picked [[Kin]]. Sort them by [[archetype]].
 - In natural order each player [[claim]]s a characer belonging to their Kin. ([[The Pride of Lumon]] must pick [[Lumon]] in this step. [[The Ethereal]] must pick the [[Ethereal]] in this step.)
 - In natural order each player [[claim]]s a second character belonging to their Kin. Skip this pick if no unclaimed character of that Kin remains.
@@ -58,3 +61,10 @@ These are the rules to create a river:
 - In natural order each player [[claim]]s an [[Expansion]] character.
 - In natural order each player [[claim]]s a [[Control]] character.
 - Leftover characters form the [[character deck]].
+
+## 7. Chapter
+
+This step is only for a **short game** that is not played in the [[New Dawn]] chapter.
+- The host chose the chapter and its leader before the game started.
+- Hand out the components of the chapter, as its rules describe. The leader gets the cards of the leader.
+- In [[Empire]] and [[Exploration]], place the neutral villages or the ruins now.

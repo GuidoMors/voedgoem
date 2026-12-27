@@ -43,10 +43,10 @@ The apelike Kin of the Hanshu rigorously follow their ancient traditions of mart
 # Faction Effects
 
 ## Imperial Roads | effect card | core
-> [[Building]] a [[Road]] [[untap]]s the [[character]] used to build it.
-// Condition: You completed a Build action, the character was used to perform that action, and the building built was a Road.
+> [[Building]] a [[Road]] [[untap]]s the [[character]] or [[activation card]] used to build it.
+// Condition: You completed a Build action, a character or activation card was used to perform that action, and the building built was a Road.
 // Trigger: Build, after the action resolves fully.
-// Effect: Untap the character used to perform the Build action.
+// Effect: Untap the character or activation card used to perform the Build action.
 
 ## Expansionists | effect card
 > You may [[Build]] a [[village]] on [[farmland]]. A village or [[city]] built on farmland [[produce]]s 1 [[food]].

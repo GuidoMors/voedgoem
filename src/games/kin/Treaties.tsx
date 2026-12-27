@@ -6,7 +6,7 @@ import { CharacterCard } from "./CharacterCard";
 import { kinColor, kinInk } from "./colors";
 import { sourceKey } from "./hotkeys";
 import { RESOURCE_ICON } from "./icons";
-import { characterName, kinOfPlayer } from "./labels";
+import { characterName, includeGroups, kinOfPlayer, promiseText } from "./labels";
 import { NumberInput } from "./NumberInput";
 import { Btn, capital, Choices, cssVars, Icon, PlayerChoices, Popup, ResourceTile, resourceOptions } from "./ui";
 import type { KinBarterOffer, KinBarterTreaty, KinGoods, KinMoveSource, KinSeat, KinWorld } from "./types";
@@ -17,6 +17,8 @@ type Names = Record<string, string>;
 const alike = (a: KinMoveSource, b: KinMoveSource) => a.kind === b.kind && a.name === b.name && a.power === b.power;
 const RESOURCES = ["gold", "lumber", "stone", "food", "gear", "mana", "relic", "tradegood"];
 const treatyName = (def: string) => cardDef(def)?.name ?? def;
+// The longest Peace or Promise Treaty; the server checks it.
+const MAX_SEASONS = 10;
 const emptyGoods = (): KinGoods => ({ resources: {}, characters: [], treaties: [] });
 
 const Arrows = () => <div className="k-arrows" aria-hidden="true"><svg width="44" height="60" viewBox="0 0 44 60"><path d="M6 18h28l-8-8M38 42H10l8 8" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg></div>;
@@ -28,9 +30,9 @@ function SideHeader({ title, player, names, world }: { title: string; player: st
 
 const mintDetails = (entry: KinBarterTreaty, giver: string, names: Names) => [
   `Given by ${names[giver] ?? giver}.`,
-  ...(entry.duration !== undefined ? [`${entry.duration} seasons.`] : []),
+  ...(entry.duration !== undefined ? [`${entry.duration} season${entry.duration === 1 ? "" : "s"}.`] : []),
   ...(entry.promise ? [`Promise: ${entry.promise}`] : []),
-  ...(entry.arbiter ? [`Arbiter: ${names[entry.arbiter] ?? entry.arbiter}.`] : [])
+  ...(entry.arbiter ? [`Arbiter: ${names[entry.arbiter] ?? entry.arbiter}.`] : entry.avoid ? ["Using that action breaks this treaty."] : [])
 ];
 
 // The offer, as both players see it. It opens for the player who answers it.
@@ -61,7 +63,8 @@ export function BarterOfferBanner({ world, offer, userId, names, send }: { world
                 const item = world.items.find(entry => entry.id === id);
                 return item && <ItemCard key={id} item={item} kins={world.kins} kinPicks={world.kinPicks} names={names} />;
               })}
-              {minted.map((entry, index) => <GameCard key={index} def={cardDef(entry.def)!} kins={world.kins} owner={receiver} details={mintDetails(entry, offer[side], names)} />)}
+              {minted.map((entry, index) => <GameCard key={index} def={cardDef(entry.def)!} kins={world.kins} owner={receiver} details={mintDetails(entry, offer[side], names)}
+                powers={entry.def === "faction-treaty" ? world.kins.filter(kin => kin.id === world.kinPicks[offer[side]]) : undefined} />)}
             </div>
             {resources.length + goods.characters.length + goods.treaties.length + minted.length === 0 && <p className="k-note">Nothing.</p>}
           </section>;
@@ -86,10 +89,36 @@ export function VerdictBanner({ world, verdicts, userId, names, send }: { world:
   );
 }
 
+// The terms of a new Promise Treaty: not to use an action, which the game checks, or a text that an arbiter judges. Both have a duration.
+export function PromiseTerms({ entry, giver, mine, players, names, actions, includes, onPatch }: {
+  entry: KinBarterTreaty; giver: string; mine: boolean; players: string[]; names: Names; actions: string[]; includes: Record<string, string[]>; onPatch: (patch: Partial<KinBarterTreaty>) => void;
+}) {
+  const avoid = entry.avoid;
+  const groups = avoid?.action ? includeGroups(includes[avoid.action] ?? [], players, giver, names) : [];
+  return <div className="k-box k-promise">
+    <p className="k-inline"><strong>Promise Treaty</strong> for <NumberInput aria-label="Promise seasons" min={1} max={MAX_SEASONS} value={entry.duration ?? 3} onValueChange={value => onPatch({ duration: Number(value) })} /> seasons</p>
+    <Choices label="Kind of promise" options={[{ id: "action", label: "Not to use an action" }, { id: "text", label: "In your own words" }]} value={avoid ? "action" : "text"} onChange={kind => onPatch({ avoid: kind === "action" ? avoid ?? { action: "" } : undefined })} />
+    {avoid ? <>
+      <label className="k-field"><strong>{mine ? "I will not use" : "They will not use"}</strong><select value={avoid.action} onChange={event => onPatch({ avoid: { action: event.target.value } })}>
+        <option value="" disabled>Choose an action</option>
+        {actions.map(id => <option key={id} value={id}>{treatyName(id)}</option>)}
+      </select></label>
+      {groups.length > 0 && <label className="k-field"><strong>in a way that includes</strong><select value={avoid.includes ?? ""} onChange={event => onPatch({ avoid: { action: avoid.action, ...(event.target.value ? { includes: event.target.value } : {}) } })}>
+        <option value="">Anything: not at all</option>
+        {groups.map(group => <optgroup key={group.label} label={group.label}>{group.options.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}</optgroup>)}
+      </select></label>}
+      <p className="k-note">{avoid.action && <>“{promiseText(avoid, names)}” </>}The action stays possible, but using it breaks the treaty. The game checks this itself.</p>
+    </> : <>
+      <label className="k-field"><strong>The promise</strong><input type="text" maxLength={200} placeholder={mine ? "I promise to…" : "They promise to…"} value={entry.promise ?? ""} onChange={event => onPatch({ promise: event.target.value })} /></label>
+      <Choices label="Arbiter, who judges the promise" options={players.filter(id => id !== giver).map(id => ({ id, label: names[id] }))} value={entry.arbiter ?? ""} onChange={arbiter => onPatch({ arbiter })} />
+    </>}
+  </div>;
+}
+
 // What one side of the barter gives: resources, characters and new treaties.
-function GoodsSide({ title, player, goods, onChange, characters, world, names, seat, mint, treaties, treatyNote, onMint, onUnmint, onPatch, arbiters }: {
+function GoodsSide({ title, player, goods, onChange, characters, world, names, seat, mint, treaties, treatyNote, onMint, onUnmint, onPatch, players, promises, promiseIncludes, simplified }: {
   title: string; player: string; goods: KinGoods; onChange: (goods: KinGoods) => void; characters: string[]; world: KinWorld; names: Names; seat?: KinSeat;
-  mint: [KinBarterTreaty, number][]; treaties: string[]; treatyNote?: string; onMint: (type: string) => void; onUnmint: (index: number) => void; onPatch: (index: number, patch: Partial<KinBarterTreaty>) => void; arbiters: string[];
+  mint: [KinBarterTreaty, number][]; treaties: string[]; treatyNote?: string; onMint: (type: string) => void; onUnmint: (index: number) => void; onPatch: (index: number, patch: Partial<KinBarterTreaty>) => void; players: string[]; promises: string[]; promiseIncludes: Record<string, string[]>; simplified?: boolean;
 }) {
   const tradegoods = world.kinPicks[player] === "syndicate";
   const tapped = seat?.relicsTapped ?? 0;
@@ -106,7 +135,7 @@ function GoodsSide({ title, player, goods, onChange, characters, world, names, s
         })}
       </div>
       {(goods.resources.tradegood ?? 0) > 0 && <Choices label="Tradegoods become" options={resourceOptions()} value={goods.tradegoodAs ?? ""} onChange={id => onChange({ ...goods, tradegoodAs: id })} />}
-      <h4 className="k-caps">Characters</h4>
+      {!simplified && <><h4 className="k-caps">Characters</h4>
       <div className="k-chips">
         {characters.map(id => {
           const on = goods.characters.includes(id);
@@ -115,7 +144,7 @@ function GoodsSide({ title, player, goods, onChange, characters, world, names, s
           return <button key={id} type="button" className="k-chip" aria-pressed={on} title={text} onClick={() => toggle(id)}><i className="k-dot" style={{ background: kinColor(world.kins.find(kin => kin.id === def?.kin)) }} />{on ? "" : "+ "}{characterName(id)} · {def?.power}{on && <span aria-hidden="true">✓</span>}</button>;
         })}
         {characters.length === 0 && <span className="k-note">No characters to trade.</span>}
-      </div>
+      </div></>}
       <h4 className="k-caps">New treaties {title === "You give" ? "you give" : "they give"}</h4>
       <div className="k-chips">
         {treaties.map(type => {
@@ -126,17 +155,14 @@ function GoodsSide({ title, player, goods, onChange, characters, world, names, s
       </div>
       {treatyNote && <p className="k-note">{treatyNote}</p>}
       {mint.map(([entry, index]) => entry.def === "peace-treaty"
-        ? <p key={index} className="k-box k-inline"><strong>Peace Treaty</strong> for <NumberInput aria-label="Treaty seasons" min={1} max={10} value={entry.duration ?? 3} onValueChange={value => onPatch(index, { duration: Number(value) })} /> seasons</p>
-        : entry.def === "promise-treaty" && <div key={index} className="k-box">
-          <label className="k-field"><strong>The promise</strong><input type="text" maxLength={200} placeholder={title === "You give" ? "I promise to…" : "They promise to…"} value={entry.promise ?? ""} onChange={event => onPatch(index, { promise: event.target.value })} /></label>
-          <Choices label="Arbiter, who judges the promise" options={arbiters.filter(id => id !== player).map(id => ({ id, label: names[id] }))} value={entry.arbiter ?? ""} onChange={arbiter => onPatch(index, { arbiter })} />
-        </div>)}
+        ? <p key={index} className="k-box k-inline"><strong>Peace Treaty</strong> for <NumberInput aria-label="Treaty seasons" min={1} max={MAX_SEASONS} value={entry.duration ?? 3} onValueChange={value => onPatch(index, { duration: Number(value) })} /> seasons</p>
+        : entry.def === "promise-treaty" && <PromiseTerms key={index} entry={entry} giver={player} mine={title === "You give"} players={players} names={names} actions={promises} includes={promiseIncludes} onPatch={patch => onPatch(index, patch)} />)}
     </section>
   );
 }
 
 // Compose a Barter offer for another player: goods from both sides and new treaties.
-export function BarterComposer({ world, sub, players: seats, userId, names, targets, mintable, source, sources, onSource, send, onClose }: {
+export function BarterComposer({ world, sub, players: seats, userId, names, targets, mintable, promises = {}, promiseIncludes = {}, warning, simplified, source, sources, onSource, send, onClose }: {
   world: KinWorld;
   sub?: string;
   players: KinSeat[];
@@ -144,6 +170,10 @@ export function BarterComposer({ world, sub, players: seats, userId, names, targ
   names: Names;
   targets: { player: string; connected: boolean; mintable: string[]; giveMintable: string[] }[];
   mintable: string[];
+  promises?: Record<string, string[]>;
+  promiseIncludes?: Record<string, string[]>;
+  warning?: string;
+  simplified?: boolean;
   // The card that is tapped for the Barter, and the cards it can be changed for.
   source: KinMoveSource;
   sources: KinMoveSource[];
@@ -162,7 +192,7 @@ export function BarterComposer({ world, sub, players: seats, userId, names, targ
     def: entry.def,
     giver: entry.giver,
     ...(entry.def === "peace-treaty" ? { duration: entry.duration ?? 3 } : {}),
-    ...(entry.def === "promise-treaty" ? { promise: entry.promise ?? "", arbiter: entry.arbiter ?? "" } : {})
+    ...(entry.def === "promise-treaty" ? { duration: entry.duration ?? 3, ...(entry.avoid ? { avoid: entry.avoid } : { promise: entry.promise ?? "", arbiter: entry.arbiter ?? "" }) } : {})
   });
   const holdsTrade = (holder: string, giver: string) => world.items.some(item => item.def === "trade-treaty" && item.zone === `court:${holder}` && item.giver === giver);
   const list = (side: "from" | "to") => {
@@ -174,7 +204,8 @@ export function BarterComposer({ world, sub, players: seats, userId, names, targ
     ].join(", ") || "nothing";
   };
   const empty = list("from") === "nothing" && list("to") === "nothing";
-  const unfinished = mint.some(entry => entry.def === "promise-treaty" && (!entry.promise?.trim() || !entry.arbiter)) ? "Write the promise and choose its arbiter first"
+  const unfinished = mint.some(entry => entry.avoid && !entry.avoid.action) ? "Choose the action of the promise first"
+    : mint.some(entry => entry.def === "promise-treaty" && !entry.avoid && (!entry.promise?.trim() || !entry.arbiter)) ? "Write the promise and choose its arbiter first"
     : [give, take].some(goods => (goods.resources.tradegood ?? 0) > 0 && !goods.tradegoodAs) ? "Choose what the tradegoods become first" : false;
   const side = (giver: "from" | "to") => {
     const player = giver === "from" ? userId : to;
@@ -188,11 +219,11 @@ export function BarterComposer({ world, sub, players: seats, userId, names, targ
       treatyNote={knowsTrade && target?.connected === false && !treaties.includes("trade") ? `${giver === "from" ? "You cannot give a Trade Treaty" : `${names[to]} cannot give you a Trade Treaty`}, because you are not connected. Connect your buildings, or reach the other's tile building from a Harbor over rivers and ocean.` : undefined}
       onMint={type => setMint(entries => [...entries, { def: `${type}-treaty`, giver }])} onUnmint={index => setMint(entries => entries.filter((_, position) => position !== index))}
       onPatch={(index, patch) => setMint(entries => entries.map((entry, position) => position === index ? { ...entry, ...patch } : entry))}
-      arbiters={Object.keys(names)} />;
+      players={seats.map(seat => seat.id)} promises={promises[player] ?? []} promiseIncludes={promiseIncludes} simplified={simplified} />;
   };
   return (
     <Popup title="Barter" sub={sub} tone="discovery" width={1300} sticky onClose={onClose} footer={<>
-      <p className="k-grow"><strong>You give {list("from")}. You get {list("to")}.</strong><br /><span className="k-note">{names[to]} may accept or decline. If they decline, {source.name} stays tapped and your turn ends.</span></p>
+      <p className="k-grow"><strong>You give {list("from")}. You get {list("to")}.</strong><br /><span className="k-note">{names[to]} may accept or decline. If they decline, {source.name} stays tapped and your turn ends.</span>{warning && <><br /><strong className="k-warning">{warning}</strong></>}</p>
       <Btn onClick={onClose}>Cancel</Btn>
       <Btn primary off={!to ? "Choose a player first" : empty ? "Add something to the offer first" : unfinished} onClick={() => send({ type: "barter", kind: source.kind, card: source.id, to, give, take, mint: mint.map(clean) })}>Offer to {names[to]}</Btn>
     </>}>

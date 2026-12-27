@@ -52,7 +52,7 @@ instead of relying on prose for executable values:
 - `Target`: registered target type.
 - `Effect`: registered effect type.
 - `Cost`: resource cost or activation cost.
-- `Gear cost`: technology research/publicize cost.
+- `Gear cost`: technology research cost. Publicizing another player's technology costs `extra-gear` of the Publicize action more; your own is free.
 - `Resource cost`: building cost.
 - `Build Power cost`: building build power.
 - `Garrison`, `Population`, `Army limit` and `Production`: building values.
@@ -95,6 +95,9 @@ During a Kin game, hosts and admins have a **Host controls** option in the site 
 
 Chapter transitions show the server's pending choices to the designated player and pause normal gameplay. Commonwealth displays party membership and leaders, the ten-step marker and donation target, and its ordered victory conditions with lord-attributed gold. Donation, Cautious Schemer ordering, and Oppose approval use dedicated responder panels; normal actions and passing remain blocked until the decision resolves. Oppose taps the selected Control source immediately, even when permission is later declined. Overthrow compares personal gold rather than lord-attributed victory gold. Commonwealth laws reward matching actions only for Commonwealth members.
 Kingdom displays the Rebel and Kingdom law tracks, royal faction strength, direct vassals, and ordered victory conditions. During Council the King chooses the enacted law and its track; Revoke and Iron Grip let the player choose the specific law, with Iron Grip also requiring a destination track and normal Control-source payment.
+A simplified game (`mode: "simplified"`) is a short game in New Dawn without characters: the setup skips the character step, and the server hands everybody the activation cards listed under `Simplified cards` in `02-setup.md`. There activation cards are the generals of a Battle; in the other game types only characters are. Cards that are only about characters are not handed out.
+
+A short game is played in New Dawn, unless the host chooses another chapter in the lobby (`setOptions` with `chapter` and `leader`). The host then has to pick a leader among the seated players before the game can start. Such a game has a seventh setup step, `chapter` (`ChapterSetup.tsx`): it shows everybody the leader and the components that are handed out, and players place the neutral villages (Empire) or ruins (Exploration) there. The leader or the host then starts the first round with `beginChapter`.
 Replacement Kin drafts retain the normal setup flow and mark collapsed Kin as unavailable.
 
 Exploration makes Archeology Science public permanently and pauses ordinary actions, passing, and relic tapping while nine additional ruins are placed one at a time, starting with the first natural-order Kin and cycling (fewer if legal tiles run out). Existing ruins remain. Only the designated placer can click highlighted legal tiles on the world board. The victory panel shows placement progress, all remaining ruins, and server-authoritative court relic totals including tapped/preexisting relics and ultimate-lord vassal aggregation; vassals cannot win. At the end of Control, no ruins means the most relics wins, regardless of leftover treasure/relic blocks. A tie (including zero) awards the chapter leader even if not tied for most, or their ultimate lord if a vassal; cycles have no eligible winner. Normal Archeology continues and later ruins count. Cleanup clears all court relics and tapped counts, leaving world blocks and public Science. The authoritative rules are in `rulebook/11-5-exploration.md`.
@@ -112,6 +115,12 @@ Barter uses paper panels with separate give/receive sections, colored resource i
 Kin number fields use minus and plus buttons instead of browser-native spinners. They retain direct typing and keyboard arrows, and disable the buttons at their minimum/maximum bounds.
 
 Only the Syndicate's side can contribute Tradegoods. The offer composer chooses which basic resource those become, including when requesting Tradegoods from the Syndicate. Switching trade partners clears the requested goods.
+
+A Faction Treaty has a bar at the bottom with the core faction effect of its giver's Kin, in the color of that Kin (`PowerBar` in `Cards.tsx`). In the rulebook the bar shows the effect of another Kin every 5 seconds, and waits while it is pointed at.
+
+A ban has a bar in the same place that says why its holder has it: whom they attacked, whose River Toll they refused, or which promise they broke. The server keeps this in the `reason` of the ban; bans from older saves have none, and then there is no bar.
+
+A Promise Treaty always has a duration, like a Peace Treaty, and comes in two kinds. In the first the giver promises not to use an action card, or only not in a way that includes a player, card or resource (`avoid`: `{ action, includes? }`). The server (`promises.ts`) breaks the treaty when the giver uses that action, so there is no arbiter; the game warns the giver when they start it. The second is a text judged by an arbiter, who must be one of the players of the game. When its duration runs out the arbiter gives one last verdict; without an answer before the next Seasons Change it counts as kept.
 
 Held treaties cannot be offered or requested in Barter. Create a new treaty through the directional treaty selectors, subject to the existing diplomacy requirements.
 

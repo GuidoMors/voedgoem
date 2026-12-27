@@ -16,14 +16,14 @@ If you break a treaty, that is likely to cause you to gain a Ban card for that t
 ## Access Treaty
 > The receiver of an access treaty may pass buildings of the giver, but may not end a [[Move]] on them.
 // Breaking: When the receiver or giver attacks the other, they break this treaty.
-// Penalty for breaking: Dissolve all Access Treaties the breaker holds, and all Access Treaties the breaker has given out, back to their giver. The breaker may never receive or give an Access Treaty again through Barter.
+// Penalty for breaking: Gain the [[Access Ban]].
 
 ## Peace Treaty
 > Promise to not attack another player for a certain amount of rounds.
 > Parameters: max-duration=10
 // Before barter offer: The giver assigns this treaty a duration in rounds, up to a maximum of 10 rounds. Each Seasons Change it lowers by 1. When the duration reaches 0, the Peace Treaty is dissolved.
 // Breaking: When the receiver or giver attacks the other, they break this treaty.
-// Penalty for breaking: Dissolve all Peace Treaties the breaker holds, and all Peace Treaties the breaker has given out. Then the breaker gains a Peace Ban card.
+// Penalty for breaking: Gain the [[Peace Ban]].
 
 ## Faction Treaty
 > As long as the receiver holds this treaty, they have the [[core faction effect]] of the giver's [[Kin]] available to them in their [[faction effect]]s.
@@ -31,16 +31,19 @@ If you break a treaty, that is likely to cause you to gain a Ban card for that t
 // Penalty for breaking: No penalty.
 
 ## Promise Treaty
-> The giver of this treaty writes a promise in plain text on this treaty. The giver assigns another player as the arbiter to decide whether it is upheld each round.
-// Breaking: When the arbiter submits that the giver broke the treaty during the Lapsed Treaties event, the giver breaks it.
-// Penalty for breaking: Dissolve all Promise Treaties the breaker holds, and all Promise Treaties the breaker has given out. Then the breaker gains a Promise Ban card.
+> The giver makes a promise for a number of rounds. Either they promise not to use a certain action, or they write a promise in plain text and assign another player as its arbiter.
+> Parameters: max-duration=10
+// Before barter offer: The giver assigns this treaty a duration in rounds, up to a maximum of 10 rounds. Each Seasons Change it lowers by 1. When the duration reaches 0, the Promise Treaty is dissolved.
+// Promise about an action: The giver chooses an action card, and may narrow it down to uses that include a certain player, building, technology, treaty or resource. They can still use that action, but when they do, they break this treaty. The game checks this, so there is no arbiter. For a Barter, only the player who activates the card uses the action.
+// Promise in plain text: The arbiter decides whether it is upheld each round. When the arbiter submits that the giver broke it during the Lapsed Treaties event, the giver breaks this treaty. When the duration reaches 0, the arbiter judges the last round before the treaty is dissolved.
+// Penalty for breaking: Gain the [[Promise Ban]].
 // Extra rules: Other players may hold multiple Promise Treaties of the same Kin at a time.
 
 ## Vassal Treaty
 > The giver of this treaty becomes a vassal of the receiver (their Lord). As long as the Lord holds this treaty, the vassal cannot win the game. All pieces of the vassal count towards the Lord's victory conditions.
 // Condition: No other player has a Vassal Treaty from the giver.
 // Breaking: When the receiver or giver attacks the other, they break this treaty.
-// Penalty for breaking: Dissolve all Vassal Treaties the breaker holds, and all Vassal Treaties the breaker has given out. Then the breaker gains a Vassal Ban card. If the vassal breaks the treaty, the receiver takes one character of the vassal hostage in their court and takes all of the vassal's gold.
+// Penalty for breaking: Gain the [[Vassal Ban]]. If the vassal breaks the treaty, the receiver takes one character of the vassal hostage in their court and takes all of the vassal's gold.
 // Extra rules: For victory conditions, the vassal counts as having 0 cards or resources in their court. Their cards and resources count towards their Lord's victory conditions.
 
 
@@ -50,7 +53,7 @@ If you break a Treaty you may end up with a Ban card. All Ban cards work the sam
 
 ## Trade Ban
 > Effect: You may no longer give or receive the [[Trade Treaty]].
-// Extra rules: this card exists, but is not handed out for breaking a Trade Treaty by default.
+// Breaking a Trade Treaty does not result in a Trade Ban. This card can still be gained through other effects.
 
 ## Access Ban
 > Effect: You may no longer give or receive the [[Access Treaty]].
@@ -60,7 +63,7 @@ If you break a Treaty you may end up with a Ban card. All Ban cards work the sam
 
 ## Faction Ban
 > Effect: You may no longer give or receive the [[Faction Treaty]].
-// Extra rules: this card exists, but is not handed out for breaking a Faction Treaty by default.
+// Breaking a Faction Treaty does not result in a Faction Ban. This card can still be gained through other effects.
 
 ## Promise Ban
 > Effect: You may no longer give or receive the [[Promise Treaty]].
