@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, setToken } from "./api";
+import { adoptOldSession, api, ApiError } from "./api";
 import { DisplayQr } from "./components/DisplayQr";
 import { HistoryContext } from "./components/HistoryPanel";
 import { ChatPanel } from "./components/ChatPanel";
@@ -100,12 +100,31 @@ export default function App() {
   }, [lobbyGame]);
 
   useEffect(() => {
-    api<{ user: User }>("/api/auth/me").then(result => setUser(result.user)).catch(() => setToken(null)).finally(() => setLoading(false));
+    adoptOldSession().then(() => api<{ user: User }>("/api/auth/me")).then(result => setUser(result.user)).catch(() => undefined).finally(() => setLoading(false));
   }, []);
+
+  // CommonTime shares this login, so signing in or out there should show here when the player returns.
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (loading) return;
+    const recheck = async () => {
+      if (document.visibilityState !== "visible") return;
+      let current: User | null = null;
+      try {
+        current = (await api<{ user: User }>("/api/auth/me")).user;
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 401)) return;
+      }
+      if ((current?.id ?? null) === userId) return;
+      if (userId) window.location.reload();
+      else setUser(current);
+    };
+    document.addEventListener("visibilitychange", recheck);
+    return () => document.removeEventListener("visibilitychange", recheck);
+  }, [loading, userId]);
 
   const logout = useCallback(async () => {
     await api("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    setToken(null);
     setUser(null);
     window.location.hash = "#/";
   }, []);

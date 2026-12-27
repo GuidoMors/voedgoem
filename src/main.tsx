@@ -15,4 +15,7 @@ import "./games/waar-ligt-dat-land/styles.css";
 import "./games/cookaloor/styles.css";
 import "./games/droewgoem/styles.css";
 
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+// The shared login cookie only works on voedgoem.app, so the old address forwards there.
+if (window.location.hostname === "voedgoem.guidomors.workers.dev") {
+  window.location.replace(`https://voedgoem.app${window.location.pathname}${window.location.search}${window.location.hash}`);
+} else createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
