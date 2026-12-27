@@ -8,7 +8,7 @@
 - Rules: Deploy costs 2 food; playing a tactics card uses the turn; publicizing costs 1 gear more than research and never Steampower; no Harvest on a tile building; outside the simplified game only a character can lead a Battle; Imperial Roads also untaps activation cards.
 - Faction Treaties and bans have a bar with their power or reason.
 - Validated with server tests (908 pass), frontend tests (176 pass), type-checks and the frontend build. In Chromium: lobby, setup, Barter and promises; battles in a simplified game only by automatic tests.
-- The server still needs a deploy; no remote migration is needed. Until then the new modes, rules and promises about actions do not work.
+- The server was deployed on 2026-12-27 (version `3201fcfb`). No remote migration was needed.
 - Dworf and Wordle each have a test that sometimes fails at random; not investigated.
 
 ## Session close: Kin redesign, Empire chapter and hotkeys
