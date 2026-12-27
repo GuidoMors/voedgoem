@@ -6,7 +6,7 @@
 - New design for every Kin screen, with a 3D world board (three.js, loaded on demand), hotkeys for all actions and a court that can be reordered; see the frontend guide in `src/games/kin/README.md`.
 - Adds the Empire chapter. Every new chapter now starts without treaties and bans. Machine Age is the only chapter that is not implemented.
 - Validated with server tests (885 pass), frontend tests (173 pass), type-checks, both builds and Chromium at desktop and phone sizes. Not tested in Safari.
-- The server still needs a deploy; no remote migration is needed. Until then Empire cannot be chosen, and treaties stay when a chapter starts.
+- The server was deployed on 2026-12-27 (version `8cc42fb4`). No remote migration was needed.
 
 ## Session close: accounts shared with CommonTime
 
