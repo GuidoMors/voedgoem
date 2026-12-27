@@ -67,7 +67,7 @@ The apelike Kin of the Hanshu rigorously follow their ancient traditions of mart
 // 2 - Effect: The Worksite is a Rice Field 🌾 that produces 1 food.
 
 ## Influential | effect card
-> [[Authority]] is a resource only the Hanshu use. You gain 1 authority when the law you voted for is enacted. You gain 1 authority when a law is [[Revoked]] by another player. You may revoke a law card for 1 authority.
+> [[Influence]] is a resource only the Hanshu use. You gain 1 influence when the law you voted for is enacted. You gain 1 influence when a law is [[Revoked]] by another player. You may revoke a law card for 1 influence.
 // 1 - Condition: The law you voted on is enacted in the Council event.
 // 1 - Trigger: Council, after the law is enacted.
 // 1 - Effect: Gain 1 influence.
@@ -85,7 +85,7 @@ The apelike Kin of the Hanshu rigorously follow their ancient traditions of mart
 
 ## Yamanano | Famous Architect | Expansion | 2 power
 > ◫ Grand Works
-> Short description: You may pay an [[authority]] to increase your votes during [[Council]] by 3.
+> Short description: You may pay 1 [[influence]] to increase your votes during [[Council]] by 3.
 > Condition: Have 1 or more influence.
 > Trigger: Council, before the effect step.
 > On trigger: Accept or decline.
@@ -94,7 +94,7 @@ The apelike Kin of the Hanshu rigorously follow their ancient traditions of mart
 
 ## Yuguan | Lord of the Magnificent Beard | Control | 3 power
 > ◫ Beard of the Ages
-> Short description: You may [[Recruit]] for 1 [[authority]].
+> Short description: You may [[Recruit]] for 1 [[influence]].
 > Condition: Have 1 or more influence.
 > Trigger: Recruit, before on trigger.
 > On trigger: Decline trigger or continue.
@@ -103,7 +103,7 @@ The apelike Kin of the Hanshu rigorously follow their ancient traditions of mart
 
 ## Liangzhuge | Calculating Elemencer | Discovery and Control | 2 power
 > ◫ Strategic Influence
-> Short description: [1 [[authority]]]: Predict the number of [[hit]]s the opponent will roll in a [[Battle]] where this [[character]] is a [[general]]. If correct, [[block]] all hits dealt by the opponent.
+> Short description: [1 [[influence]]]: Predict the number of [[hit]]s the opponent will roll in a [[Battle]] where this [[character]] is a [[general]]. If correct, [[block]] all hits dealt by the opponent.
 > Condition: this character is used as a general, attacking or defending.
 > Trigger: Battle, before the effect step
 > On trigger: you write down a number, or decline the ability.
@@ -112,7 +112,7 @@ The apelike Kin of the Hanshu rigorously follow their ancient traditions of mart
 
 ## Beiliu | Virtuous Uncle of the King | Expansion | 1 power
 > ↷ Heavenly Virtues
-> Short description: [4 [[authority]]]: Convert a [[hostage]] in your [[court]] into a useable [[character]].
+> Short description: [4 [[influence]]]: Convert a [[hostage]] in your [[court]] into a useable [[character]].
 > Condition: Expansion Phase. You have a hostage in your court. You have at least 4 influence.
 > Trigger: Click this ability ruletext.
 > On trigger: Select a hostage in your court.
@@ -121,7 +121,7 @@ The apelike Kin of the Hanshu rigorously follow their ancient traditions of mart
 
 ## Bulu | Flying General | Control | 5 power
 > ◫ Disloyal
-> Short description: If unblocked hits are dealt to your [[army]] in combat with this [[character]] as its general, you must pay 1 [[authority]], or Bulu joins the opponent's [[court]].
+> Short description: If unblocked hits are dealt to your [[army]] in combat with this [[character]] as its general, you must pay 1 [[influence]], or Bulu joins the opponent's [[court]].
 > Condition: This character is used as a general, and the opponent deals unblocked hits to your army.
 > Trigger: Battle, before Ambush.
 > On trigger: Accept or decline. Accept can only be chosen if you have at least 1 influence.
@@ -131,7 +131,7 @@ The apelike Kin of the Hanshu rigorously follow their ancient traditions of mart
 
 ## Loong | Long-armed and Bare-knuckled | Discovery | 2 power
 > ◫ Long Reach
-> Short description: When you [[Move]] using this [[character]], you may spend 1 [[authority]] to set this character's [[power]] to 6 for the Move.
+> Short description: When you [[Move]] using this [[character]], you may spend 1 [[influence]] to set this character's [[power]] to 6 for the Move.
 > Condition: This character is used for a Move, and you have at least 1 influence.
 > Trigger: Move, before the Effect step.
 > On trigger: Accept or decline.

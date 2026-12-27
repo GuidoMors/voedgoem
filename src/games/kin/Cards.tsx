@@ -1,250 +1,256 @@
 import type { CSSProperties, ReactNode } from "react";
-import { ARCHETYPE_COLORS } from "./CharacterCard";
-import { CARDS, type CardDef } from "./cards.data";
-import { kinColor } from "./KinCard";
-import { normalize } from "./rulebookParser";
+import { ARCHETYPE_COLORS, kinColor, kinInk, TECHNOLOGY_COLORS } from "./colors";
+import { CARDS, type CardArchetype, type CardDef } from "./cards.data";
+import { BLUEPRINT_FACES, blueprintCost, PLACEMENTS } from "./blueprints";
+import { buildingIcon, buildingImage, RESOURCE_ICON, wordIcon } from "./icons";
 import { book } from "./rulebookData";
+import { KeyCap, cssVars, Icon, InfoTip, pressable, RiverIcon, Tip } from "./ui";
 import type { KinInfo, KinItem, KinWorld } from "./types";
 
+export { TECHNOLOGY_COLORS };
 export const cardDef = (id: string) => CARDS.find(card => card.id === id);
-export const TECHNOLOGY_COLORS = {
-  Construction: "#b5a15e",
-  Science: "#898b90",
-  Combat: "#b37373",
-  Active: "#bd8fa9",
-  Movement: "#7596b5",
-  Diplomacy: "#7d9d7b",
-  Steampower: "#353535"
-};
-export const technologyCategory = (def: CardDef) => def.kind === "technology"
-  ? def.category
-  : undefined;
+export const technologyCategory = (def: CardDef) => def.kind === "technology" ? def.category : undefined;
 
-// Ruletext with [[links]] shown as red links preceded by their glossary symbol; clicking one opens its rulebook page.
 export const RULEBOOK_EVENT = "kin-rulebook";
 export interface RulebookJump { doc: string; id: string; n?: number }
-// Glossary colour class -> display colour of a resource icon.
-export const RESOURCE_COLORS: Record<string, string> = {
-  gold: "#d4a017", lum: "#8b5a2b", stone: "#7d8590", food: "#3f9b3f", gear: "#5b6b7a", mana: "#2f7de1",
-  rel: "#a35bd6", teal: "#16a39a", brown: "#8b5a2b", yellow: "#e8c547", blue: "#2f5fc4", purple: "#8a4fc0", red: "#d6342c",
-  "tile-ocean": "#2a9d9f", "tile-mountain": "#5a5a5e", "tile-forest": "#3f9d4b", "tile-farmland": "#e3c540",
-  "tile-snow": "#f7f9fb", "tile-desert": "#ead9b0", "tile-plains": "#a9d67c", basic: "#000"
-};
-
-// Basic resource: four dots, one in each colour of gold, lumber, stone and food.
-const BASIC_DOTS = ["gold", "lum", "stone", "food"];
-
-// A resource written as [[gold]] shows just its coloured icon, with the name on hover.
-export function ResourceIcon({ icon, color, name }: { icon: string; color: string; name: string }) {
-  const label = name[0].toUpperCase() + name.slice(1);
-  if (color === "basic") {
-    return <span className="res-icon res-basic" title={label} aria-label={label} role="img">{BASIC_DOTS.map(c => <i key={c} style={{ background: RESOURCE_COLORS[c] }} />)}</span>;
-  }
-  return <span className={`res-icon ${color.startsWith("tile-") ? "tile-icon" : ""}`} style={{ color: RESOURCE_COLORS[color] }} title={label} aria-label={label} role="img">{icon}</span>;
-}
 
 const SPECIAL_WORDS = /\b(influence|authority|virtue|tradegoods?)\b/gi;
-const COST_RESOURCES = /\b(basic resources?|gold|lumber|stone|food|gear|mana|relics?|influence|authority|virtue|tradegoods?)\b/gi;
 
-// Costs and Kin-specific resources also support resource names without [[ ]].
-function pushPlain(out: ReactNode[], text: string, next: () => number, resources: boolean) {
+// A word of the rules with its icon in front.
+export function IconWord({ icon, children }: { icon: string; children: ReactNode }) {
+  return <span className="k-word"><Icon id={icon} size={19} />{children}</span>;
+}
+
+// Kin-specific resources get their icon without [[ ]] too.
+function pushPlain(out: ReactNode[], text: string, next: () => number) {
   let last = 0;
-  for (const m of text.matchAll(resources ? COST_RESOURCES : SPECIAL_WORDS)) {
-    const word = m[1].toLowerCase();
-    const key = word.startsWith("tradegood") ? "tradegoods" : word === "authority" ? "influence" : word;
-    const g = book.resolve(key) ?? book.glossary.get(normalize(key));
-    if (!g?.icon || !g.color || !RESOURCE_COLORS[g.color]) continue;
+  for (const m of text.matchAll(SPECIAL_WORDS)) {
     if (m.index! > last) out.push(text.slice(last, m.index));
-    out.push(<ResourceIcon key={next()} icon={g.icon} color={g.color} name={m[1]} />);
+    out.push(<IconWord key={next()} icon={RESOURCE_ICON[m[1].toLowerCase()]}>{m[1]}</IconWord>);
     last = m.index! + m[0].length;
   }
   if (last < text.length) out.push(text.slice(last));
 }
 
-export function RuleText({ text, resources = false }: { text: string; resources?: boolean }) {
+// Ruletext: a [[link]] is bold, or has its icon in front when there is one; clicking it opens its rulebook page.
+export function RuleText({ text: raw }: { text: string }) {
+  // The Shrine has no drawn icon; its name says enough.
+  const text = raw.replace(/\s*🪬/gu, "");
   const out: ReactNode[] = [];
   const re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\*\*(.+?)\*\*/g;
   let last = 0;
   let n = 0;
   const next = () => n++;
   for (const m of text.matchAll(re)) {
-    if (m.index! > last) pushPlain(out, text.slice(last, m.index), next, resources);
-    if (m[1] !== undefined) {
-      const target = book.resolve(m[1].trim());
-      const icon = target?.icon ?? book.glossary.get(normalize(m[1]))?.icon;
-      const color = target?.color ?? book.glossary.get(normalize(m[1]))?.color;
-      if (icon && color && RESOURCE_COLORS[color] && normalize(m[1]) !== "warp") {
-        out.push(<ResourceIcon key={n++} icon={icon} color={color} name={m[1].trim()} />);
-        last = m.index! + m[0].length;
-        if (/^s(?![A-Za-z])/.test(text.slice(last))) last++;
-        continue;
-      }
-      const label =  <>{icon && <span className={`kc-icon${target?.building ? " kin-building-icon" : ""}`}>{icon}</span>}{(m[2] ?? m[1]).trim()}</>;
-      out.push(target
-        ? <a key={n++} className="kc-term kc-link" href={`#${target.id}`} onClick={event => {
-          event.preventDefault();
-          event.stopPropagation();
-          window.dispatchEvent(new CustomEvent<RulebookJump>(RULEBOOK_EVENT, { detail: { doc: target.doc, id: target.id } }));
-        }}>{label}</a>
-        : <span key={n++} className="kc-term">{label}</span>);
-    } else out.push(<strong key={n++}>{m[3]}</strong>);
+    if (m.index! > last) pushPlain(out, text.slice(last, m.index), next);
     last = m.index! + m[0].length;
+    if (m[1] === undefined) { out.push(<strong key={n++}>{m[3]}</strong>); continue; }
+    const target = book.resolve(m[1].trim());
+    const words = (m[2] ?? m[1]).trim();
+    const icon = wordIcon(m[1]) ?? wordIcon(words);
+    const label = icon ? <IconWord icon={icon}>{words}</IconWord> : <strong>{words}</strong>;
+    out.push(target
+      ? <a key={n++} className="k-term" href={`#${target.id}`} onClick={event => {
+        event.preventDefault();
+        event.stopPropagation();
+        window.dispatchEvent(new CustomEvent<RulebookJump>(RULEBOOK_EVENT, { detail: { doc: target.doc, id: target.id } }));
+      }}>{label}</a>
+      : <span key={n++}>{label}</span>);
   }
-  if (last < text.length) pushPlain(out, text.slice(last), next, resources);
+  if (last < text.length) pushPlain(out, text.slice(last), next);
   return <>{out}</>;
 }
 
-const KIND_LABEL: Record<CardDef["kind"], string> = {
-  action: "Action", event: "Event", technology: "Technology", blueprint: "Blueprint", faction: "Effect", chapter: "Chapter effect", treaty: "Treaty", ban: "Ban", activation: "Activation"
-};
-
-const CHAPTER_COLORS: Record<string, string> = {
-  "new-dawn": "#fffaf0",
-  commonwealth: "#427845",
-  kingdom: "#b79525",
-  empire: "#8e1b1b",
-  exploration: "#5798b5",
-  "machine-age": "#555b64"
-};
-const chapterLabel = (chapter: string) => chapter.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ");
-
-function Lines({ lines }: { lines: [string, string][] }) {
-  return <dl className="kc-lines">{lines.map(([label, value]) => <div key={label}><dt>{label}</dt><dd><RuleText text={value} /></dd></div>)}</dl>;
+// Card text; lines that start with "- " are a list under the paragraph.
+export function CardText({ text }: { text: string }) {
+  const rows = text.split("\n");
+  const first = rows.findIndex(row => row.startsWith("- "));
+  if (first < 0) return <p><RuleText text={text} /></p>;
+  return <>
+    {first > 0 && <p><RuleText text={rows.slice(0, first).join("\n")} /></p>}
+    <ul>{rows.slice(first).map((row, i) => <li key={i}><RuleText text={row.replace(/^- /, "")} /></li>)}</ul>
+  </>;
 }
 
-function Blueprint({ def }: { def: CardDef }) {
-  const s = def.stats!;
-  return (
-    <>
-      <div className="kc-header">
-        <span className="kc-shape">{s.shape}</span><h4>{def.name}</h4><span className="kc-icons">{s.icons.join(" ")}</span>
+// Long rules get smaller letters, so that nearly every card keeps the same size.
+export function fitText(text: string, room = 1) {
+  const length = text.replace(/\[\[([^\]|]+\|)?|\]\]|\*\*/g, "").length / room;
+  return length < 130 ? 16.5 : length < 175 ? 15 : length < 230 ? 14 : length < 300 ? 13 : 12.5;
+}
+
+export type CardType = "event" | "discovery" | "expansion" | "control" | "blueprint" | "technology" | "tactics" | "subterfuge" | "law" | "commonwealth" | "faction" | "chapter" | "treaty" | "ban";
+
+export interface CardState {
+  // Turned sideways: it was used this round.
+  tapped?: boolean;
+  // It can be clicked now.
+  selectable?: boolean;
+  // It was clicked for the action that is being set up.
+  selected?: boolean;
+  // It cannot be used now; the reason shows on hover.
+  disabledReason?: string;
+  // The key that activates it, shown in its corner.
+  hotkey?: string;
+  onClick?: () => void;
+}
+
+// Every card that is not a character: one colour for its type, the type's name on top, and a border in the colour of its owner.
+export function CardShell({ type, label, name, badge, owner, face, ink, size, info, state = {}, className = "", id, children }: {
+  type: CardType; label: string; name: string; badge?: ReactNode; owner?: string; face?: string; ink?: string; size?: number; info?: ReactNode; state?: CardState; className?: string; id?: string; children: ReactNode;
+}) {
+  const { tapped, selectable, selected, disabledReason, hotkey, onClick } = state;
+  const card = (
+    <article id={id} className={`kc kc-${type} ${owner ? "owned" : ""} ${tapped ? "tapped" : ""} ${selectable ? "selectable" : ""} ${selected ? "chosen" : ""} ${disabledReason ? "unavailable" : ""} ${className}`}
+      style={cssVars({ "--owner": owner, "--card": face, "--card-ink": ink, "--text": size && `${size}px` })} aria-label={name} title={disabledReason} {...pressable(selectable ? onClick : undefined)}>
+      {hotkey && <KeyCap letter={hotkey} />}
+      <div className="kc-face">
+        <span className="kc-kind">{label}{badge && <span className="kc-badge">{badge}</span>}</span>
+        {children}
       </div>
-      {s.effects && <div className="kc-effects">{s.effects.split("\n").map((line, i) => <p key={i}><RuleText text={line.replace(/^-\s*/, "")} /></p>)}</div>}
-      <dl className="kc-lines">
-        <div><dt>Cost</dt><dd><RuleText text={s.cost} resources /></dd></div>
-        {s.buildPower !== null && <div><dt>Build power</dt><dd>{s.buildPower}</dd></div>}
-        {s.garrison !== null && <div><dt>Garrison</dt><dd>⛨ {s.garrison}</dd></div>}
-        {s.conditions && <div><dt>Conditions</dt><dd><RuleText text={s.conditions} /></dd></div>}
-      </dl>
-    </>
+      {info && <InfoTip label={`More about ${name}`}>{info}</InfoTip>}
+    </article>
   );
+  return tapped ? <div className="kc-slot">{card}</div> : card;
 }
+
+function BlueprintFaceView({ def }: { def: CardDef }) {
+  const s = def.stats!;
+  const face = BLUEPRINT_FACES[def.id] ?? { text: s.effects, where: s.conditions && !/^(-|None\.?)$/.test(s.conditions) ? [{ words: s.conditions.replace(/\[\[|\]\]/g, "") }] : [] };
+  const cost = blueprintCost(def);
+  const place = PLACEMENTS[s.shape] ?? PLACEMENTS["⬢"];
+  const preview = <figure className="k-preview"><img src={buildingImage(def.id)} alt="" /><figcaption><strong>{def.name}</strong> · {place.name}</figcaption></figure>;
+  const icon = (id: string) => id === "river" ? <RiverIcon key={id} size={22} /> : <Icon key={id} id={id} size={22} />;
+  return <>
+    <div className="bp-head">
+      <Tip className="bp-icon" label={`Preview of ${def.name}`} content={preview}><span><Icon id={buildingIcon(def.id)} size={27} /></span></Tip>
+      <h3>{def.name}</h3>
+      <Tip className="bp-place" label={`${place.name}: preview of ${def.name}`} content={preview}><Icon id={place.icon} size={38} /></Tip>
+    </div>
+    <div className="bp-does">
+      {face.gains && <div className="bp-chips">{face.gains.map(([id, amount, words]) => <span key={id} className="bp-chip"><b>{amount}</b><Icon id={id} size={22} />{words}</span>)}</div>}
+      {face.text && <p><RuleText text={face.text} /></p>}
+    </div>
+    <hr />
+    <div className="bp-cost">Cost {typeof cost === "string" ? <b>{cost}</b> : cost.map(part => <span key={part.resource}><b>{part.amount}</b><Icon id={RESOURCE_ICON[part.resource]} size={21} label={part.resource === "basic" ? "basic resources" : part.resource} />{part.each && " of each"}</span>)}</div>
+    <div className="bp-stats"><Icon id="power" size={16} />Build power <b>{s.buildPower ?? "–"}</b><i>|</i><Icon id="garrison" size={16} />Garrison <b>{s.garrison ?? 0}</b></div>
+    <hr />
+    <span className="bp-caps">Conditions</span>
+    <div className="bp-chips where">{face.where?.length ? face.where.map((entry, i) => <span key={i} className={`bp-chip ${entry.not ? "not" : ""}`}>
+      {entry.icons?.map((id, k) => <span key={id} className="bp-any">{k > 0 && <small>or</small>}{icon(id)}</span>)}{entry.words}
+    </span>) : "None"}</div>
+  </>;
+}
+
+const TYPE_LABEL: Record<string, string> = {
+  event: "Event", discovery: "Discovery action", expansion: "Expansion action", control: "Control action", technology: "Technology", blueprint: "Blueprint",
+  faction: "Faction effect", chapter: "Chapter effect", treaty: "Treaty", ban: "Ban"
+};
 
 export interface CardPick {
   // Items that may be clicked, the one currently chosen and the click handler.
   ids: ReadonlySet<string>;
-  chosen?: string | null;
+  chosen?: string | ReadonlySet<string> | null;
   onPick: (id: string) => void;
-  // Cards that cannot be clicked, with the reason shown on a grey pill.
+  // Cards that cannot be clicked, with the reason shown on hover.
   disabled?: Readonly<Record<string, string>>;
 }
 
-// Card text; lines that start with "- " are a smaller list under the paragraph.
-export function CardText({ text }: { text: string }) {
-  const rows = text.split("\n");
-  const first = rows.findIndex(row => row.startsWith("- "));
-  if (first < 0) return <p className="kc-text"><RuleText text={text} /></p>;
+// The technology that has to be researched before a blueprint, event or action can be used.
+export const unlockedBy = (id: string) => CARDS.filter(card => card.kind === "technology" && card.grants?.includes(id)).map(card => card.name).join(" or ");
+
+// One card, drawn in the template of its type. `owner` is the Kin colour of the player who holds it.
+export function GameCard({ def, kins, owner, details, ...state }: { def: CardDef; kins: KinInfo[]; owner?: string; details?: string[] } & CardState) {
+  const kin = kins.find(entry => entry.id === def.kin);
+  if (def.kind === "activation") return <ActivationCard def={def} {...state} />;
+  // Faction action and event cards look like the ordinary ones, with the border of their Kin.
+  const playForm = (def.kind === "faction" || def.kind === "chapter") && (def.form === "action" || def.form === "event");
+  const type = (playForm || def.kind === "action" || def.kind === "event" ? (def.form === "event" || def.kind === "event" ? "event" : def.phase ?? "discovery") : def.kind) as CardType;
+  const stats = def.stats;
+  const effectOf = def.kind === "faction" && kin ? `${def.core ? "Core effect" : "Effect"} of ${kin.name}.` : undefined;
+  const grants = def.grants?.map(id => cardDef(id)?.name ?? id);
+  const text = def.text || (grants?.length ? `Unlocks ${def.kind === "technology" && def.category === "Construction" ? `the ${grants.join(" and ")} blueprint` : grants.join(", ")}.` : "");
+  const info = <>
+    {effectOf && <p><strong>{effectOf}</strong></p>}
+    {stats && <p><RuleText text={stats.effects} /></p>}
+    {stats && !/^(-|None\.?)$/.test(stats.conditions) && <p><strong>Conditions: </strong><RuleText text={stats.conditions} /></p>}
+    {details?.map(line => <p key={line}>{line}</p>)}
+    {def.notes?.map((note, i) => <p key={i}><RuleText text={note} /></p>)}
+  </>;
+  const hasInfo = !!(effectOf || stats || details?.length || def.notes?.length);
   return (
-    <>
-      {first > 0 && <p className="kc-text"><RuleText text={rows.slice(0, first).join("\n")} /></p>}
-      <ul className="kc-list">{rows.slice(first).map((row, i) => <li key={i}><RuleText text={row.replace(/^- /, "")} /></li>)}</ul>
-    </>
+    <CardShell type={type} label={TYPE_LABEL[type]} name={def.name} state={state} info={hasInfo && info}
+      badge={def.kind === "technology" && <>{def.gearCost}<Icon id="gear" size={21} label="gears" /></>}
+      owner={owner ?? (def.kin && (playForm || def.kind === "blueprint") && kin ? kinColor(kin) : undefined)}
+      face={type === "faction" && kin ? kinColor(kin) : undefined} ink={type === "faction" && kin ? kinInk(kin) : undefined}
+      size={fitText(text + (def.kind === "treaty" ? details?.join(" ") ?? "" : ""))}>
+      {def.kind === "blueprint" ? <BlueprintFaceView def={def} /> : <>
+        <h3>{def.name}</h3>
+        <hr />
+        <div className="kc-text">
+          {def.lines ? <dl>{def.lines.map(([term, value]) => <div key={term}><dt>{term}</dt><dd><RuleText text={value} /></dd></div>)}</dl> : <CardText text={text} />}
+          {def.kind === "treaty" && details?.map(line => <p key={line} className="kc-detail">{line}</p>)}
+        </div>
+      </>}
+    </CardShell>
   );
 }
 
-// One card, drawn in the template of its kind. `kins` colours treaties and faction effects; `giver` is the Kin colour of a treaty.
-export function GameCard({ def, kins, giver, details, tapped, selectable, selected, disabledReason, onClick }: { def: CardDef; kins: KinInfo[]; giver?: string; details?: string[]; tapped?: boolean; selectable?: boolean; selected?: boolean; disabledReason?: string; onClick?: () => void }) {
-  const kin = kins.find(k => k.id === def.kin);
-  const style: CSSProperties = {};
-  const category = technologyCategory(def);
-  if (category) style.borderColor = TECHNOLOGY_COLORS[category];
-  if (def.kind === "blueprint" && kin) style.border = `3px solid ${kinColor(kin)}`;
-  // Faction action and event cards look like ordinary ones, with a pill naming the Kin.
-  const playForm = (def.kind === "faction" || def.kind === "chapter") && (def.form === "action" || def.form === "event") ? def.form : null;
-  const kindClass = playForm ?? def.kind;
-  // Action-type cards take their archetype as a class (discovery, expansion, control or universal); the CSS draws the border and background.
-  const archetypeClass = def.kind === "action" || playForm === "action" ? (def.phase ?? "discovery")
-    : def.kind === "activation" ? (def.archetype ?? "universal") : "";
-  if (def.kind === "faction" && !playForm && kin) { style.borderColor = kinColor(kin); style.background = `color-mix(in srgb, ${kinColor(kin)} 12%, #f4ead2)`; }
-  if (def.chapter && CHAPTER_COLORS[def.chapter]) style.borderColor = CHAPTER_COLORS[def.chapter];
-  if (def.kind === "treaty" && giver) style.borderColor = giver;
-  const classes = `kc kc-${kindClass} ${archetypeClass} ${def.kind === "faction" && def.core ? "core" : ""} ${tapped ? "tapped" : ""} ${selectable ? "selectable" : ""} ${selected ? "chosen" : ""} ${disabledReason ? "unavailable" : ""} ${def.notes?.length ? "has-info" : ""}`;
-  const info = def.notes && def.notes.length > 0 && (
-    <span className="kc-info" tabIndex={0} aria-label="Card information" onClick={event => event.stopPropagation()}>ⓘ
-      <span className="kc-info-tip" role="tooltip">{def.notes.map((note, i) => <span key={i}><RuleText text={note} /></span>)}</span>
-    </span>
-  );
-  const behaviour = selectable ? { onClick, role: "button", tabIndex: 0 } : {};
-  if (def.kind === "activation") {
-    const archetype = def.archetype ?? "universal";
-    return (
-      <article className={`${classes} kc-${archetype}`} style={style} aria-label={def.name} {...behaviour}>
-        <span className="kc-kind">Activation card</span>
-        <h4>{archetype === "universal" ? "Universal" : archetype[0].toUpperCase() + archetype.slice(1)}</h4>
-        <div className="kc-power-badge" title="Power"><span>⬥</span><strong>{def.power}</strong></div>
-        <p className="kc-text">Tap to activate a {archetype === "universal" ? "card of any phase" : `${archetype} action card`}.</p>
-        {tapped && <span className="kc-tapped-label">tapped</span>}
-      </article>
-    );
-  }
-  return (
-    <article className={classes} style={style} aria-label={def.name} {...behaviour}>
-      <span className="kc-kind">{playForm ? KIND_LABEL[playForm] : KIND_LABEL[def.kind]}{def.kind === "faction" && def.core && <> · <strong>Core</strong></>}{def.kind === "faction" && kin && !playForm ? ` · ${kin.name}` : ""}</span>
-      {info}
-      {def.kind === "technology" && <p className="kc-gears">⚙ {def.gearCost}</p>}
-      {def.kind === "blueprint" ? <Blueprint def={def} /> : (
-        <>
-          <h4>{def.name}</h4>
-          {(def.kind === "action" || playForm === "action") && def.phase && <span className="kc-phase" style={{ background: ARCHETYPE_COLORS[def.phase] }}>{def.phase}</span>}
-          {playForm && kin && <span className="kc-phase kc-kin-pill" style={{ background: kinColor(kin), color: ["pink", "light blue", "yellow", "grey"].includes(kin.color.toLowerCase()) ? "#221a10" : "#fff" }}>{kin.name}</span>}
-          {def.chapter && <span className="kc-phase kc-chapter-pill" style={CHAPTER_COLORS[def.chapter] ? {
-            background: CHAPTER_COLORS[def.chapter],
-            color: ["new-dawn", "kingdom"].includes(def.chapter) ? "#221a10" : "#fff"
-          } : undefined}>{chapterLabel(def.chapter)}</span>}
-          {def.lines ? <Lines lines={def.lines} /> : <CardText text={def.text} />}
-        </>
-      )}
-      {details && details.length > 0 && <ul className="kc-details">{details.map(line => <li key={line}>{line}</li>)}</ul>}
-      {disabledReason && <span className="kc-disabled-pill" title={disabledReason} tabIndex={0}>Disabled</span>}
+const GEM: Record<string, string> = { event: "#8a5ccf", discovery: "#2f7fd6", expansion: "#e0a91f", control: "#d0473c" };
+
+// The colours of a character or activation card: a border with a side per archetype, and the hexagon with its power.
+export function archetypeStyle(archetypes: readonly CardArchetype[]): CSSProperties {
+  const universal = archetypes.includes("universal");
+  const c = ARCHETYPE_COLORS;
+  const [first, second = first] = archetypes;
+  // Universal: event on top, control right, expansion below, discovery left. Two archetypes: the first on top and left.
+  const [top, right, bottom, left] = universal ? [c.event, c.control, c.expansion, c.discovery] : [c[first], c[second], c[second], c[first]];
+  const gems = universal ? ["event", "discovery", "expansion", "control"] : archetypes;
+  return cssVars({
+    "--frame": `conic-gradient(${top} 0 37.5deg, ${right} 0 142.5deg, ${bottom} 0 217.5deg, ${left} 0 322.5deg, ${top} 0)`,
+    "--frame-top": top, "--frame-left": left, "--frame-right": right,
+    "--gem": `linear-gradient(120deg, ${gems.map((type, i) => `${GEM[type]} ${(i / gems.length) * 100}% ${((i + 1) / gems.length) * 100}%`).join(", ")})`
+  });
+}
+
+function ActivationCard({ def, tapped, selectable, selected, disabledReason, onClick }: { def: CardDef } & CardState) {
+  const archetype = def.archetype ?? "universal";
+  const card = (
+    <article className={`cc cc-activation ${tapped ? "tapped" : ""} ${selectable ? "selectable" : ""} ${selected ? "chosen" : ""} ${disabledReason ? "unavailable" : ""}`} style={archetypeStyle([archetype])} title={disabledReason} aria-label={def.name} {...pressable(selectable ? onClick : undefined)}>
+      <div className="cc-face">
+        <h3>Activation Card</h3>
+        <hr />
+        <span className="cc-big"><span>{def.power}</span></span>
+        <span className="kc-kind">Power {def.power}</span>
+        <hr />
+        <p>Tap it for {archetype === "universal" ? <>an action of <b>any phase</b></> : <>{archetype === "expansion" ? "an" : "a"} <b>{archetype}</b> action</>}</p>
+      </div>
+      <InfoTip label={`More about ${def.name}`}><p><RuleText text={def.text} /></p>{def.notes?.map((note, i) => <p key={i}><RuleText text={note} /></p>)}</InfoTip>
     </article>
   );
+  return tapped ? <div className="kc-slot">{card}</div> : card;
 }
 
-
-// Every card of a kind, for the "Card templates" gallery.
-export function CardGallery({ kins }: { kins: KinInfo[] }) {
-  const kinds: CardDef["kind"][] = ["technology", "event", "action", "blueprint", "faction", "chapter", "treaty", "ban", "activation"];
-  return (
-    <div className="kc-gallery">
-      {kinds.map(kind => (
-        <section key={kind}>
-          <h3>{KIND_LABEL[kind]} cards</h3>
-          <div className="kc-row">{CARDS.filter(card => card.kind === kind).map(card => <GameCard key={card.id} def={card} kins={kins} giver={card.kind === "treaty" ? "#c9443a" : undefined} />)}</div>
-        </section>
-      ))}
-    </div>
-  );
+export function ItemCard({ item, kins, kinPicks, names, pick, bordered = true, disabledReason, hotkey }: { item: KinItem; kins: KinInfo[]; kinPicks: Record<string, string>; names?: Record<string, string>; pick?: CardPick; bordered?: boolean; disabledReason?: string; hotkey?: string }) {
+  const def = cardDef(item.def);
+  if (!def) return null;
+  const kinOf = (id?: string | null) => kins.find(kin => kin.id === (id?.startsWith("kin:") ? id.slice(4) : kinPicks[id ?? ""]));
+  const describe = (id: string) => [names?.[id], kinOf(id)?.name].filter((word, i, all) => word && all.indexOf(word) === i).join(", ") || "?";
+  const holder = item.zone.startsWith("court:") ? item.zone.slice(6) : undefined;
+  const treaty = def.kind === "treaty" || def.kind === "ban";
+  const details = [
+    ...(item.giver ? [`Given by ${describe(item.giver)}.`] : []),
+    ...(item.duration !== undefined ? [`${item.duration} season${item.duration === 1 ? "" : "s"} left.`] : []),
+    ...(item.promise ? [`Promise: ${item.promise}`] : []),
+    ...(item.arbiter ? [`Arbiter: ${describe(item.arbiter)}.`] : []),
+    ...(holder && !treaty ? [`Held by ${describe(holder)}.`] : [])
+  ];
+  const bySelf = def.kind === "faction" && def.form === "passive";
+  return <GameCard def={def} kins={kins} owner={holder && bordered && def.kind !== "ban" && !bySelf ? kinColor(kinOf(holder)) : undefined} details={details}
+    tapped={item.tapped} hotkey={hotkey} selectable={!!pick?.ids.has(item.id)} selected={typeof pick?.chosen === "object" ? !!pick?.chosen?.has(item.id) : pick?.chosen === item.id} disabledReason={pick?.disabled?.[item.id] ?? disabledReason} onClick={() => pick?.onPick(item.id)} />;
 }
 
 // The cards of a player's court, without the characters.
-export function CourtCards({ world, player, kinds, pick }: { world: KinWorld; player: string; kinds?: CardDef["kind"][]; pick?: CardPick }) {
+export function CourtCards({ world, player, names, kinds, pick }: { world: KinWorld; player: string; names?: Record<string, string>; kinds?: CardDef["kind"][]; pick?: CardPick }) {
   const items = world.items.filter(item => item.zone === `court:${player}` && (!kinds || kinds.includes(cardDef(item.def)?.kind as CardDef["kind"])));
-  if (items.length === 0) return;
-  return <div className="kc-row">{items.map(item => <ItemCard key={item.id} item={item} kins={world.kins} kinPicks={world.kinPicks} pick={pick} />)}</div>;
-}
-
-export function ItemCard({ item, kins, kinPicks, pick }: { item: KinItem; kins: KinInfo[]; kinPicks: Record<string, string>; pick?: CardPick }) {
-  const def = cardDef(item.def);
-  if (!def) return null;
-  const kinOfGiver = (id: string) => kins.find(k => k.id === (id.startsWith("kin:") ? id.slice(4) : kinPicks[id]));
-  const giverKin = item.giver ? kinOfGiver(item.giver) : undefined;
-  const selectable = !!pick?.ids.has(item.id);
-  const kinName = (player?: string) => kins.find(k => k.id === kinPicks[player ?? ""])?.name ?? "?";
-  const details = [
-    ...(giverKin ? [`Given by ${giverKin.name}`] : []),
-    ...(item.duration !== undefined ? [`${item.duration} season${item.duration === 1 ? "" : "s"} left`] : []),
-    ...(item.promise ? [`Promise: ${item.promise}`] : []),
-    ...(item.arbiter ? [`Arbiter: ${kinName(item.arbiter)}`] : [])
-  ];
-  return <GameCard def={def} kins={kins} giver={giverKin ? kinColor(giverKin) : undefined} details={details} tapped={item.tapped} selectable={selectable} selected={pick?.chosen === item.id} disabledReason={pick?.disabled?.[item.id]} onClick={() => pick?.onPick(item.id)} />;
+  return <>{items.map(item => <ItemCard key={item.id} item={item} kins={world.kins} kinPicks={world.kinPicks} names={names} pick={pick} />)}</>;
 }

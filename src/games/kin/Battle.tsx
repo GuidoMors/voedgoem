@@ -1,164 +1,156 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { cardDef } from "./Cards";
+import { CITY_STATES, CITY_STATES_COLOR, kinColor, kinInk } from "./colors";
+import { characterName, kinOfPlayer, tileLabel } from "./labels";
 import { NumberInput } from "./NumberInput";
-import type { KinReaction, KinBattle, KinBattleReport, KinBattleSide, KinDiceChoice, KinDiceKind, KinMoveSource } from "./types";
+import { Btn, Choices, cssVars, Icon, Popup } from "./ui";
+import type { KinBattle, KinBattleReport, KinBattleSide, KinDiceChoice, KinDiceKind, KinMoveSource, KinReaction, KinWorld } from "./types";
 
 const DICE_NAMES: Record<KinDiceKind, string> = { strategic: "Strategic", aggressive: "Aggressive", ambush: "Ambush", defensive: "Defensive" };
+type Names = Record<string, string>;
 
 // Divides the strength pool over the dice the player knows. Everything starts on the strategic dice.
 function DiceChooser({ pool, kinds, value, onChange }: { pool: number; kinds: KinDiceKind[]; value: KinDiceChoice; onChange: (value: KinDiceChoice) => void }) {
   const total = kinds.reduce((sum, kind) => sum + (value[kind] ?? 0), 0);
-  return (
-    <div className="kin-payment-row">
-      {kinds.map(kind => (
-        <span key={kind} className="small">
-          {DICE_NAMES[kind]}{" "}
-          <NumberInput aria-label={`${DICE_NAMES[kind]} dice`} min={0} max={pool} value={value[kind] ?? 0} onValueChange={amount => onChange({ ...value, [kind]: Math.max(0, Math.floor(Number(amount) || 0)) })} />
-        </span>
-      ))}
-      <span className={`small ${total === pool ? "" : "kin-bad"}`}>{total} / {pool} dice</span>
+  return <section>
+    <h4 className="k-caps">Dice to roll</h4>
+    <div className="k-res-row">
+      {kinds.map(kind => <div key={kind} className="k-res">
+        <span className={`k-die big die-${kind}`} aria-hidden="true">{value[kind] ?? 0}</span>
+        <span className="k-res-name">{DICE_NAMES[kind]}</span>
+        <NumberInput aria-label={`${DICE_NAMES[kind]} dice`} min={0} max={pool} value={value[kind] ?? 0} onValueChange={amount => onChange({ ...value, [kind]: Math.max(0, Math.floor(Number(amount) || 0)) })} />
+      </div>)}
     </div>
-  );
+    <p><strong className={total === pool ? "" : "k-bad"}>{total} of {pool}</strong> dice chosen{kinds.length === 1 && ". Combat technologies unlock other dice"}.</p>
+  </section>;
 }
 
 const startDice = (pool: number): KinDiceChoice => ({ strategic: pool });
+const diceOff = (total: number, pool: number) => total !== pool && `Choose exactly ${pool} dice`;
+
+// The parts that make up a strength pool.
+function Pool({ parts, total }: { parts: [string, string, number][]; total: number }) {
+  return <p className="k-sum">{parts.filter(([, , amount]) => amount > 0).map(([icon, label, amount]) => <span key={label}><Icon id={icon} size={26} /><b>{amount}</b> {label}</span>)}<span className="total">= <b>{total}</b> strength pool</span></p>;
+}
+
+const Toggle = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) =>
+  <button type="button" className="k-chip" aria-pressed={on} onClick={onClick}>{!on && "+ "}{children}{on && <span aria-hidden="true">✓</span>}</button>;
 
 // Liangzhuge: an optional prediction of the hits against you; an exact guess blocks them all (1 influence).
 function PredictInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return (
-    <span className="small">
-      Liangzhuge: predicted hits against you (1 influence)
-      <NumberInput aria-label="Predicted hits against you" min={0} value={value} onValueChange={onChange} placeholder="none" />
-    </span>
-  );
+  return <section>
+    <h4 className="k-caps">Liangzhuge: Strategic Influence</h4>
+    <p className="k-inline">Pay <Icon id="influence" size={22} label="1 influence" /> 1 and predict the hits against you. If you are right, all of them are blocked.</p>
+    <NumberInput aria-label="Predicted hits against you" min={0} value={value} onValueChange={onChange} placeholder="–" />
+  </section>;
 }
 
 // The attacker chooses the dice after the general, the army and the target have been picked.
-export function AttackPanel({ pool, kinds, smite, predict, onConfirm, onCancel }: { pool: number; kinds: KinDiceKind[]; smite?: boolean; predict?: boolean; onConfirm: (dice: KinDiceChoice, smite: boolean, predict?: number) => void; onCancel: () => void }) {
+export function AttackPanel({ sub, general, army, kinds, smite, predict, onConfirm, onCancel }: { sub?: string; general: number; army: number; kinds: KinDiceKind[]; smite?: boolean; predict?: boolean; onConfirm: (dice: KinDiceChoice, smite: boolean, predict?: number) => void; onCancel: () => void }) {
   const [smiting, setSmiting] = useState(false);
   const [guess, setGuess] = useState("");
+  const pool = general + army;
   const full = pool + (smiting ? 2 : 0);
   const [dice, setDice] = useState<KinDiceChoice>(startDice(pool));
   const toggle = (value: boolean) => { setSmiting(value); setDice(startDice(pool + (value ? 2 : 0))); };
   const total = kinds.reduce((sum, kind) => sum + (dice[kind] ?? 0), 0);
   return (
-    <div className="kin-payment">
-      <h3>Battle</h3>
-      <p className="small">Your strength pool is {full} (general and army). Choose the dice you roll.</p>
-      {smite && <button type="button" className={smiting ? "primary" : ""} onClick={() => toggle(!smiting)}>{smiting ? "Smiting (+2, costs 2 mana)" : "Smite: pay 2 mana for +2"}</button>}
+    <Popup title="Battle" sub={sub} tone="control" onClose={onCancel} footer={<>
+      <Btn onClick={onCancel}>Cancel</Btn>
+      <Btn primary off={diceOff(total, full)} onClick={() => onConfirm(dice, smiting, predict && guess !== "" ? Number(guess) : undefined)}>Attack</Btn>
+    </>}>
+      <Pool total={full} parts={[["power", "general", general], ["army", "army", army], ["mana", "Smite", smiting ? 2 : 0]]} />
+      {smite && <div className="k-chips"><Toggle on={smiting} onClick={() => toggle(!smiting)}>Smite: pay 2 mana for 2 more dice</Toggle></div>}
       <DiceChooser pool={full} kinds={kinds} value={dice} onChange={setDice} />
       {predict && <PredictInput value={guess} onChange={setGuess} />}
-      <div className="kin-payment-buttons">
-        <button type="button" className="primary" disabled={total !== full} onClick={() => onConfirm(dice, smiting, predict && guess !== "" ? Number(guess) : undefined)}>Attack</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
-      </div>
-    </div>
+    </Popup>
   );
 }
 
-// One panel for every pending battle decision. Only the owner can answer; the dice rolled so far are shown to all.
-export function ReactionPanel({ reaction, round, userId, names, onAnswer }: { reaction: KinReaction; round?: KinBattle["round"]; userId: string; names: Record<string, string>; onAnswer: (choices: string[]) => void }) {
+function Dice({ side }: { side: KinBattleSide }) {
+  return <p className="k-dice">{side.dice.map((die, index) => <span key={index} className={`k-die die-${die.kind}`} title={`${DICE_NAMES[die.kind]} die`}>{die.face}</span>)}{side.dice.length === 0 && <span className="k-note">No dice</span>}</p>;
+}
+
+function Side({ label, side, names, world, done }: { label: string; side: KinBattleSide; names: Names; world: KinWorld; done?: boolean }) {
+  const kin = kinOfPlayer(world, side.player);
+  return (
+    <section className="k-side">
+      <header style={cssVars({ "--face": side.player === CITY_STATES ? CITY_STATES_COLOR : kinColor(kin), "--ink": kinInk(kin) })}><h3>{label}</h3><span>{names[side.player] ?? side.player}</span></header>
+      <p className="k-note">General: {side.general ? characterName(side.general) : "none"} ({side.pool.general}) · army {side.pool.army}{side.pool.garrison ? ` · garrison ${side.pool.garrison}` : ""}</p>
+      <Dice side={side} />
+      <p className="k-sum">
+        <span title="Hits"><Icon id="hit" size={26} label="Hits" /><b>{side.hits}</b></span>
+        <span title="Blocks"><Icon id="block" size={26} label="Blocks" /><b>{side.blocks}</b></span>
+        <span title="Self hits"><Icon id="self-hit" size={26} label="Self hits" /><b>{side.selfHits}</b></span>
+        <span title="Ambush"><Icon id="ambush" size={26} label="Ambush" /><b>{side.ambush}</b></span>
+      </p>
+      {done && <p><strong>{side.unblocked}</strong> unblocked hit{side.unblocked === 1 ? "" : "s"} taken</p>}
+    </section>
+  );
+}
+
+// One popup for every pending battle decision. Only the owner can answer; the dice rolled so far are shown to all.
+export function ReactionPanel({ reaction, round, world, userId, names, onAnswer }: { reaction: KinReaction; round?: KinBattle["round"]; world: KinWorld; userId: string; names: Names; onAnswer: (choices: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const mine = reaction.owner === userId;
-  const toggle = (id: string) => setPicked(current => current.includes(id) ? current.filter(entry => entry !== id) : current.length < reaction.max ? [...current, id] : current);
-  const side = (label: string, entry: KinBattleSide) => (
-    <p className="small">{label}: <span className="kin-dice">{entry.dice.map((die, index) => <span key={index} className={`kin-die kin-die-${die.kind}`} title={DICE_NAMES[die.kind]}>{die.face}</span>)}</span> hits {entry.hits}, blocks {entry.blocks}, ambush {entry.ambush}</p>
-  );
+  const toggle = (id: string) => setPicked(current => current.includes(id) ? current.filter(entry => entry !== id) : reaction.max === 1 ? [id] : current.length < reaction.max ? [...current, id] : current);
+  const waiting = `Waiting for ${names[reaction.owner] ?? reaction.owner}`;
   return (
-    <div className="kin-payment">
-      <h3>{reaction.title}</h3>
-      {round && <>{side("Attacker", round.report.attacker)}{side("Defender", round.report.defender)}</>}
-      <p className="small">{reaction.text}</p>
-      {mine ? (
-        <>
-          <div className="kin-payment-buttons">
-            {reaction.options.map(option => <button key={option.id} type="button" className={picked.includes(option.id) ? "primary" : ""} onClick={() => toggle(option.id)}>{option.label}</button>)}
-          </div>
-          <div className="kin-payment-buttons">
-            <button type="button" className="primary" disabled={picked.length < reaction.min || picked.length > reaction.max} onClick={() => { onAnswer(picked); setPicked([]); }}>{picked.length === 0 && reaction.min === 0 ? "Decline" : "Confirm"}</button>
-          </div>
-        </>
-      ) : <p className="small">Waiting for {names[reaction.owner] ?? reaction.owner}…</p>}
-    </div>
+    <Popup title={reaction.title} sub={mine ? "Your decision" : waiting} tone="control" attention={mine} aside={mine ? "Choose" : waiting} width={round ? 860 : 680}
+      footer={mine && <Btn primary off={picked.length < reaction.min && `Choose ${reaction.min} first`} disabled={picked.length > reaction.max} onClick={() => { onAnswer(picked); setPicked([]); }}>{picked.length === 0 && reaction.min === 0 ? "Decline" : "Confirm"}</Btn>}>
+      {round && <div className="k-sides"><Side label="Attacker" side={round.report.attacker} names={names} world={world} /><Side label="Defender" side={round.report.defender} names={names} world={world} /></div>}
+      <p>{reaction.text}</p>
+      {mine && reaction.options.length > 0 && <Choices label={reaction.max > 1 ? `Choose up to ${reaction.max}` : "Choose one"} options={reaction.options} value={picked} onChange={toggle} />}
+    </Popup>
   );
 }
 
 // The defender may tap a Control character as their general, then chooses the dice. Znort's Cowardly lets them flee instead.
-export function DefendPanel({ battle, names, onConfirm, onFlee }: { battle: KinBattle; names: Record<string, string>; onConfirm: (general: string | null, dice: KinDiceChoice, smite: boolean, predict?: number, plea?: boolean) => void; onFlee: (tile: number) => void }) {
+export function DefendPanel({ battle, names, onConfirm, onFlee }: { battle: KinBattle; names: Names; onConfirm: (general: string | null, dice: KinDiceChoice, smite: boolean, predict?: number, plea?: boolean) => void; onFlee: (tile: number) => void }) {
   const [general, setGeneral] = useState<KinMoveSource | null>(null);
   const [pleading, setPleading] = useState(false);
   const [guess, setGuess] = useState("");
   const [smiting, setSmiting] = useState(false);
-  const [fleeTile, setFleeTile] = useState<number | "">("");
+  const [fleeTile, setFleeTile] = useState("");
   const poolFor = (source: KinMoveSource | null, smite: boolean) => (source?.power ?? 0) + (smite ? 2 : 0) + battle.base.army + battle.base.garrison;
   const pool = poolFor(general, smiting);
   const [dice, setDice] = useState<KinDiceChoice>(startDice(pool));
   const choose = (next: KinMoveSource | null, smite = false) => { setGeneral(next); setSmiting(smite); setDice(startDice(poolFor(next, smite))); };
-  const canSmite = !!battle.smite && general?.id === "barendam";
   const total = battle.dice.reduce((sum, kind) => sum + (dice[kind] ?? 0), 0);
   const flee = battle.flee?.tiles ?? [];
   return (
-    <div className="kin-payment">
-      <h3>{names[battle.attacker] ?? battle.attacker} attacks you!</h3>
-      <p className="small">Your pool: army {battle.base.army} + garrison {battle.base.garrison}{general ? ` + general ${general.power}` : ""}{smiting ? " + smite 2" : ""} = {pool}. Tap a Control character as your general to add its power; a general can be taken hostage.</p>
-      <div className="kin-payment-buttons">
-        <button type="button" className={general ? "" : "primary"} onClick={() => choose(null)}>No general</button>
-        {battle.generals.map(source => (
-          <button key={source.id} type="button" className={general?.id === source.id ? "primary" : ""} onClick={() => choose(source)}>{source.name} ({source.power})</button>
-        ))}
-      </div>
-      {canSmite && <button type="button" className={smiting ? "primary" : ""} onClick={() => choose(general, !smiting)}>{smiting ? "Smiting (+2, costs 2 mana)" : "Smite: pay 2 mana for +2"}</button>}
+    <Popup title={`${names[battle.attacker] ?? battle.attacker} attacks you!`} sub={`Battle on ${tileLabel(battle.tile)}`} tone="control" aside="Defend" footer={<>
+      {flee.length > 0 && <Btn off={fleeTile === "" && "Choose a tile to flee to first"} onClick={() => onFlee(Number(fleeTile))}>Flee (taps Znort)</Btn>}
+      <Btn primary off={diceOff(total, pool)} onClick={() => onConfirm(general?.id ?? null, dice, smiting, general?.id === "liangzhuge" && guess !== "" ? Number(guess) : undefined, general?.id === "qumono" && pleading)}>Defend</Btn>
+    </>}>
+      <Choices label="Your general" value={general?.id ?? ""} options={[{ id: "", label: "No general" }, ...battle.generals.map(source => ({ id: source.id, label: `${source.name} · ${source.power}` }))]} onChange={id => choose(battle.generals.find(source => source.id === id) ?? null)} />
+      <p className="k-note">Tap a Control character to add its power. A general can be taken hostage.</p>
+      <Pool total={pool} parts={[["army", "army", battle.base.army], ["garrison", "garrison", battle.base.garrison], ["power", "general", general?.power ?? 0], ["mana", "Smite", smiting ? 2 : 0]]} />
+      {battle.smite && general?.id === "barendam" && <div className="k-chips"><Toggle on={smiting} onClick={() => choose(general, !smiting)}>Smite: pay 2 mana for 2 more dice</Toggle></div>}
       {pool > 0 && <DiceChooser pool={pool} kinds={battle.dice} value={dice} onChange={setDice} />}
       {battle.predict && general?.id === "liangzhuge" && <PredictInput value={guess} onChange={setGuess} />}
-      {battle.plea && general?.id === "qumono" && <button type="button" className={pleading ? "primary" : ""} onClick={() => setPleading(!pleading)}>{pleading ? "Merciful Plea: the attacker must pay 2 gold or cancel (2 mana)" : "Merciful Plea: pay 2 mana to ask for 2 gold"}</button>}
-      <div className="kin-payment-buttons">
-        <button type="button" className="primary" disabled={total !== pool} onClick={() => onConfirm(general?.id ?? null, dice, smiting, general?.id === "liangzhuge" && guess !== "" ? Number(guess) : undefined, general?.id === "qumono" && pleading)}>Defend</button>
-        {flee.length > 0 && (
-          <>
-            <select value={fleeTile} onChange={event => setFleeTile(event.target.value === "" ? "" : Number(event.target.value))} aria-label="Flee to">
-              <option value="">Znort: flee to…</option>
-              {flee.map(tile => <option key={tile} value={tile}>Tile {tile}</option>)}
-            </select>
-            <button type="button" disabled={fleeTile === ""} onClick={() => onFlee(fleeTile as number)}>Flee (taps Znort)</button>
-          </>
-        )}
-      </div>
-    </div>
+      {battle.plea && general?.id === "qumono" && <div className="k-chips"><Toggle on={pleading} onClick={() => setPleading(!pleading)}>Merciful Plea: pay 2 mana; the attacker pays 2 gold or cancels</Toggle></div>}
+      {flee.length > 0 && <Choices label="Znort can flee to" value={fleeTile} options={flee.map(tile => ({ id: String(tile), label: capitalize(tileLabel(tile)) }))} onChange={setFleeTile} />}
+    </Popup>
   );
 }
+const armies = (count: number) => `${count} ${count === 1 ? "army" : "armies"}`;
+const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-function Side({ label, side, names }: { label: string; side: KinBattleSide; names: Record<string, string> }) {
-  const pool = side.pool;
+// The result of the last battle, until it is closed. It opens for the players who fought.
+export function BattleReport({ report, world, names, userId, onClose }: { report: KinBattleReport; world: KinWorld; names: Names; userId: string; onClose: () => void }) {
+  const lines = [
+    ...(report.disbanded.length > 0 ? [`${armies(report.disbanded.length)} disbanded`] : []),
+    ...(report.weakened.length > 0 ? [`${armies(report.weakened.length)} lost strength`] : []),
+    ...(report.destroyed ? [`Destroyed building: ${cardDef(report.destroyed)?.name ?? report.destroyed}`] : []),
+    ...report.hostages.map(id => `Hostage taken: ${characterName(id)}`)
+  ];
   return (
-    <div className="kin-battle-side">
-      <h4>{label}: {names[side.player] ?? side.player}</h4>
-      <p className="small">General: {side.general ?? "none"} ({pool.general}) · army {pool.army}{pool.garrison ? ` · garrison ${pool.garrison}` : ""}</p>
-      <p className="kin-dice">{side.dice.map((die, index) => <span key={index} className={`kin-die kin-die-${die.kind}`} title={DICE_NAMES[die.kind]}>{die.face}</span>)}</p>
-      <p className="small">✸ {side.hits} hits · ⛊ {side.blocks} blocks · 🌢 {side.selfHits} self hits · 🗡 {side.ambush} ambush</p>
-      <p className="small"><strong>{side.unblocked}</strong> unblocked hit{side.unblocked === 1 ? "" : "s"} taken</p>
-    </div>
-  );
-}
-
-// The result of the last battle, visible to everybody until it is closed.
-export function BattleReport({ report, names, characterNames, onClose }: { report: KinBattleReport; names: Record<string, string>; characterNames: Record<string, string>; onClose: () => void }) {
-  return (
-    <div className="kin-payment kin-battle-report">
-      <h3>Battle result</h3>
-      {report.immediate ? (
-        <p className="small">{names[report.attacker.player]} destroyed an undefended building: no dice were needed.</p>
-      ) : (
-        <div className="kin-battle-sides">
-          <Side label="Attacker" side={report.attacker} names={names} />
-          <Side label="Defender" side={report.defender} names={names} />
-        </div>
-      )}
-      <ul className="small">
-        {report.disbanded.length > 0 && <li>Disbanded: {report.disbanded.join(", ")}</li>}
-        {report.weakened.length > 0 && <li>Lost strength: {report.weakened.join(", ")}</li>}
-        {report.destroyed && <li>Destroyed building: {report.destroyed}</li>}
-        {report.hostages.map(id => <li key={id}>Hostage taken: {characterNames[id] ?? id}</li>)}
-      </ul>
-      <div className="kin-payment-buttons"><button type="button" onClick={onClose}>Close</button></div>
-    </div>
+    <Popup title="Battle result" sub={`${names[report.attacker.player] ?? "?"} attacked ${names[report.defender.player] ?? "?"}`} tone="control" width={860} onClose={onClose} footer={<Btn primary onClick={onClose}>{[report.attacker.player, report.defender.player].includes(userId) ? "Continue" : "Close"}</Btn>}>
+      {report.immediate
+        ? <p>{names[report.attacker.player]} destroyed an undefended building: no dice were needed.</p>
+        : <div className="k-sides"><Side label="Attacker" side={report.attacker} names={names} world={world} done /><Side label="Defender" side={report.defender} names={names} world={world} done /></div>}
+      {lines.length > 0 && <ul className="k-list">{lines.map(line => <li key={line}>{line}</li>)}</ul>}
+    </Popup>
   );
 }

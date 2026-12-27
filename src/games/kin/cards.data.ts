@@ -884,7 +884,7 @@ export const CARDS: readonly CardDef[] = [
     "id": "influential",
     "kind": "faction",
     "name": "Influential",
-    "text": "[[Authority]] is a resource only the Hanshu use. You gain 1 authority when the law you voted for is enacted. You gain 1 authority when a law is [[Revoked]] by another player. You may revoke a law card for 1 authority.",
+    "text": "[[Influence]] is a resource only the Hanshu use. You gain 1 influence when the law you voted for is enacted. You gain 1 influence when a law is [[Revoked]] by another player. You may revoke a law card for 1 influence.",
     "kin": "hanshu",
     "form": "passive",
     "core": false,
@@ -2265,6 +2265,109 @@ export const CARDS: readonly CardDef[] = [
       "effect: Dissolve the Vassal Treaty the King holds from you.",
       "extra rules: Your army strength only has to be larger than that of the King, not of any vassals that the King has. The strength of army of Vassals only counts towards victory conditions. Only deployed armies on the world board count for this action; armies on the Ark board do not count. Rebel dissolves the treaty without breaking penalties. Enforce Treaties only forbids the Dissolve action card and does not prevent Rebel."
     ]
+  },
+  {
+    "id": "neutral-village",
+    "kind": "blueprint",
+    "name": "Neutral Village",
+    "text": "",
+    "kin": null,
+    "stats": {
+      "shape": "⬢",
+      "icons": [
+        "🏘"
+      ],
+      "cost": "cannot be built",
+      "buildPower": null,
+      "garrison": 2,
+      "conditions": "On plains or snow, with at least a distance of 3 tiles from any tile building.",
+      "effects": "Worth 1 [[population]]. Produces 1 [[authority]]. No buildings can be built inside of this tile building.",
+      "population": 1,
+      "armyLimit": 0,
+      "production": "1 authority"
+    },
+    "chapter": "empire",
+    "start": false
+  },
+  {
+    "id": "neutral-city",
+    "kind": "blueprint",
+    "name": "Neutral City",
+    "text": "",
+    "kin": null,
+    "stats": {
+      "shape": "⬢",
+      "icons": [
+        "🏙"
+      ],
+      "cost": "2 [[stone]], 2 [[gold]]",
+      "buildPower": 4,
+      "garrison": 4,
+      "conditions": "Build on top of a [[neutral village]] you own and replace it.",
+      "effects": "Worth 2 [[population]]. Produces 2 [[authority]]. No buildings can be built inside of this tile building.",
+      "population": 2,
+      "armyLimit": 0,
+      "production": "2 authority"
+    },
+    "chapter": "empire",
+    "start": false
+  },
+  {
+    "id": "unify",
+    "kind": "action",
+    "name": "Unify",
+    "text": "If you own [[army|armies]] with more than double the [[strength]] adjacent to a [[neutral village]] or [[neutral city]] that you do not own, you may unify it: take ownership of the neutral village or city and the army standing on it.",
+    "kin": null,
+    "chapter": "empire",
+    "phase": "control",
+    "parameters": {
+      "strength-factor": 2
+    },
+    "notes": [
+      "phase: Control",
+      "condition: There is a neutral village or city that you do not own. The combined strength of your armies adjacent to it is more than double the strength of the army on it.",
+      "on trigger: Select an untapped Control Character/Activation Card. Select a neutral village or city for which the condition is met.",
+      "payment: Tapping the selected character/activation card.",
+      "effect: Take ownership of the selected neutral village or city and the army standing on it.",
+      "extra rules: The garrison does not count. The neutral village or city can be owned by the City States or by another player. You may go over your army limit this way."
+    ]
+  },
+  {
+    "id": "surpress",
+    "kind": "action",
+    "name": "Surpress",
+    "text": "Spend 1 [[authority]] to increase the strength of an [[army]] on a [[Barracks]] or a building on which you can [[Recruit]].",
+    "kin": null,
+    "chapter": "empire",
+    "phase": "control",
+    "parameters": {
+      "authority-cost": 1,
+      "strength-gain": 1
+    },
+    "notes": [
+      "phase: Control",
+      "condition: You have at least 1 authority. You have an army below maximum strength on a Barracks or a building on which you can Recruit.",
+      "on trigger: Select an untapped Character/Activation Card (of any archetype). Select an army on a Barracks or a building on which you can Recruit.",
+      "payment: Tapping the selected character/activation card. Spend 1 authority.",
+      "effect: Increase the strength of the selected army by 1, up to the normal maximum strength."
+    ]
+  },
+  {
+    "id": "demagogue",
+    "kind": "chapter",
+    "name": "Demagogue",
+    "text": "When you destroy a [[neutral village]] or [[neutral city]] through [[Battle]], gain 3 [[authority]].",
+    "kin": null,
+    "chapter": "empire",
+    "form": "passive",
+    "parameters": {
+      "authority-gain": 3
+    },
+    "notes": [
+      "condition: A neutral village or city is destroyed by you in this Battle, no matter who owns it.",
+      "trigger: Battle, when it has fully resolved",
+      "effect: Gain 3 authority."
+    ]
   }
 ];
 
@@ -2549,6 +2652,11 @@ export const KIN_RULES = {
   },
   "exploration": {
     "additional-ruins": 9
+  },
+  "empire": {
+    "villages-per-player": 1,
+    "emperor-villages": 3,
+    "army-strength": 4
   }
 };
 

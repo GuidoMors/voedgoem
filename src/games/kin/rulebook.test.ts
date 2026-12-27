@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CARDS, cardById } from "./cards.data.ts";
 import { CHARACTERS } from "./characters.data.ts";
+import { EmpireBoard } from "./Empire.tsx";
 import { ExplorationBoard } from "./Exploration.tsx";
 import { buildRulebook, findLinks, parseDoc } from "./rulebookParser.ts";
 import type { KinVictory, KinWorld } from "./types.ts";
@@ -33,7 +34,7 @@ test("table parsing distinguishes column separators from multiple aliased links"
 
 test("Yamanano's Grand Works retains its description", () => {
   const ability = CHARACTERS.find(character => character.id === "yamanano")?.abilities.find(entry => entry.name === "Grand Works");
-  assert.equal(ability?.text, "You may pay an [[authority]] to increase your votes during [[Council]] by 3.");
+  assert.equal(ability?.text, "You may pay 1 [[influence]] to increase your votes during [[Council]] by 3.");
 });
 
 test("character information notes do not repeat ability names", () => {
@@ -102,6 +103,37 @@ test("Kingdom chapter cards resolve to their generated card definitions", () => 
     if (form) assert.equal(card?.form, form, id);
     assert.ok(kingdom.includes(card!.name), `${id} heading exists in the Kingdom rulebook`);
   }
+});
+
+test("Empire chapter cards and blueprints resolve to their generated definitions", () => {
+  for (const [id, kind] of [["unify", "action"], ["surpress", "action"], ["demagogue", "chapter"], ["neutral-village", "blueprint"], ["neutral-city", "blueprint"]] as const) {
+    assert.equal(cardById(id)?.kind, kind, id);
+    assert.equal(cardById(id)?.chapter, "empire", id);
+  }
+  assert.equal(cardById("neutral-village")?.stats?.production, "1 authority");
+  assert.equal(cardById("neutral-city")?.stats?.production, "2 authority");
+});
+
+test("authority belongs to Empire and influence to the Hanshu", () => {
+  assert.equal(book.resolve("authority")?.icon, "✊");
+  assert.equal(book.resolve("influence")?.icon, "⍟");
+  assert.ok(!/authority/i.test(files["12-2-kin-dynasty-of-hanshu.md"]));
+  assert.ok(!/influence/i.test(files["11-4-empire.md"]));
+});
+
+test("the Empire board shows authority, who holds the neutral villages and the placement", () => {
+  const building = (id: string, owner: string, def = "neutral-village") => ({ id, def, kind: "tile", owner, tile: Number(id.slice(1)) }) as KinWorld["buildings"][number];
+  const empire = { emperor: "p2", placing: false, placed: 5, target: 5, player: null, takeover: false, tiles: [], cityStates: { id: "city-states", name: "the City States", buildings: 1 }, authority: { p1: 4, p2: 4 } };
+  const names = { p1: "Ann", p2: "Bo", p3: "Cy", "city-states": "The City States", "kin:ark": "Ark" };
+  const markup = (change: Partial<typeof empire> & { player?: string | null } = {}) => renderToStaticMarkup(createElement(EmpireBoard, {
+    world: { empire: { ...empire, ...change }, buildings: [building("b1", "city-states"), building("b2", "p1", "neutral-city"), building("b3", "p1", "village")] }, victory: { leader: "p2" }, names }));
+  const html = markup();
+  assert.match(html, /City States: <strong>1<\/strong> of 2/);
+  assert.match(html, /Ann<\/th><td class="tied"[^>]*>4<\/td><td>1<\/td>/);
+  assert.match(html, /Bo \(Emperor\)/);
+  assert.match(html, /Cy \(vassal\)/);
+  assert.doesNotMatch(html, /Ark/);
+  assert.match(markup({ placing: true, placed: 2, player: "p2" }), /2 \/ 5<\/strong>\. Waiting for Bo/);
 });
 
 test("Exploration rules retain setup, end-of-Control scoring and complete cleanup", () => {

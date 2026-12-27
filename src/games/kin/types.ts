@@ -260,7 +260,7 @@ export interface KinPlay {
   forcePass?: string[];
   autoEventPass?: boolean;
   move: { player: string; army: string; source: { kind: "character" | "item"; id: string }; speed: number; moved: boolean; targets: { tile: number; cost: number }[] } | null;
-  options: { sources: KinMoveSource[]; armies: string[]; research: KinTechOption[]; publicize: KinTechOption[]; dissolve: string[]; barter: KinBarterInfo | null; build?: KinBuildOption[]; observatory?: { id: string; name: string }[]; deploy?: string[]; demolish?: KinDemolishOption[]; recruit?: string[]; reinforce?: { army: string; partners: string[] }[]; harvest?: string[]; explore?: string[]; oxylium?: number[]; reclaim?: { building: string; tile: number; treasure: number; relic: number }[]; revoke?: boolean; revokeLaws?: string[]; ironGrip?: { laws: string[]; power: number }; rebel?: boolean; craft?: boolean; embark?: { army: string; tiles: number[] }[]; battle?: { army: string; targets: number[] }[]; smite?: boolean; goldRecruit?: boolean; manaRecruit?: boolean; recruitCost?: number; yuguan?: boolean; predict?: boolean; longReach?: boolean; hunt?: { army: string; tiles: number[] }[]; nomads?: { village: string; tiles: number[] }[]; ruthless?: string[]; drift?: number[]; dice?: KinDiceKind[] } | null;
+  options: { sources: KinMoveSource[]; armies: string[]; research: KinTechOption[]; publicize: KinTechOption[]; dissolve: string[]; barter: KinBarterInfo | null; build?: KinBuildOption[]; observatory?: { id: string; name: string }[]; deploy?: string[]; demolish?: KinDemolishOption[]; recruit?: string[]; reinforce?: { army: string; partners: string[] }[]; harvest?: string[]; explore?: string[]; oxylium?: number[]; reclaim?: { building: string; tile: number; treasure: number; relic: number }[]; revoke?: boolean; revokeLaws?: string[]; ironGrip?: { laws: string[]; power: number }; rebel?: boolean; unify?: string[]; surpress?: string[]; surpressSources?: KinMoveSource[]; craft?: boolean; embark?: { army: string; tiles: number[] }[]; battle?: { army: string; targets: number[] }[]; smite?: boolean; goldRecruit?: boolean; manaRecruit?: boolean; recruitCost?: number; yuguan?: boolean; predict?: boolean; longReach?: boolean; hunt?: { army: string; tiles: number[] }[]; nomads?: { village: string; tiles: number[] }[]; ruthless?: string[]; drift?: number[]; dice?: KinDiceKind[] } | null;
   consent?: { player: string; owner: string; building: string; counterfuge?: string; plea?: boolean } | null;
   predictions?: { player: string; target: string; action: string; character: string; round: number }[];
   calculators?: { players: { player: string; characters: string[] }[]; actions: string[] } | null;
@@ -364,7 +364,21 @@ export interface KinExploration {
   ruins: number;
 }
 
+// The Empire chapter: who places the next neutral village where, and the authority of everybody who can win.
+export interface KinEmpire {
+  emperor: string;
+  placing: boolean;
+  placed: number;
+  target: number;
+  player: string | null;
+  takeover: boolean;
+  tiles: number[];
+  cityStates: { id: string; name: string; buildings: number };
+  authority: Record<string, number>;
+}
+
 export interface KinWorld {
+  empire?: KinEmpire | null;
   exploration?: KinExploration | null;
   commonwealth?: KinCommonwealth | null;
   kingdom?: KinKingdom | null;

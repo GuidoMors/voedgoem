@@ -3,7 +3,7 @@
 When the last [[phase]] (the [[control]] phase) ends, the victory condition of the current chapter is checked.
 The game starts with the Chapter: New Dawn.
 
-Whenever a new chapter starts, new components and rules are put into play. These are handed out. Then  the [[phase marker]] goes back to the event track.
+Whenever a new chapter starts, all [[treaty|treaties]] and bans in every court are dissolved first, without breaking penalties. Then new components and rules are put into play. These are handed out. After that, the [[phase marker]] goes back to the event track.
 
 ## Game Types
 In a **short game** the winner of the [[New Dawn]] chapter is the winner of the game. No further chapters are played.
@@ -28,6 +28,6 @@ When a Kin collapses their player goes through the following:
 1. [[New Dawn]] - The opening chapter: the first to lead 4 out of 6 resources in the winner.
 2. [[Commonwealth]] - All players start members of the commonwealth, making decisions for the betterment of all Kinkind. If commonwealth holds, the leader of the commonwealth wins. If the commonwealth is dissolved, its conquerer wins.
 3. [[Kingdom]] - If the King enacts enough laws they win. If Vassals rebel and conquer him in a show of force, they win.
-4. [[Empire]] - The [[Kin]] vie for control of neutral villages and cities to gain authority. The player with the most authority wins the game.
+4. [[Empire]] - The [[Kin]] vie for control of neutral villages and cities to gain [[authority]]. When the [[City States]] own none, the player with the most authority wins.
 5. [[Exploration]] - [[Explore]] the [[ruins]] of the world. When all ruins are explored, the winner with the most relics wins.
 6. [[Machine Age]] - [[Research]] [[technology|technologies]] until the winner researches the [[Steampower]] technology.

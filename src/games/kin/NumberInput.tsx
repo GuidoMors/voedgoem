@@ -7,6 +7,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onC
   onValueChange: (value: string) => void;
 };
 
+// A number between a minus and a plus button; it can also be typed.
 export function NumberInput({ onValueChange, id, ...props }: Props) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -18,21 +19,18 @@ export function NumberInput({ onValueChange, id, ...props }: Props) {
     if (direction > 0) input.current.stepUp();
     else input.current.stepDown();
     onValueChange(input.current.value);
-    input.current.focus();
   };
+  const button = (direction: 1 | -1) => <button
+    type="button"
+    className="k-step"
+    aria-label={`${direction > 0 ? "Increase" : "Decrease"} ${props["aria-label"]}`}
+    aria-controls={inputId}
+    disabled={unavailable || (direction > 0 ? props.max !== undefined && value >= Number(props.max) : props.min !== undefined && value <= Number(props.min))}
+    onClick={() => change(direction)}
+  >{direction > 0 ? "+" : "−"}</button>;
   return <span className="kin-number">
-    <input {...props} id={inputId} ref={input} type="number" onChange={event => onValueChange(event.target.value)} />
-    <span className="kin-number-arrows">
-      {([1, -1] as const).map(direction => <button
-        key={direction}
-        type="button"
-        aria-label={`${direction > 0 ? "Increase" : "Decrease"} ${props["aria-label"]}`}
-        aria-controls={inputId}
-        disabled={unavailable || (direction > 0 ? props.max !== undefined && value >= Number(props.max) : props.min !== undefined && value <= Number(props.min))}
-        onClick={() => change(direction)}
-      >
-        <svg viewBox="0 0 12 8" aria-hidden="true"><path d={direction > 0 ? "M2 6 6 2 10 6" : "M2 2 6 6 10 2"} /></svg>
-      </button>)}
-    </span>
+    {button(-1)}
+    <input {...props} id={inputId} ref={input} type="number" onFocus={event => event.target.select()} onChange={event => onValueChange(event.target.value)} />
+    {button(1)}
   </span>;
 }

@@ -1,99 +1,112 @@
 import { useState } from "react";
-import { cardDef, RuleText } from "./Cards";
-import { NumberInput } from "./NumberInput";
+import { cardDef } from "./Cards";
+import { chapterName } from "./labels";
+import { Btn, Icon, Popup, ResourceTile } from "./ui";
 import type { KinCommonwealth, KinSnapshot, KinWorld } from "./types";
 
-export const chapterName = (chapter: string) => chapter.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ");
+export { chapterName };
+
+const CHAPTERS: Record<string, { color: string; icon: string; text: string }> = {
+  "new-dawn": { color: "#f3e6c4", icon: "leader", text: "Lead in most of the six areas." },
+  commonwealth: { color: "#a9dab1", icon: "gold", text: "Donate gold, or join the Opposition." },
+  kingdom: { color: "#f6e8a8", icon: "law", text: "One King, and Rebels who want the throne." },
+  empire: { color: "#e2a9a2", icon: "authority", text: "Win the neutral villages, and gather the most authority." },
+  exploration: { color: "#cfe0f5", icon: "ruins", text: "Explore the ruins and collect the relics." }
+};
 
 export function ChapterChoice({ snapshot, userId, send }: { snapshot: KinSnapshot; userId: string; send: (action: Record<string, unknown>) => void }) {
   const pending = snapshot.victory?.pending;
   if (!pending) return null;
-  const name = snapshot.seats.find(seat => seat.id === pending.player)?.username ?? pending.player;
-  return <section className="card kin-chapter-choice" aria-label="Next chapter">
-    <h2>Choose the next chapter</h2>
-    <p role="status">{pending.player === userId ? "Choose a chapter to continue the game." : `Waiting for ${name} to choose the next chapter.`}</p>
-    <div className="kin-payment-buttons">{pending.choices.filter(chapter => ["commonwealth", "kingdom", "new-dawn", "exploration"].includes(chapter)).map(chapter =>
-      <button key={chapter} type="button" className="primary" disabled={pending.player !== userId} onClick={() => send({ type: "chooseChapter", chapter })}>{chapterName(chapter)}</button>
+  const nameOf = (id: string) => snapshot.seats.find(seat => seat.id === id)?.username ?? id;
+  const mine = pending.player === userId;
+  return <div className="k-screen"><section className="k-panel k-slab kin-chapter-choice" aria-label="Next chapter">
+    <h1>Choose the next chapter</h1>
+    <p role="status">{mine ? "You won the last chapter. Choose how the game continues." : `Waiting for ${nameOf(pending.player)} to choose the next chapter.`}</p>
+    <div className="kin-chapters">{pending.choices.filter(chapter => chapter in CHAPTERS).map(chapter =>
+      <button key={chapter} type="button" className="kin-chapter k-slab" style={{ ["--face" as string]: CHAPTERS[chapter].color }} disabled={!mine} onClick={() => send({ type: "chooseChapter", chapter })}>
+        <Icon id={CHAPTERS[chapter].icon} size={64} /><h2>{chapterName(chapter)}</h2><span>{CHAPTERS[chapter].text}</span>
+      </button>
     )}</div>
-    {!!snapshot.victory?.history?.length && <ol>{snapshot.victory.history.map((entry, index) =>
-      <li key={index}>{chapterName(entry.chapter)}: {snapshot.seats.find(seat => seat.id === entry.winner)?.username ?? entry.winner} won in round {entry.round}.</li>
-    )}</ol>}
-  </section>;
+    {!!snapshot.victory?.history?.length && <><h2>So far</h2><ol className="k-list">{snapshot.victory.history.map((entry, index) =>
+      <li key={index}>{chapterName(entry.chapter)}: {nameOf(entry.winner)} won in round {entry.round}.</li>
+    )}</ol></>}
+  </section></div>;
 }
 
 export function CommonwealthBoard({ commonwealth, names }: { commonwealth: KinCommonwealth; names: Record<string, string> }) {
   const players = Object.keys(names).filter(player => !player.startsWith("kin:"));
   const eligible = (player: string | null) => !!player && player in commonwealth.gold;
   const total = Object.values(commonwealth.gold).reduce((sum, gold) => sum + gold, 0);
-  return <div className="kin-commonwealth">
-    <h3>Commonwealth marker</h3>
-    <ol className="kin-commonwealth-track" aria-label={`Commonwealth track: step ${commonwealth.step} of 10`}>
+  return <>
+    <ol className="k-track" aria-label={`Commonwealth track: step ${commonwealth.step} of 10`}>
       {Array.from({ length: 10 }, (_, index) => index + 1).map(step =>
-        <li key={step} aria-current={commonwealth.step === step ? "step" : undefined}>{step}{commonwealth.step === step && <strong title="Marker value">{commonwealth.value}</strong>}</li>
+        <li key={step} aria-current={commonwealth.step === step ? "step" : undefined}><span>{step}</span></li>
       )}
     </ol>
-    <p>Step <strong>{commonwealth.step}/10</strong> · Donation target: <strong>{commonwealth.value} gold</strong> (1–20)</p>
-    <div className="kin-commonwealth-parties">
+    <p className="k-inline">Next donation target: <Icon id="gold" size={24} /><strong>{commonwealth.value}</strong></p>
+    <div className="k-two">
       {[{ name: "Commonwealth", leader: commonwealth.leader, members: players.filter(player => commonwealth.members.includes(player)) },
         { name: "Opposition", leader: commonwealth.oppositionLeader, members: players.filter(player => !commonwealth.members.includes(player)) }].map(party =>
-        <section key={party.name}><h3>{party.name}</h3>
-          <p>Leader: <strong>{party.leader ? names[party.leader] ?? party.leader : "None"}</strong></p>
+        <section key={party.name} className="k-box"><h3>{party.name}</h3>
+          <p className="k-inline"><Icon id="leader" size={22} label="Leader" /><strong>{party.leader ? names[party.leader] ?? party.leader : "No leader"}</strong></p>
           <p>{party.members.map(player => names[player] ?? player).join(", ") || "No members"}</p>
         </section>
       )}
     </div>
-    <h3>Victory conditions — checked in this order</h3>
-    <p className="small">At the end of Control, the first satisfied condition wins. Vassals cannot win; their gold counts towards their lord.</p>
-    <ol className="kin-commonwealth-conditions">
+    <h3>How to win</h3>
+    <p className="k-note">Checked in this order at the end of Control. Vassals cannot win; their gold counts for their lord.</p>
+    <ol className="k-list">
       <li>Have more gold than all other players combined.</li>
       <li className={commonwealth.step === 10 && eligible(commonwealth.leader) ? "met" : ""}>Commonwealth leader: reach step 10.</li>
-      <li className={commonwealth.step === 1 && eligible(commonwealth.oppositionLeader) ? "met" : ""}>Opposition leader: be on step 1 (an Opposition leader must exist).</li>
+      <li className={commonwealth.step === 1 && eligible(commonwealth.oppositionLeader) ? "met" : ""}>Opposition leader: be on step 1.</li>
     </ol>
-    <table className="kin-victory-table">
-      <thead><tr><th scope="col">Eligible player</th><th scope="col">Gold, including vassals</th><th scope="col">All others</th></tr></thead>
+    <table className="k-table">
+      <thead><tr><th scope="col">Player</th><th scope="col">Gold, with vassals</th><th scope="col">All others</th></tr></thead>
       <tbody>{Object.entries(commonwealth.gold).map(([player, gold]) =>
-        <tr key={player}><th scope="row">{names[player] ?? player}</th><td className={gold > total - gold ? "most" : ""}>{gold}</td><td>{total - gold}</td></tr>
+        <tr key={player}><th scope="row">{names[player] ?? player}</th><td>{gold > total - gold ? <span className="k-lead">{gold}</span> : gold}</td><td>{total - gold}</td></tr>
       )}</tbody>
     </table>
-  </div>;
+  </>;
 }
 
 export function CommonwealthDecision({ world, seats, names, userId, send }: { world: KinWorld; seats: KinSnapshot["seats"]; names: Record<string, string>; userId: string; send: (action: Record<string, unknown>) => void }) {
-  const [amount, setAmount] = useState("0");
+  const [amount, setAmount] = useState(0);
   const play = world.play;
   if (!play) return null;
   const { schemer, oppose, donation } = play;
-  if (schemer) return <section className="kin-payment kin-commonwealth-prompt" aria-label="Cautious Schemer">
-    <h3>Cautious Schemer</h3>
-    <p>{names[schemer.player] ?? schemer.player}: take your turn last in {cardDef(schemer.event)?.name ?? schemer.event}, or keep natural order?</p>
-    {userId === schemer.player && <div className="kin-payment-buttons">
-      <button type="button" onClick={() => send({ type: "schemerRespond", last: false })}>Keep natural order</button>
-      <button type="button" className="primary" onClick={() => send({ type: "schemerRespond", last: true })}>Go last</button>
-    </div>}
-  </section>;
-  if (oppose) return <section className="kin-payment kin-commonwealth-prompt" aria-label="Oppose permission">
-    <h3>Oppose — permission</h3>
-    <p>{names[oppose.player] ?? oppose.player} wants to join the other party. Waiting for {names[oppose.leader] ?? oppose.leader} to approve.</p>
-    <p className="small">The activation source is already tapped. Declining still ends the opposing player's turn.</p>
-    {userId === oppose.leader && <div className="kin-payment-buttons">
-      <button type="button" onClick={() => send({ type: "opposeRespond", accept: false })}>Decline</button>
-      <button type="button" className="primary" onClick={() => send({ type: "opposeRespond", accept: true })}>Approve</button>
-    </div>}
-  </section>;
+  const nameOf = (id: string) => names[id] ?? id;
+  if (schemer) {
+    const mine = userId === schemer.player;
+    return <Popup title="Cautious Schemer" sub={mine ? "Your chapter effect" : `Waiting for ${nameOf(schemer.player)}`} tone="event" attention={mine} aside={mine ? "Choose" : `Waiting for ${nameOf(schemer.player)}`} footer={mine && <>
+      <Btn onClick={() => send({ type: "schemerRespond", last: false })}>Keep natural order</Btn>
+      <Btn primary onClick={() => send({ type: "schemerRespond", last: true })}>Go last</Btn>
+    </>}><p>{mine ? "Do you want" : `${nameOf(schemer.player)} may choose`} to take the last turn in {cardDef(schemer.event)?.name ?? schemer.event}, instead of following natural order{mine ? "?" : "."}</p></Popup>;
+  }
+  if (oppose) {
+    const mine = userId === oppose.leader;
+    return <Popup title="Oppose" sub="Control action · permission of the party leader" tone="control" attention={mine} aside={mine ? "Answer" : `Waiting for ${nameOf(oppose.leader)}`} footer={mine && <>
+      <Btn onClick={() => send({ type: "opposeRespond", accept: false })}>Decline</Btn>
+      <Btn primary onClick={() => send({ type: "opposeRespond", accept: true })}>Approve</Btn>
+    </>}>
+      <p><strong>{nameOf(oppose.player)}</strong> wants to join the other party. {mine ? "Do you allow it?" : `Waiting for ${nameOf(oppose.leader)} to approve.`}</p>
+      <p className="k-note">Their card is already tapped. If you decline, their turn still ends.</p>
+    </Popup>;
+  }
   if (!donation) return null;
+  const mine = play.turn === userId;
   const gold = seats.find(seat => seat.id === userId)?.resources.gold ?? 0;
-  const valid = amount !== "" && Number.isInteger(Number(amount)) && Number(amount) >= 0 && Number(amount) <= gold;
   const total = Object.values(donation.donations).reduce((sum, value) => sum + value, 0);
-  return <section className="kin-payment kin-commonwealth-prompt" aria-label="Commonwealth Donation">
-    <h3>Commonwealth Donation</h3>
-    <p role="status">{play.turn === userId ? `Choose how much gold to donate (you have ${gold}).` : `Waiting for ${names[play.turn] ?? play.turn} to donate.`}</p>
-    <p>Donated: {total} gold · Target: {world.commonwealth?.value ?? "?"} gold.</p>
-    <ol>{donation.order.map(player => <li key={player}>{names[player] ?? player}: {player in donation.donations ? `${donation.donations[player]} gold` : "pending"}</li>)}</ol>
-    {play.turn === userId && <div className="kin-payment-buttons">
-      <label>Gold <NumberInput aria-label="Gold to donate" min={0} max={gold} value={amount} onValueChange={setAmount} /></label>
-      <button type="button" className="primary" disabled={!valid} onClick={() => send({ type: "donate", gold: Number(amount) })}>Donate</button>
-      <button type="button" onClick={() => send({ type: "donate", gold: 0 })}>Donate nothing</button>
-    </div>}
-    <p className="small"><RuleText text="Donations leave your court. Half the total, rounded down, goes to the Commonwealth leader." /></p>
-  </section>;
+  return <Popup title="Commonwealth Donation" sub={mine ? "Event · choose how much you donate" : `Waiting for ${nameOf(play.turn)}`} tone="event" attention={mine} aside={mine ? "Donate" : `Waiting for ${nameOf(play.turn)}`} footer={mine && <>
+    <Btn onClick={() => send({ type: "donate", gold: 0 })}>Donate nothing</Btn>
+    <Btn primary off={amount < 1 && "Choose an amount first"} disabled={amount > gold} onClick={() => send({ type: "donate", gold: amount })}>Donate {amount > 0 ? amount : ""} gold</Btn>
+  </>}>
+    <div className="k-pay">
+      {mine && <ResourceTile id="gold" have={gold} max={gold} value={amount} onChange={setAmount} label="Gold to donate" />}
+      <div className="k-pay-main">
+        <p className="k-power-line"><Icon id="gold" size={34} /><strong>{total}</strong> of {world.commonwealth?.value ?? "?"} donated</p>
+        <ol className="k-list">{donation.order.map(player => <li key={player}>{nameOf(player)}: {player in donation.donations ? `${donation.donations[player]} gold` : "to do"}</li>)}</ol>
+        <p className="k-note">Donations leave your court. Half the total, rounded down, goes to the Commonwealth leader.</p>
+      </div>
+    </div>
+  </Popup>;
 }

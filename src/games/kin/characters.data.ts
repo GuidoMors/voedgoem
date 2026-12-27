@@ -444,7 +444,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Grand Works",
-        "text": "You may pay an [[authority]] to increase your votes during [[Council]] by 3.",
+        "text": "You may pay 1 [[influence]] to increase your votes during [[Council]] by 3.",
         "behavior": "grand-works"
       }
     ],
@@ -470,7 +470,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Beard of the Ages",
-        "text": "You may [[Recruit]] for 1 [[authority]].",
+        "text": "You may [[Recruit]] for 1 [[influence]].",
         "behavior": "beard-of-the-ages"
       }
     ],
@@ -497,7 +497,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Strategic Influence",
-        "text": "[1 [[authority]]]: Predict the number of [[hit]]s the opponent will roll in a [[Battle]] where this [[character]] is a [[general]]. If correct, [[block]] all hits dealt by the opponent.",
+        "text": "[1 [[influence]]]: Predict the number of [[hit]]s the opponent will roll in a [[Battle]] where this [[character]] is a [[general]]. If correct, [[block]] all hits dealt by the opponent.",
         "behavior": "strategic-influence"
       }
     ],
@@ -523,7 +523,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Heavenly Virtues",
-        "text": "[4 [[authority]]]: Convert a [[hostage]] in your [[court]] into a useable [[character]].",
+        "text": "[4 [[influence]]]: Convert a [[hostage]] in your [[court]] into a useable [[character]].",
         "behavior": "heavenly-virtues"
       }
     ],
@@ -549,7 +549,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Disloyal",
-        "text": "If unblocked hits are dealt to your [[army]] in combat with this [[character]] as its general, you must pay 1 [[authority]], or Bulu joins the opponent's [[court]].",
+        "text": "If unblocked hits are dealt to your [[army]] in combat with this [[character]] as its general, you must pay 1 [[influence]], or Bulu joins the opponent's [[court]].",
         "behavior": "disloyal"
       }
     ],
@@ -576,7 +576,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Long Reach",
-        "text": "When you [[Move]] using this [[character]], you may spend 1 [[authority]] to set this character's [[power]] to 6 for the Move.",
+        "text": "When you [[Move]] using this [[character]], you may spend 1 [[influence]] to set this character's [[power]] to 6 for the Move.",
         "behavior": "long-reach"
       }
     ],

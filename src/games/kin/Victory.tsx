@@ -1,120 +1,83 @@
-import { kinColor } from "./KinCard";
-import { chapterName, CommonwealthBoard } from "./Commonwealth";
-import { LawCard } from "./Council";
+import { Person } from "../../avatar/Avatar";
+import { kinColor } from "./colors";
+import { CommonwealthBoard } from "./Commonwealth";
+import { LAW_TRACKS } from "./Council";
+import { EmpireBoard } from "./Empire";
 import { ExplorationBoard } from "./Exploration";
+import { kinOfPlayer } from "./labels";
+import { cssVars, Icon } from "./ui";
 import type { KinArea, KinVictory, KinWorld } from "./types";
 
-const AREAS: { id: KinArea; name: string }[] = [
-  { id: "population", name: "Population" },
-  { id: "strength", name: "Army strength" },
-  { id: "treaties", name: "Treaties" },
-  { id: "mana", name: "Mana" },
-  { id: "technologies", name: "Technologies" },
-  { id: "relics", name: "Relics" }
+export const AREAS: { id: KinArea; name: string; icon: string }[] = [
+  { id: "population", name: "Population", icon: "citypoints" },
+  { id: "strength", name: "Army strength", icon: "strength" },
+  { id: "treaties", name: "Treaties", icon: "treaty" },
+  { id: "mana", name: "Mana", icon: "mana" },
+  { id: "technologies", name: "Technologies", icon: "technology" },
+  { id: "relics", name: "Relics", icon: "relic" }
 ];
 
-// New Dawn: the strict most in four of the six areas wins. A vassal's pieces count for their lord, so vassals have no column.
-function KingdomBoard({ world, names }: { world: Pick<KinWorld, "kingdom" | "lawList" | "activeLaws" | "lawDeck">; names: Record<string, string> }) {
+type VictoryWorld = Pick<KinWorld, "kins" | "kinPicks" | "commonwealth" | "kingdom" | "exploration" | "empire" | "buildings" | "blocks" | "lawList" | "activeLaws" | "lawDeck">;
+
+function KingdomBoard({ world, names }: { world: Pick<KinWorld, "kingdom" | "lawList" | "lawDeck">; names: Record<string, string> }) {
   const kingdom = world.kingdom;
   if (!kingdom) return null;
-  const laws = world.lawList ?? [];
-  const lawCards = (ids: string[]) => ids.map(id => <LawCard key={id} id={id} laws={laws} />);
+  const lawName = (id: string) => world.lawList?.find(law => law.id === id)?.name ?? id;
   const kingStrength = kingdom.strength[kingdom.king] ?? 0;
   const rebels = Object.keys(kingdom.strength).filter(player => player !== kingdom.king);
   const deckEmpty = world.lawDeck ? world.lawDeck.deck + world.lawDeck.discard === 0 : false;
-  return <div className="kin-kingdom-board">
-    <h3>The King</h3>
-    <p><strong>{names[kingdom.king] ?? kingdom.king}</strong> · Personal deployed strength: <strong>{kingdom.personalStrength[kingdom.king] ?? 0}</strong> · Royal faction strength: <strong>{kingStrength}</strong></p>
-    <h4>Direct vassals</h4>
-    {kingdom.directVassals.length
-      ? <ul>{kingdom.directVassals.map(player => <li key={player}>{names[player] ?? player}: personal deployed strength {kingdom.personalStrength[player] ?? 0}</li>)}</ul>
-      : <p className="small">No direct vassals.</p>}
-    <div className="kin-kingdom-tracks">
-      {[{ id: "rebel", title: "Rebel track" }, { id: "kingdom", title: "Kingdom track" }].map(track => {
-        const ids = kingdom[track.id as "rebel" | "kingdom"];
-        return <section className="kin-law-track" key={track.id}>
-          <h4>{track.title} ({ids.length})</h4>
-          <div className="kc-row">{lawCards(ids)}</div>
-          {ids.length === 0 && <p className="small">No laws enacted.</p>}
-        </section>;
-      })}
-    </div>
-    <h3>Rebels</h3>
-    {rebels.length
-      ? <table className="kin-victory-table">
-        <thead><tr><th scope="col">Player</th><th scope="col">Personal strength</th><th scope="col">Faction strength</th></tr></thead>
-        <tbody>{rebels.map(player => <tr key={player}>
-          <th scope="row">{names[player] ?? player}</th>
-          <td>{kingdom.personalStrength[player] ?? 0}</td>
-          <td className={kingdom.strength[player] > kingStrength ? "most" : ""}>{kingdom.strength[player] ?? 0}</td>
-        </tr>)}</tbody>
-      </table>
-      : <p className="small">There are no Rebels.</p>}
-    <h3>Victory conditions — checked in this order</h3>
-    <ol className="kin-kingdom-conditions">
-      <li className={deckEmpty ? "met" : ""}>The King wins when the law deck and discard pile are both empty ({world.lawDeck?.deck ?? "?"} in deck, {world.lawDeck?.discard ?? "?"} in discard).</li>
-      <li>A Rebel wins only with strictly more deployed world-board strength than the King and all the King's direct and indirect vassals combined, and strictly more than every other Rebel. Ties do not win; vassals cannot win.</li>
+  return <>
+    <p className="k-inline"><Icon id="leader" size={30} label="The King" /><strong>{names[kingdom.king] ?? kingdom.king}</strong> is the King</p>
+    <table className="k-table">
+      <thead><tr><th scope="col">Player</th><th scope="col">Own strength</th><th scope="col">With vassals</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">{names[kingdom.king] ?? kingdom.king} (King)</th><td>{kingdom.personalStrength[kingdom.king] ?? 0}</td><td><strong>{kingStrength}</strong></td></tr>
+        {kingdom.directVassals.map(player => <tr key={player}><th scope="row">{names[player] ?? player} (vassal)</th><td>{kingdom.personalStrength[player] ?? 0}</td><td>–</td></tr>)}
+        {rebels.map(player => <tr key={player}><th scope="row">{names[player] ?? player} (Rebel)</th><td>{kingdom.personalStrength[player] ?? 0}</td>
+          <td>{kingdom.strength[player] > kingStrength ? <span className="k-lead">{kingdom.strength[player]}</span> : kingdom.strength[player] ?? 0}</td></tr>)}
+      </tbody>
+    </table>
+    <div className="k-two">{LAW_TRACKS.map(track => <section key={track.id} className="k-box"><h3>{track.label}</h3>
+      {kingdom[track.id].length > 0 ? <ul className="k-list">{kingdom[track.id].map(id => <li key={id}>{lawName(id)}</li>)}</ul> : <p className="k-note">No laws enacted.</p>}
+    </section>)}</div>
+    <h3>How to win</h3>
+    <p className="k-note">Checked in this order at the end of Control.</p>
+    <ol className="k-list">
+      <li className={deckEmpty ? "met" : ""}>The King wins when the law deck and its discard pile are empty ({world.lawDeck?.deck ?? "?"} in the deck, {world.lawDeck?.discard ?? "?"} discarded).</li>
+      <li>A Rebel wins with more strength on the world board than the King and all the King's vassals together, and more than every other Rebel. Ties do not win; vassals cannot win.</li>
     </ol>
-  </div>;
+  </>;
 }
 
-export function VictoryPanel({ victory, names, world, showResult = true }: { victory: KinVictory; names: Record<string, string>; world: Pick<KinWorld, "kins" | "kinPicks" | "commonwealth" | "kingdom" | "exploration" | "blocks" | "lawList" | "activeLaws" | "lawDeck">; showResult?: boolean }) {
+// New Dawn: the strict most in four of the six areas wins. A vassal's pieces count for their lord, so vassals have no column.
+function NewDawnBoard({ victory, names, world }: { victory: KinVictory; names: Record<string, string>; world: VictoryWorld }) {
   const players = Object.keys(victory.standings);
-  const held = (player: string) => Object.values(victory.leaders).filter(leader => leader === player).length;
-  const { result } = victory;
-  return (
-    <section className="kin-victory" aria-label="Victory conditions">
-      <header className="kin-victory-heading">
-        <h2>{chapterName(victory.chapter)}</h2>
-        {victory.chapter === "new-dawn" && <p>Lead in <strong>{victory.needed} of {AREAS.length} areas</strong> to win.</p>}
-      </header>
-      {showResult && result && (
-        <div className="kin-victory-banner" role="status">
-          <h2>{names[result.winner] ?? "?"} wins the game</h2>
-          <p>{result.reason} {chapterName(result.chapter)} was won in round {result.round}.</p>
-        </div>
-      )}
-        {victory.chapter === "exploration"
-          ? <ExplorationBoard world={world} victory={victory} names={names} />
-          : victory.chapter === "kingdom" && world.kingdom
-          ? <KingdomBoard world={world} names={names} />
-          : victory.chapter === "commonwealth" && world.commonwealth
-          ? <CommonwealthBoard commonwealth={world.commonwealth} names={names} />
-          : victory.chapter === "new-dawn" && <table className="kin-victory-table">
-          <thead>
-            <tr>
-              <th scope="col">Area</th>
-              {players.map(player => {
-                const kin = world.kins.find(entry => entry.id === world.kinPicks[player]);
-                return <th scope="col" key={player} style={kin ? {
-                  backgroundColor: kinColor(kin),
-                  color: ["pink", "light blue", "yellow", "grey"].includes(kin.color) ? "#221a10" : "#fff"
-                } : undefined}>{names[player] ?? "?"}</th>;
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {AREAS.map(area => {
-              const highest = Math.max(...players.map(player => victory.standings[player][area.id]));
-              const tied = players.filter(player => victory.standings[player][area.id] === highest);
-              return (
-              <tr key={area.id}>
-                <th scope="row">{area.name}</th>
-                {players.map(player => {
-                  const sharedFirst = tied.length > 1 && tied.includes(player);
-                  const leader = victory.leaders[area.id] === player;
-                  return <td key={player} className={sharedFirst ? "tied" : leader ? "most" : ""} title={sharedFirst ? "Tied for first place" : leader ? "Sole leader" : undefined}>{victory.standings[player][area.id]}</td>;
-                })}
-              </tr>
-            );})}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Areas led</th>
-              {players.map(player => <td key={player}><strong>{held(player)} / {victory.needed}</strong></td>)}
-            </tr>
-          </tfoot>
-        </table>}
-    </section>
-  );
+  return <table className="k-standings">
+    <thead><tr>
+      <th scope="col">Lead in {victory.needed} of {AREAS.length} areas</th>
+      {players.map(player => <th scope="col" key={player} title={names[player]}><Person id={player} name={names[player] ?? "?"} size={27} /><i style={cssVars({ background: kinColor(kinOfPlayer(world, player)) })} /></th>)}
+    </tr></thead>
+    <tbody>{AREAS.map(area => {
+      const highest = Math.max(...players.map(player => victory.standings[player][area.id]));
+      const tied = players.filter(player => victory.standings[player][area.id] === highest);
+      return <tr key={area.id}>
+        <th scope="row"><Icon id={area.icon} size={28} />{area.name}</th>
+        {players.map(player => {
+          const amount = victory.standings[player][area.id];
+          const shared = highest > 0 && tied.length > 1 && tied.includes(player);
+          return <td key={player} title={shared ? "Tied for first place: nobody leads" : undefined}>{victory.leaders[area.id] === player ? <span className="k-lead" title="Leads this area">{amount}</span> : amount}</td>;
+        })}
+      </tr>;
+    })}</tbody>
+    <tfoot><tr><th scope="row">Areas led</th>{players.map(player => <td key={player}>{Object.values(victory.leaders).filter(leader => leader === player).length}</td>)}</tr></tfoot>
+  </table>;
+}
+
+// How far everybody is in the current chapter, and how it is won.
+export function VictoryPanel({ victory, names, world }: { victory: KinVictory; names: Record<string, string>; world: VictoryWorld }) {
+  return victory.chapter === "exploration" ? <ExplorationBoard world={world} victory={victory} names={names} />
+    : victory.chapter === "empire" && world.empire ? <EmpireBoard world={world} victory={victory} names={names} />
+    : victory.chapter === "kingdom" && world.kingdom ? <KingdomBoard world={world} names={names} />
+    : victory.chapter === "commonwealth" && world.commonwealth ? <CommonwealthBoard commonwealth={world.commonwealth} names={names} />
+    : <NewDawnBoard victory={victory} names={names} world={world} />;
 }

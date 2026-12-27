@@ -119,7 +119,7 @@ const ALIASES: Record<string, string> = {
   plains: "tile type", farmland: "tile type", river: "4. rivers",
   building: "tile building", "path building": "edge building",
   "armies can be moved onto this tile": "tile building",
-  authority: "influence", vassal: "vassal treaty", dedication: "treaty",
+  vassal: "vassal treaty", dedication: "treaty",
   universal: "archetype", resource: "basic resource", distance: "tile distance",
   "law card": "law deck", "natural turn": "natural order", "of power": "power",
   "treaties held": "treaty", revoked: "revoke", "unblocked hit": "unblocked hits",

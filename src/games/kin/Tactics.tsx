@@ -1,57 +1,64 @@
 import { useState } from "react";
+import { CardShell, fitText, RuleText } from "./Cards";
 import { NumberInput } from "./NumberInput";
-import type { KinAuction, KinAuctionResult, KinPlay, KinTacticCard, KinWorld } from "./types";
+import { Btn, Choices, Icon, Popup } from "./ui";
+import type { KinAuction, KinAuctionResult, KinPlay, KinTacticCard, KinTacticOption, KinWorld } from "./types";
 
 type Send = (action: Record<string, unknown>) => void;
+type Names = Record<string, string>;
 
 const nameOf = (list: KinTacticCard[] | undefined, id: string) => (id === "secret" ? "Secret tactics card" : list?.find(card => card.id === id)?.name ?? id);
 
-export function AuctionPanel({ auction, world, names, userId, gold, send }: { auction: KinAuction; world: KinWorld; names: Record<string, string>; userId: string; gold: number; send: Send }) {
+function TacticCard({ card, type = "tactics", state }: { card: KinTacticCard; type?: "tactics" | "subterfuge"; state?: { selectable?: boolean; selected?: boolean; disabledReason?: string; onClick?: () => void } }) {
+  return <CardShell type={type} label={type === "tactics" ? "Tactics" : "Subterfuge"} name={card.name} size={fitText(card.text)} state={state}
+    info={<p>{type === "tactics" ? "Everybody can see this card. It is discarded after use." : "Only you can see this card."}</p>}>
+    <h3>{card.name}</h3><hr /><div className="kc-text"><p><RuleText text={card.text} /></p></div>
+  </CardShell>;
+}
+const HIDDEN = (owner: string) => <CardShell type="subterfuge" label="Subterfuge" name="Hidden subterfuge card" className="kc-back"><h3>?</h3><hr /><div className="kc-text"><p>{owner}'s hidden card.</p></div></CardShell>;
+
+export function AuctionPanel({ auction, world, names, userId, gold, send }: { auction: KinAuction; world: KinWorld; names: Names; userId: string; gold: number; send: Send }) {
   const [amount, setAmount] = useState(auction.bid + 1);
   const mine = auction.active[0] === userId;
   const bid = Math.max(auction.bid + 1, amount);
+  const waiting = `Waiting for ${auction.active[0] ? names[auction.active[0]] ?? "?" : "the auction to end"}`;
+  const secret = auction.card === "secret";
+  const card = world.tacticsList?.find(entry => entry.id === auction.card) ?? { id: auction.card, name: nameOf(world.tacticsList, auction.card), text: secret ? "The winner draws a card from the subterfuge deck. Only they can see it." : "" };
   return (
-    <div className="kin-payment">
-      <h3>Tactician auction: {nameOf(world.tacticsList, auction.card)}</h3>
-      <p className="small">
-        Current bid: {auction.bid} gold{auction.leader ? ` by ${names[auction.leader] ?? "?"}` : " (no bids yet)"}. Still in: {auction.active.map(id => names[id] ?? "?").join(", ") || "nobody"}.
-      </p>
-      {mine ? (
-        <div className="kin-payment-row">
-          <span className="small">Bid <NumberInput aria-label="Bid" min={auction.bid + 1} max={gold} value={bid} onValueChange={value => setAmount(Math.floor(Number(value) || 0))} /></span>
-          <button type="button" className="primary" disabled={bid > gold} onClick={() => send({ type: "bid", amount: bid })}>Bid {bid}</button>
-          <button type="button" onClick={() => send({ type: "fold" })}>Fold</button>
+    <Popup title="Tactician" sub="Event · the highest bid wins the card" tone="event" attention={mine} aside={mine ? "Bid or fold" : waiting} footer={mine ? <>
+      <span className="k-grow" />
+      <Btn onClick={() => send({ type: "fold" })}>Fold</Btn>
+      <Btn primary off={bid > gold && "You do not have that much gold"} onClick={() => send({ type: "bid", amount: bid })}>Bid {bid} gold</Btn>
+    </> : <strong className="k-grow">{waiting}.</strong>}>
+      <div className="k-pay">
+        <div className="k-pay-card"><TacticCard card={card} type={secret ? "subterfuge" : "tactics"} /></div>
+        <div className="k-pay-main">
+          <section><h4 className="k-caps">Highest bid</h4><p className="k-power-line"><Icon id="gold" size={34} /><strong>{auction.bid}</strong> {auction.leader ? `by ${names[auction.leader] ?? "?"}` : "nobody has bid yet"}</p></section>
+          <section><h4 className="k-caps">Still in</h4><p>{auction.active.map(id => names[id] ?? "?").join(", ") || "Nobody"}</p></section>
+          {mine && <section><h4 className="k-caps">Your bid · you have {gold} gold</h4><NumberInput aria-label="Bid" min={auction.bid + 1} max={gold} value={bid} onValueChange={value => setAmount(Math.floor(Number(value) || 0))} /></section>}
         </div>
-      ) : (
-        <p className="small muted">Waiting for {auction.active[0] ? names[auction.active[0]] ?? "?" : "the auction to resolve"}.</p>
-      )}
-    </div>
+      </div>
+    </Popup>
   );
 }
 
-export function AuctionResultBanner({ result, world, names, onClose }: { result: KinAuctionResult; world: KinWorld; names: Record<string, string>; onClose: () => void }) {
-  return (
-    <div className="kin-victory-banner" role="status">
-      <p>{result.winner ? `${names[result.winner] ?? "?"} won the ${nameOf(world.tacticsList, result.card)} for ${result.bid} gold.` : `Nobody bid: the ${nameOf(world.tacticsList, result.card)} was discarded.`}</p>
-      <button type="button" onClick={onClose}>Close</button>
-    </div>
-  );
+export const auctionText = (result: KinAuctionResult, world: KinWorld, names: Names) => result.winner
+  ? `${names[result.winner] ?? "?"} won the ${nameOf(world.tacticsList, result.card)} for ${result.bid} gold.`
+  : `Nobody bid: the ${nameOf(world.tacticsList, result.card)} was discarded.`;
+
+function PlayPopup({ card, option, onPlay, onClose }: { card: KinTacticCard; option: KinTacticOption; onPlay: (target?: string) => void; onClose: () => void }) {
+  const [target, setTarget] = useState(option.targets?.length === 1 ? option.targets[0].id : "");
+  return <Popup title={card.name} sub="Tactics card" tone="tactics" onClose={onClose} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn primary off={!!option.targets && !target && "Choose a target first"} onClick={() => onPlay(option.targets ? target : undefined)}>Play</Btn></>}>
+    <p><RuleText text={card.text} /></p>
+    {option.targets && <Choices label="Target" options={option.targets} value={target} onChange={setTarget} />}
+  </Popup>;
 }
 
-export function NoticeBanner({ text, onClose }: { text: string; onClose: () => void }) {
-  return (
-    <div className="kin-victory-banner" role="status">
-      <p>{text}</p>
-      <button type="button" onClick={onClose}>Close</button>
-    </div>
-  );
-}
-
-// Tactics cards lie open; subterfuge cards are shown only to their holder.
+// Tactics cards lie open; subterfuge cards are shown only to their holder. Clicking a playable card opens its popup.
 export function TacticsPanel({ world, play, names, userId, player, myTurn, graphiscopeSelected, graphiscopeUsable, onGraphiscope, send }: {
   world: KinWorld;
   play: KinPlay | null;
-  names: Record<string, string>;
+  names: Names;
   userId: string;
   player: string;
   myTurn: boolean;
@@ -60,61 +67,22 @@ export function TacticsPanel({ world, play, names, userId, player, myTurn, graph
   onGraphiscope: () => void;
   send: Send;
 }) {
-  const [targets, setTargets] = useState<Record<string, string>>({});
-  const tactics = world.tactics;
-  const subterfuge = world.subterfuge;
-  const hands = (tactics?.hands[player] ?? []).length > 0 ? [[player, tactics!.hands[player]] as [string, string[]]] : [];
-  const mine = player === userId ? subterfuge?.mine ?? [] : [];
-  const others = player !== userId && (subterfuge?.counts[player] ?? 0) > 0 ? [[player, subterfuge!.counts[player]] as [string, number]] : [];
-  const options = play?.tacticOptions ?? [];
-  const textOf = (id: string) => world.tacticsList?.find(card => card.id === id)?.text ?? "";
-  return (
-    <div className="kin-tactics">
-      <h3>Tactics &amp; subterfuge</h3>
-      <p className="small muted">Tactics deck: {tactics?.deck ?? 0} cards, {tactics?.discard ?? 0} discarded.</p>
-      {hands.length === 0 && mine.length === 0 && others.length === 0 && <p className="muted">No tactics or subterfuge cards in this court.</p>}
-      <div className="kc-row">
-        {hands.flatMap(([owner, cards]) => cards.map((card, index) => {
-          const option = owner === userId && myTurn ? options.find(entry => entry.card === card) : undefined;
-          const chosen = targets[card] ?? option?.targets?.[0]?.id ?? "";
-          const graphiscope = card === "graphiscope" && owner === userId;
-          const reason = graphiscope
-            ? (graphiscopeUsable ? undefined : "Choose an action card first; the Graphiscope then pays as a power 2 activation card.")
-            : owner !== userId ? undefined : option ? (option.playable ? undefined : "Not playable right now.") : myTurn ? "Not playable right now." : "You can play tactics cards on your own turn.";
-          return (
-            <article key={`${card}-${index}`} className={`kc kc-tactic ${graphiscope && graphiscopeUsable ? "selectable" : ""} ${graphiscopeSelected && graphiscope ? "chosen" : ""} ${reason ? "unavailable" : ""}`} aria-label={nameOf(world.tacticsList, card)} onClick={graphiscope && graphiscopeUsable ? onGraphiscope : undefined}>
-              <span className="kc-kind">Tactics</span>
-              <h4>{nameOf(world.tacticsList, card)}</h4>
-              <p className="kc-text">{textOf(card)}</p>
-              {option && !graphiscope && (
-                <>
-                  {option.targets && (
-                    <select value={chosen} onChange={event => setTargets({ ...targets, [card]: event.target.value })}>
-                      {option.targets.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}
-                    </select>
-                  )}
-                  <button type="button" className="primary" disabled={!option.playable || (!!option.targets && !chosen)} onClick={() => send({ type: "playTactic", card, target: option.targets ? chosen : undefined })}>Play</button>
-                </>
-              )}
-              {reason && <span className="kc-disabled-pill" title={reason} tabIndex={0}>Disabled</span>}
-            </article>
-          );
-        }))}
-        {mine.map((card, index) => (
-          <article key={`s-${card}-${index}`} className="kc kc-subterfuge" aria-label={nameOf(world.subterfugeList, card)}>
-            <span className="kc-kind">Subterfuge · hidden from others</span>
-            <h4>{nameOf(world.subterfugeList, card)}</h4>
-            <p className="kc-text">{world.subterfugeList?.find(entry => entry.id === card)?.text}</p>
-          </article>
-        ))}
-        {others.flatMap(([owner, count]) => Array.from({ length: count }, (_, index) => (
-          <article key={`h-${owner}-${index}`} className="kc kc-subterfuge kc-back" aria-label="Hidden subterfuge card">
-            <span className="kc-kind">Subterfuge</span>
-            <h4>?</h4>
-            <p className="kc-text">{names[owner] ?? "?"}'s hidden card.</p>
-          </article>
-        )))}
-      </div>
-    </div>
-  );
+  const [open, setOpen] = useState<string | null>(null);
+  const own = player === userId;
+  const cardOf = (list: KinTacticCard[] | undefined, id: string) => list?.find(card => card.id === id) ?? { id, name: id, text: "" };
+  const optionOf = (id: string) => own && myTurn ? play?.tacticOptions?.find(entry => entry.card === id) : undefined;
+  const openOption = open ? optionOf(open) : undefined;
+  return <>
+    {(world.tactics?.hands[player] ?? []).map((id, index) => {
+      const graphiscope = id === "graphiscope" && own;
+      const playable = graphiscope ? graphiscopeUsable : !!optionOf(id)?.playable;
+      const reason = !own || playable ? undefined
+        : graphiscope ? "Choose an action card first; the Graphiscope then pays as a power 2 activation card."
+        : myTurn ? "Not playable right now." : "You can play tactics cards on your own turn.";
+      return <TacticCard key={`${id}-${index}`} card={cardOf(world.tacticsList, id)} state={{ selectable: playable, selected: graphiscope && graphiscopeSelected, disabledReason: reason, onClick: graphiscope ? onGraphiscope : () => setOpen(id) }} />;
+    })}
+    {own && (world.subterfuge?.mine ?? []).map((id, index) => <TacticCard key={`s-${id}-${index}`} type="subterfuge" card={cardOf(world.subterfugeList, id)} />)}
+    {!own && Array.from({ length: world.subterfuge?.counts[player] ?? 0 }, (_, index) => <span key={`h-${index}`}>{HIDDEN(names[player] ?? "?")}</span>)}
+    {open && openOption?.playable && <PlayPopup card={cardOf(world.tacticsList, open)} option={openOption} onClose={() => setOpen(null)} onPlay={target => { send({ type: "playTactic", card: open, target }); setOpen(null); }} />}
+  </>;
 }
