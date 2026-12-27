@@ -57,7 +57,6 @@ export function AuthPage({ onAuthenticated }: { onAuthenticated: (user: User) =>
           {mode === "login" && <button type="button" className="link" onClick={() => switchMode("register")}>Create account</button>}
           {mode === "login" && <button type="button" className="link" onClick={() => switchMode("reset")}>Recover account</button>}
         </div>
-        <p className="muted">Your account also works on CommonTime.</p>
       </form>
     </div>
   );
