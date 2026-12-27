@@ -1,9 +1,13 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { normalize, slugify, type Block, type Doc, type Rulebook as Book } from "./rulebookParser";
+import { slugify, type Block, type Doc, type Rulebook as Book } from "./rulebookParser";
 import { book } from "./rulebookData";
-import { GameCard, RESOURCE_COLORS, ResourceIcon, RuleText } from "./Cards";
+import { lawText } from "./Council";
+import { CardShell, fitText, GameCard, IconWord, RuleText } from "./Cards";
 import { CharacterCard } from "./CharacterCard";
-import { kinColor, kinImage } from "./KinCard";
+import { INK, kinColor, WHITE } from "./colors";
+import { wordIcon } from "./icons";
+import { kinImage } from "./KinCard";
+import { cssVars, Icon, InfoTip } from "./ui";
 import { CHARACTERS } from "./characters.data";
 import { START_SETUPS, cardById, type CardDef, type StartingSetup } from "./cards.data";
 import type { KinInfo } from "./types";
@@ -13,7 +17,9 @@ interface Pos {
   id?: string;
 }
 
-function inline(text: string, go: (doc: string, id: string) => void, key = "i"): ReactNode[] {
+function inline(raw: string, go: (doc: string, id: string) => void, key = "i"): ReactNode[] {
+  // The Shrine has no drawn icon; its name says enough.
+  const text = raw.replace(/\s*🪬/gu, "");
   const out: ReactNode[] = [];
   const re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\*\*(.+?)\*\*|`([^`]+)`|\*(.+?)\*/g;
   let last = 0;
@@ -24,18 +30,11 @@ function inline(text: string, go: (doc: string, id: string) => void, key = "i"):
     if (m[1] !== undefined) {
       const label = (m[2] ?? m[1]).trim();
       const t = book.resolve(m[1].trim());
-      const icon = t?.icon ?? book.glossary.get(normalize(m[1]))?.icon;
-      const color = t?.color ?? book.glossary.get(normalize(m[1]))?.color;
-      if (icon && color && RESOURCE_COLORS[color] && normalize(m[1]) !== "warp") {
-        out.push(<ResourceIcon key={k} icon={icon} color={color} name={m[1].trim()} />);
-        last = m.index! + m[0].length;
-        // "[[gear]]s" is just the icon
-        if (/^s(?![A-Za-z])/.test(text.slice(last))) last++;
-        continue;
-      }
+      const icon = wordIcon(m[1]) ?? wordIcon(label);
+      const words = icon ? <IconWord icon={icon}>{label}</IconWord> : label;
       out.push(t
-        ? <a key={k} className={`rb-link ${t.color ?? ""}`} href={`#${t.id}`} onClick={e => { e.preventDefault(); go(t.doc, t.id); }}>{icon && <span className={`rb-icon${t.building ? " kin-building-icon" : ""}`}>{icon}</span>}{label}</a>
-        : <span key={k} className="rb-link dead">{label}</span>);
+        ? <a key={k} className="rb-link" href={`#${t.id}`} onClick={e => { e.preventDefault(); go(t.doc, t.id); }}>{words}</a>
+        : <span key={k}>{words}</span>);
     } else if (m[3] !== undefined) out.push(<strong key={k}>{inline(m[3], go, k)}</strong>);
     else if (m[4] !== undefined) out.push(<code key={k}>{m[4]}</code>);
     else out.push(<em key={k}>{inline(m[5], go, k)}</em>);
@@ -47,7 +46,7 @@ function inline(text: string, go: (doc: string, id: string) => void, key = "i"):
 
 function Heading({ b, go }: { b: Extract<Block, { t: "h" }>; go: (d: string, i: string) => void }) {
   const [name] = b.text.split("|").map(s => s.trim());
-  const icon = book.resolve(name)?.icon ?? book.glossary.get(normalize(name))?.icon;
+  const icon = wordIcon(name.replace(/\[\[|\]\]/g, ""));
   const level = b.id.startsWith("glossary--") && b.level === 2 ? 3 : b.level;
   const Tag = `h${Math.min(level + 1, 6)}` as "h2";
  return (
@@ -55,34 +54,9 @@ function Heading({ b, go }: { b: Extract<Block, { t: "h" }>; go: (d: string, i: 
     id={b.id}
     className={`rb-h rb-h${level}`}
   >
-    {icon && (
-      <span className={`rb-icon${book.resolve(name)?.building ? " kin-building-icon" : ""}`}>
-        {icon}
-      </span>
-    )}
-
+    {icon && <Icon id={icon} size={level > 2 ? 26 : 34} className="rb-icon" />}
     {inline(name, go, b.id)}
-
-    {b.notes && b.notes.length > 0 && (
-      <span
-        className="rb-info"
-        tabIndex={0}
-        aria-label="Notes"
-      >
-        ⓘ
-
-        <span
-          className="rb-info-tip"
-          role="tooltip"
-        >
-          {b.notes.map((n, i) => (
-            <span key={i}>
-              {inline(n, go, `${b.id}n${i}`)}
-            </span>
-          ))}
-        </span>
-      </span>
-    )}
+    {b.notes && b.notes.length > 0 && <InfoTip label={`Notes about ${name}`}>{b.notes.map((n, i) => <p key={i}>{inline(n, go, `${b.id}n${i}`)}</p>)}</InfoTip>}
   </Tag>
 );
 }
@@ -237,17 +211,14 @@ export function RulebookView({ book: b = book, jump }: { book?: Book; jump?: { d
     const kinColorName = isChapter || (node.doc.file.startsWith("12-") && !node.doc.file.startsWith("12-0"))
       ? node.doc.blocks.map(b => b.t === "p" ? /^Color:\s*(.+)$/i.exec(b.text)?.[1].trim().toLowerCase() : undefined).find(Boolean) : undefined;
     const chapterColors: Record<string, string> = { white: "#fffaf0", green: "#2e6b3a", "dark yellow": "#b79525", "dark red": "#8e1b1b", "dark light blue": "#5798b5", "dark grey": "#555b64" };
-    const tint = kinColorName ? (isChapter ? chapterColors[kinColorName] : undefined) ?? kinColor({ id: "", name: node.doc.title, color: kinColorName }) : undefined;
+    const tint = kinColorName ? (isChapter ? chapterColors[kinColorName] : undefined) ?? kinColor({ color: kinColorName }) : undefined;
     const light = ["white", "pink", "light blue", "yellow", "grey", "dark yellow", "dark light blue"].includes(kinColorName ?? "");
-    const tabStyle = tint ? { "--rb-kin": tint, "--rb-kin-text": light ? "#221a10" : "#fff" } as React.CSSProperties : undefined;
-    const cardTab = node.doc.file === "10-1-neutral-characters.md" ? "rb-neutral-tab"
-      : node.doc.file === "03-1-events.md" ? "rb-event-tab"
-      : node.doc.file === "03-2-actions.md" ? "rb-actions-tab" : "";
+    const tabStyle = tint ? cssVars({ "--tab": tint, "--tab-ink": light ? INK : WHITE }) : undefined;
     return (
     <Fragment key={node.doc.slug}>
       <div className="rb-tab-row" style={{ "--rb-depth": node.depth } as React.CSSProperties}>
 
-        <button className={`rb-tab ${tint ? "rb-kin-tab" : ""} ${cardTab ? `rb-card-tab ${cardTab}` : ""} ${node.doc.slug === doc.slug ? "active" : ""}`} style={tabStyle} onClick={() => { setHistory(h => [...h, pos]); setPos({ doc: node.doc.slug }); }}>{node.doc.title}</button>
+        <button className={`rb-tab ${node.doc.slug === doc.slug ? "active" : ""}`} aria-current={node.doc.slug === doc.slug ? "page" : undefined} style={tabStyle} onClick={() => { setHistory(h => [...h, pos]); setPos({ doc: node.doc.slug }); }}>{node.doc.title}</button>
                   
         {node.children.length > 0 ? (
             <button
@@ -354,7 +325,7 @@ export function RulebookView({ book: b = book, jump }: { book?: Book; jump?: { d
         const loreText = (() => {
           if (!lore || next.t !== "quote") return "";
           const labelled = (label: string) => next.lines.map(l => l.match(/^([\w ]+):\s*(.*)$/)).find(m => m && m[1].toLowerCase() === label)?.[2];
-          if (lore === "law") return next.lines.join(" ");
+          if (lore === "law") return lawText(next.lines);
           const short = labelled("short description");
           // A subterfuge's short description is followed by a "Then:" line.
           const then = labelled("then");
@@ -362,11 +333,11 @@ export function RulebookView({ book: b = book, jump }: { book?: Book; jump?: { d
           return short ?? labelled("effect") ?? "";
         })();
         run.push(lore && loreText
-          ? <div key={i + 1} id={blk.id} className="rb-gamecard"><article className={`kc kc-${lore}`}><span className="kc-kind">{lore === "law" ? "Law" : lore === "tactic" ? "Tactics" : "Subterfuge"}</span><h4>{name}</h4>{loreText.split("\n").map((part, n) => <p key={n} className="kc-text"><RuleText text={part} /></p>)}</article></div>
+          ? <div key={i + 1} id={blk.id} className="rb-gamecard"><CardShell type={lore === "tactic" ? "tactics" : lore} label={lore === "law" ? "Law" : lore === "tactic" ? "Tactics" : "Subterfuge"} name={name} size={fitText(loreText)}><h3>{name}</h3><hr /><div className="kc-text">{loreText.split("\n").map((part, n) => <p key={n}><RuleText text={part} /></p>)}</div></CardShell></div>
           : character
           ? <div key={i + 1} id={blk.id} className="rb-gamecard"><CharacterCard def={character} kins={charKins} state="claimed" /></div>
           : def
-          ? <div key={i + 1} id={blk.id} className="rb-gamecard"><GameCard def={def} kins={kinsOf(doc, def)} giver={def.kind === "treaty" ? "#c9443a" : undefined} /></div>
+          ? <div key={i + 1} id={blk.id} className="rb-gamecard"><GameCard def={def} kins={kinsOf(doc, def)} /></div>
           : <BlockView key={i + 1} b={next} head={blk} k={`${doc.slug}${i + 1}`} go={go} />);
         i++;
         continue;
@@ -390,7 +361,6 @@ export function RulebookView({ book: b = book, jump }: { book?: Book; jump?: { d
           <button onClick={back} disabled={history.length === 0} title={previous ? `Back to ${previous.title}` : undefined}>
             {previous ? <>← Back to <strong>{previous.title}</strong></> : "← Back"}
           </button>
-          <span className="rb-logo">❖</span>
         </div>
       </div>
       <div className="rb-body" ref={body}>

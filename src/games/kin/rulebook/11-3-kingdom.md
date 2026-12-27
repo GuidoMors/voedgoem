@@ -5,8 +5,7 @@ Color: dark yellow
 ## Rules: 
 The leader is the King. 
 Publicize the [[Vassal Diplomacy]] technology if it isn't already. This chapter does not publicize [[Council Science]].
-All players discard their Vassal Ban if they have any.
-First dissolve all existing [[Vassal Treaty]] cards without breaking penalties, including any given by the King. Then every player other than the King automatically gives their Vassal Treaty to the King, without Barter, payment, or consent.
+All treaties and bans have been dissolved, as at the start of every chapter. Then every player other than the King automatically gives their Vassal Treaty to the King, without Barter, payment, or consent.
 Discard the currently enacted law, then shuffle the law deck discard pile into the law deck.
 
 Normal technology requirements for unlocking [[Council]] still apply. If Council has not been unlocked, its event cannot be triggered. Whenever Council is held, the King chooses the enacted law even if another player privately owns Council Science.
@@ -67,4 +66,4 @@ A Vassal cannot win. If both conditions are satisfied, the King's condition take
 
 ## Cleanup: 
 When this Chapter ends, remove all chapter components.
-Return all laws from both tracks to the law discard pile, then shuffle the discard pile into the regular law deck. Public Vassal Diplomacy and existing Vassal Treaties remain in play.
+Return all laws from both tracks to the law discard pile, then shuffle the discard pile into the regular law deck. Public Vassal Diplomacy remains in play. The Vassal Treaties are dissolved when the next chapter starts, like all other treaties.

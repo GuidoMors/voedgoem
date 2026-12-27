@@ -6,12 +6,26 @@ const DRAG_THRESHOLD = 4;
 const INTERACTIVE = "button, input, select, textarea, a, label, [role='button']";
 
 export interface PlaneView { x: number; y: number; k: number }
-const HOME: PlaneView = { x: 0, y: 0, k: 0.75 };
+const HOME: PlaneView = { x: 0, y: 96, k: 0.94 };
+// The free part of the screen, between the panels of the game that lie on top of the plane.
+function freeArea(element: HTMLElement) {
+  const bounds = element.getBoundingClientRect();
+  const panel = (selector: string) => element.closest(".kin-main")?.querySelector(selector)?.getBoundingClientRect();
+  return {
+    bounds,
+    left: Math.max(bounds.left, panel(".kin-main-left:not(.collapsed)")?.right ?? bounds.left),
+    right: Math.min(bounds.right, panel(".kin-main-right:not(.collapsed)")?.left ?? bounds.right),
+    top: panel(".k-top")?.bottom ?? bounds.top,
+    bottom: panel(".k-court:not(.closed)")?.top ?? panel(".k-bar")?.top ?? bounds.bottom
+  };
+}
 const clamp = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 
 // An endless plane: drag anywhere that is not a control to pan, use the wheel or the buttons to zoom. Clicks on its contents still work.
-export function Plane({ children, focusKey, initialView, onViewChange }: {
+export function Plane({ children, fit, focusKey, initialView, onViewChange }: {
   children: ReactNode;
+  // Start with the full width of the contents between the panels, instead of the world board that runs under them.
+  fit?: boolean;
   focusKey?: string;
   initialView?: PlaneView;
   onViewChange?: (view: PlaneView) => void;
@@ -26,12 +40,18 @@ export function Plane({ children, focusKey, initialView, onViewChange }: {
   const homeView = (): PlaneView => {
     const element = viewport.current;
     if (!element || !content.current) return HOME;
-    const bounds = element.getBoundingClientRect();
-    const game = element.closest(".kin-main");
-    const left = game?.querySelector(".kin-main-left:not(.collapsed)")?.getBoundingClientRect();
-    const right = game?.querySelector(".kin-main-right:not(.collapsed)")?.getBoundingClientRect();
-    const center = (Math.max(bounds.left, left?.right ?? bounds.left) + Math.min(bounds.right, right?.left ?? bounds.right)) / 2;
-    return { x: center - bounds.left - content.current.scrollWidth * HOME.k / 2, y: 0, k: HOME.k };
+    const area = freeArea(element);
+    const y = area.top - area.bounds.top + (fit ? 16 : 8);
+    // What lies next to the World board does not count for its width.
+    const width = fit ? content.current.scrollWidth : content.current.offsetWidth;
+    if (!fit) {
+      const k = Math.max(HOME.k, 760 / width);
+      return { x: (area.bounds.width - width * k) / 2, y, k };
+    }
+    const margin = 24;
+    const room = area.right - area.left - 2 * margin;
+    const k = Math.min(0.9, Math.max(0.42, room / width));
+    return { x: area.left - area.bounds.left + margin + Math.max(0, (room - width * k) / 2), y, k };
   };
 
   useLayoutEffect(() => {
@@ -44,16 +64,26 @@ export function Plane({ children, focusKey, initialView, onViewChange }: {
     if (focusKey === undefined) return;
     const frame = requestAnimationFrame(() => {
       const element = viewport.current;
-      const target = element?.querySelector(".kc.selectable, .kin-army-pickable, .kin-spot, .kin-spot-line");
-      if (!element || !target) return;
-      const bounds = element.getBoundingClientRect();
-      const game = element.closest(".kin-main");
-      const left = game?.querySelector(".kin-main-left:not(.collapsed)")?.getBoundingClientRect();
-      const right = game?.querySelector(".kin-main-right:not(.collapsed)")?.getBoundingClientRect();
-      const bottom = game?.querySelector(".kin-main-bottom:not(.collapsed)")?.getBoundingClientRect();
-      const x = (Math.max(bounds.left, left?.right ?? bounds.left) + Math.min(bounds.right, right?.left ?? bounds.right)) / 2;
-      const y = (bounds.top + Math.min(bounds.bottom, bottom?.top ?? bounds.bottom)) / 2;
-      const rect = target.getBoundingClientRect();
+      const targets = [...element?.querySelectorAll(".kc.selectable, .kin-army-pickable, .kin-spot, .kin-spot-line") ?? []];
+      if (!element || targets.length === 0) return;
+      const area = freeArea(element);
+      const visible = targets.some(target => {
+        const box = target.getBoundingClientRect();
+        return box.left >= area.left && box.right <= area.right && box.top >= area.top && box.bottom <= area.bottom;
+      });
+      // The board stays still while the player looks at the hotkeys next to it, so that the list does not slide away from the mouse.
+      const keys = element.querySelector(".k-keys")?.getBoundingClientRect();
+      if (visible || (keys && keys.left < area.right && keys.right > area.left && keys.top < area.bottom && keys.bottom > area.top)) return;
+      const rect = targets[0].getBoundingClientRect();
+      if (fit) {
+        // A fitted board only moves up or down, so that its strips stay between the panels.
+        const high = rect.height > area.bottom - area.top;
+        const y = high ? area.top + 16 - rect.top : (area.top + area.bottom) / 2 - (rect.top + rect.bottom) / 2;
+        setView(current => ({ ...current, x: homeView().x, k: homeView().k, y: current.y + y }));
+        return;
+      }
+      const x = (area.left + area.right) / 2;
+      const y = (area.top + area.bottom) / 2;
       setView(current => ({ ...current, x: current.x + x - (rect.left + rect.right) / 2, y: current.y + y - (rect.top + rect.bottom) / 2 }));
     });
     return () => cancelAnimationFrame(frame);
@@ -119,7 +149,7 @@ export function Plane({ children, focusKey, initialView, onViewChange }: {
           if (suppressClick.current) { event.stopPropagation(); event.preventDefault(); }
         }}
       >
-        <div ref={content} className="kin-plane-content" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
+        <div ref={content} className={`kin-plane-content ${fit ? "fit" : ""}`} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
           {children}
         </div>
       </div>

@@ -1,97 +1,66 @@
 import { useState, type ReactNode } from "react";
-import { Person } from "../../avatar/Avatar";
 import { HostControlsTab } from "../../components/HostControlsTab";
 import { KickButton } from "../../components/KickButton";
+import { Person } from "../../avatar/Avatar";
 import type { GameLobbyProps } from "../types";
-import { TERRAIN_COLORS, TERRAIN_NAMES, WorldBoard } from "./Board";
+import { TERRAIN_NAMES, WorldBoard } from "./Board";
 import { ArkBoard } from "./Buildings";
 import { CourtCards } from "./Cards";
 import { MainGame } from "./MainGame";
 import { ChapterChoice } from "./Commonwealth";
-import { KinCard, kinColor } from "./KinCard";
+import { KinCard } from "./KinCard";
 import { CharacterCard } from "./CharacterCard";
 import { CHARACTERS } from "./characters.data";
+import { kinOfPlayer } from "./labels";
+import { Btn, Choices, Icon, PlayerBar, resourceOptions } from "./ui";
 import type { KinMode, KinSnapshot, KinWorld } from "./types";
 
 const MODES: { id: KinMode; name: string; text: string }[] = [
-  { id: "short", name: "Short game", text: 
-    "In a short game you only play the first chapter: New Dawn. The winner of the chapter wins the game." },
-  { id: "long", name: "Long game", text: 
-    "In a long game chapters are played until someone wins two chapters in a row." },
-  { id: "campaign", name: "Campaign", text: 
-    "In a campaign you play through chapters until there are none left. The winner is the player who won the most chapters" }
+  { id: "short", name: "Short game", text: "You only play the first chapter, New Dawn. The winner of the chapter wins the game." },
+  { id: "long", name: "Long game", text: "You play chapters until someone wins two chapters in a row." },
+  { id: "campaign", name: "Campaign", text: "You play chapters until there are none left. The player who won the most chapters wins the game." }
 ];
 
 function Waiting({ snapshot, userId, isHost, isAdmin, send }: GameLobbyProps<KinSnapshot>) {
-  const [tab, setTab] = useState<"about" | "spectators">("about");
   const me = snapshot.seats.some(seat => seat.id === userId);
   const full = snapshot.seats.length >= snapshot.maxPlayers;
   const canStart = snapshot.seats.length >= snapshot.minPlayers;
   return (
     <div className="kin-waiting">
-      <div className="grid-2">
-        <section className="card">
-          <h2>Players <span className="pill">{snapshot.seats.length}/{snapshot.maxPlayers}</span></h2>
-          <ol className="kin-seats">
-            {Array.from({ length: snapshot.maxPlayers }, (_, index) => {
-              const seat = snapshot.seats[index];
-              return (
-                <li key={index} className={seat ? "taken" : "open"}>
-                  <span className="kin-seat-number">{index + 1}</span>
-                  {seat ? (
-                    <span className="row between">
-                      <Person id={seat.id} name={seat.username} isYou={seat.id === userId} disconnected={seat.connected === false} />
-                      <span className="row">
-                        {seat.id === snapshot.host.id && <span className="pill">Host</span>}
-                        <KickButton id={seat.id} name={seat.username} isHost={isHost} isAdmin={isAdmin} send={send} />
-                      </span>
-                    </span>
-                  ) : <span className="muted small">Open</span>}
-                </li>
-              );
-            })}
-          </ol>
-          {!me && <button className="primary" disabled={full} onClick={() => send({ type: "join" })}>{full ? "All slots are taken" : "Take a player slot"}</button>}
-        </section>
-        <section className="card">
-          <div className="kin-tabs" role="tablist" aria-label="Lobby information">
-            <button type="button" role="tab" aria-selected={tab === "about"} className={tab === "about" ? "active" : ""} onClick={() => setTab("about")}>Game</button>
-            <button type="button" role="tab" aria-selected={tab === "spectators"} className={tab === "spectators" ? "active" : ""} onClick={() => setTab("spectators")}>Spectators <span className="pill">{snapshot.spectators.length}</span></button>
-          </div>
-          {tab === "about" ? (
-            <>
-              <h2>{MODES.find(mode => mode.id === snapshot.options.mode)?.name}</h2>
-              <p>{MODES.find(mode => mode.id === snapshot.options.mode)?.text}</p>
-              {snapshot.options.testing && <p><span className="pill">Testing</span> The host has testing tools.</p>}
-              <p className="muted small">{snapshot.minPlayers}–{snapshot.maxPlayers} players. Up to 20 users can be in the lobby; everyone without a slot spectates.</p>
-              {!isHost && <p className="muted small">Waiting for {snapshot.host.name} to start the game.</p>}
-            </>
-          ) : (
-            <>
-              <h2>Spectators</h2>
-              {snapshot.spectators.length === 0
-                ? <p className="muted">No spectators.</p>
-                : <ul className="names">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>}
-            </>
-          )}
-        </section>
-      </div>
-      {isHost && (
-        <HostControlsTab>
-          <div className="host-actions kin-host-options">
-            <label>Game type{" "}
-              <select value={snapshot.options.mode} onChange={event => send({ type: "setOptions", mode: event.target.value })}>
-                {MODES.map(mode => <option key={mode.id} value={mode.id}>{mode.name}</option>)}
-              </select>
-            </label>
-            <label className="kin-testing-toggle">
-              <input type="checkbox" checked={snapshot.options.testing} onChange={event => send({ type: "setOptions", testing: event.target.checked })} /> Testing (host cheats)
-            </label>
-            <button className="primary" disabled={!canStart} onClick={() => send({ type: "start" })}>Start Kin</button>
-            {!canStart && <p className="muted small">At least {snapshot.minPlayers} players are needed to start.</p>}
-          </div>
-        </HostControlsTab>
-      )}
+      <section className="k-panel k-slab" aria-label="Players">
+        <header><h2>Players</h2><span className="k-count">{snapshot.seats.length} of {snapshot.maxPlayers}</span></header>
+        <ol className="k-seats">
+          {Array.from({ length: snapshot.maxPlayers }, (_, index) => {
+            const seat = snapshot.seats[index];
+            return <li key={index}>{seat
+              ? <><PlayerBar id={seat.id} name={seat.username} isYou={seat.id === userId} connected={seat.connected !== false} note={seat.id === snapshot.host.id ? "Host" : "Ready to play"} /><KickButton id={seat.id} name={seat.username} isHost={isHost} isAdmin={isAdmin} send={send} /></>
+              : <span className="k-seat-open">Open seat</span>}</li>;
+          })}
+        </ol>
+        {!me && <Btn primary off={full && "All seats are taken"} onClick={() => send({ type: "join" })}>{full ? "All seats are taken" : "Take a seat"}</Btn>}
+        <h3>Spectators <span className="k-count">{snapshot.spectators.length}</span></h3>
+        {snapshot.spectators.length === 0 ? <p className="k-note">Nobody is watching. Up to 20 people can be in the lobby; everyone without a seat watches.</p>
+          : <ul className="k-watchers">{snapshot.spectators.map(person => <li key={person.id}><Person id={person.id} name={person.username} isYou={person.id === userId} /></li>)}</ul>}
+      </section>
+      <section className="k-panel k-slab" aria-label="Game">
+        <header><h2>The game</h2><span className="k-count">{snapshot.minPlayers} to {snapshot.maxPlayers} players</span></header>
+        <div className="k-modes" role="group" aria-label="Game type">
+          {MODES.map(mode => {
+            const on = snapshot.options.mode === mode.id;
+            return <button key={mode.id} type="button" className="k-mode" aria-pressed={on} disabled={!isHost} onClick={() => send({ type: "setOptions", mode: mode.id })}>
+              <strong>{mode.name}{on && <span aria-hidden="true"> ✓</span>}</strong><span>{mode.text}</span>
+            </button>;
+          })}
+        </div>
+        {isHost
+          ? <Choices label="Testing" value={snapshot.options.testing ? "on" : ""} options={[{ id: "on", label: "Give the host testing tools" }]} onChange={() => send({ type: "setOptions", testing: !snapshot.options.testing })} />
+          : snapshot.options.testing && <p className="k-note">Testing is on: the host has testing tools.</p>}
+        <footer>
+          {isHost
+            ? <><p className="k-grow k-note">{canStart ? "Everybody ready?" : `At least ${snapshot.minPlayers} players are needed to start.`}</p><Btn primary className="big" off={!canStart && "Not enough players yet"} onClick={() => send({ type: "start" })}>Start Kin</Btn></>
+            : <p className="k-grow">Waiting for <strong>{snapshot.host.name}</strong> to start the game.</p>}
+        </footer>
+      </section>
     </div>
   );
 }
@@ -110,18 +79,9 @@ const CHARACTER_PROMPTS = [
 // Mirrors the server's climateOfRow: snow in the top 2 and bottom 2 rows, desert in the middle 2, plains elsewhere.
 const rowClimate = (row: number) => row < 2 || row >= 12 ? "snow" : row === 6 || row === 7 ? "desert" : "plains";
 
-function setupPrompt(world: KinWorld) {
-  return world.setup?.prompt;
-}
-
-function stepTitle(world: KinWorld) {
-  if (world.step === "tiles") return "1. Build the world";
-  if (world.step === "lastTiles") return "3. The last tiles";
-  if (world.step === "rivers") return "4. Rivers";
-  if (world.step === "kin") return "5. Pick your Kin";
-  if (world.step === "setup") return "4.2 Starting setup";
-  return "5. Characters";
-}
+const STEPS: KinWorld["step"][] = ["tiles", "lastTiles", "rivers", "kin", "setup", "characters"];
+const STEP_TITLES: Partial<Record<KinWorld["step"], string>> = { tiles: "Build the world", lastTiles: "The last tiles", rivers: "Rivers", kin: "Pick your Kin", setup: "Starting setup", characters: "Characters" };
+const stepTitle = (step: KinWorld["step"]) => STEP_TITLES[step] ?? "Setup";
 
 function Started(props: GameLobbyProps<KinSnapshot> & { hostControls?: ReactNode }) {
   const { snapshot, userId, isHost, send, hostControls } = props;
@@ -136,157 +96,89 @@ function Started(props: GameLobbyProps<KinSnapshot> & { hostControls?: ReactNode
 
 function SetupScreen({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnapshot>) {
   const [pick, setPick] = useState<(typeof PILE_TYPES)[number]>("mountain");
-  const [dedication, setDedication] = useState("gold");
-  const names = new Map(snapshot.seats.map(seat => [seat.id, seat]));
-  const world = snapshot.world;
-  const myTurn = !!world && world.turn === userId;
-  const turnName = world?.turn ? names.get(world.turn)?.username ?? "?" : null;
-  const pickable = world ? PILE_TYPES.filter(type => world.pile[type] > 0) : [];
-  const chosen = world && world.pile[pick] > 0 ? pick : pickable[0];
-  const left = world ? PILE_TYPES.reduce((sum, type) => sum + world.pile[type], 0) : 0;
   const [lastPick, setLastPick] = useState<(typeof LAST_TYPES)[number]>("plains");
-  const lastPile = world?.lastPile;
-  const lastPickable = lastPile ? LAST_TYPES.filter(type => lastPile[type] > 0) : [];
-  const lastChosen = lastPile && lastPile[lastPick] > 0 ? lastPick : lastPickable[0];
-  const lastLeft = lastPile ? LAST_TYPES.reduce((sum, type) => sum + lastPile[type], 0) : 0;
-  const draftCharacters = CHARACTERS.filter(def => world?.charPool.includes(def.id));
-  const draftRows = world ? [
-    { id: "eligible", title: "Draftable now", characters: draftCharacters.filter(def => !world.charClaims[def.id] && world.charEligible.includes(def.id)) },
-    { id: "ineligible", title: "Undraftable", characters: draftCharacters.filter(def => !world.charClaims[def.id] && !world.charEligible.includes(def.id)) },
-    ...snapshot.order.map(id => ({
-      id,
-      title: `${names.get(id)?.username ?? "Player"}'s drafted characters`,
-      characters: draftCharacters.filter(def => world.charClaims[def.id] === id)
-    }))
-  ] : [];
+  const [dedication, setDedication] = useState("gold");
+  const world = snapshot.world;
+  if (!world) return <p className="k-screen">Loading the world…</p>;
+  const names = new Map(snapshot.seats.map(seat => [seat.id, seat]));
+  const nameOf = (id: string) => names.get(id)?.username ?? "?";
+  const myTurn = world.turn === userId;
+  const turnName = world.turn ? nameOf(world.turn) : null;
+  const chosen = world.pile[pick] > 0 ? pick : PILE_TYPES.find(type => world.pile[type] > 0);
+  const lastPile = world.lastPile;
+  const lastChosen = lastPile && lastPile[lastPick] > 0 ? lastPick : LAST_TYPES.find(type => (lastPile?.[type] ?? 0) > 0);
+  const step = world.step;
+  const draft = CHARACTERS.filter(def => world.charPool.includes(def.id));
+  const draftRows = [
+    { id: "eligible", title: "You can choose from", characters: draft.filter(def => !world.charClaims[def.id] && world.charEligible.includes(def.id)) },
+    ...snapshot.order.map(id => ({ id, title: `Court of ${nameOf(id)}`, characters: draft.filter(def => world.charClaims[def.id] === id) })),
+    { id: "ineligible", title: "Not in this round", characters: draft.filter(def => !world.charClaims[def.id] && !world.charEligible.includes(def.id)) }
+  ];
+  const prompt = step === "tiles" ? (myTurn ? `Choose a tile type, then click an ocean tile to place a ${chosen ?? "land"} tile.` : `Waiting for ${turnName} to place a tile.`)
+    : step === "lastTiles" ? (myTurn ? `Choose a tile type, then click an ocean tile in a ${lastChosen ?? "matching"} row.` : `Waiting for ${turnName} to place a tile.`)
+    : step === "rivers" ? (myTurn
+      ? (world.freeEnd ? "Click a highlighted corner to extend your river. It ends when it touches a river or the ocean." : "Click a highlighted corner of a mountain to start your river.")
+      : `Waiting for ${turnName} to draw river ${world.riversDone + 1} of ${world.riverTotal}.`)
+    : step === "kin" ? (myTurn ? "Pick your Kin." : `Waiting for ${turnName} to pick a Kin.`)
+    : step === "setup" ? (myTurn ? world.setup?.prompt : `Waiting for ${turnName} to place their starting buildings.`)
+    : myTurn ? CHARACTER_PROMPTS[world.charRound ?? 0].replace(/^./, letter => letter.toUpperCase()) : `Waiting for ${turnName} to ${CHARACTER_PROMPTS[world.charRound ?? 0]}`;
+  // The tiles that are left to place, as chips.
+  const pile = <T extends string>(label: string, types: readonly T[], left: Record<T, number>, value: T | undefined, onChange: (type: T) => void) =>
+    <div className="k-pile" role="group" aria-label={label}><span className="k-caps">{label}</span>{types.map(type => <button key={type} type="button" className="k-chip" aria-pressed={myTurn && value === type} disabled={!myTurn || left[type] === 0} onClick={() => onChange(type)}><Icon id={`tile-${type}`} size={28} />{TERRAIN_NAMES[type as keyof typeof TERRAIN_NAMES]} <b>{left[type]}</b></button>)}</div>;
+  const court = snapshot.seats.some(seat => seat.id === userId) ? userId : snapshot.order[0];
   return (
-    <>
-      <div className="kin-setup">
-        <section className="card kin-setup-main">
-          {world ? (
-            <>
-              <div className="kin-setup-top">
-                <h2>{stepTitle(world)}</h2>
-                {world.step === "tiles" && (
-                  <div className="kin-pile" aria-label="Tiles left in the pile">
-                    <span className="muted small">Pile: {left} left</span>
-                    {PILE_TYPES.map(type => (
-                      <button
-                        key={type}
-                        type="button"
-                        className={`kin-pile-type ${type} ${chosen === type && myTurn ? "selected" : ""}`}
-                        disabled={!myTurn || world.pile[type] === 0}
-                        onClick={() => setPick(type)}
-                      ><span aria-hidden="true" style={{ color: TERRAIN_COLORS[type] }}>⬢</span> {TERRAIN_NAMES[type]} <span className="pill">{world.pile[type]}</span></button>
-                    ))}
-                  </div>
-                )}
-                {world.step === "lastTiles" && lastPile && (
-                  <div className="kin-pile" aria-label="Last tiles left in the pile">
-                    <span className="muted small">Pile: {lastLeft} left</span>
-                    {LAST_TYPES.map(type => (
-                      <button
-                        key={type}
-                        type="button"
-                        className={`kin-pile-type ${type} ${lastChosen === type && myTurn ? "selected" : ""}`}
-                        disabled={!myTurn || lastPile[type] === 0}
-                        onClick={() => setLastPick(type)}
-                      ><span aria-hidden="true" style={{ color: TERRAIN_COLORS[type] }}>⬢</span> {TERRAIN_NAMES[type]} <span className="pill">{lastPile[type]}</span></button>
-                    ))}
-                  </div>
-                )}
-              <p className={myTurn ? "kin-prompt mine" : "kin-prompt muted"}>
-                {world.step === "tiles" && (myTurn ? `Your turn: choose a tile type above, then click an ocean tile to place a ${chosen ?? "land"} tile.` : `Waiting for ${turnName} to place a tile.`)}
-                {world.step === "lastTiles" && (myTurn ? `Your turn: choose a tile type above, then click an ocean tile in a ${lastChosen ?? "matching"} row to place a ${lastChosen ?? "climate"} tile.` : `Waiting for ${turnName} to place a tile.`)}
-                {world.step === "rivers" && (myTurn
-                  ? (world.freeEnd ? "Click a highlighted corner to extend your river. It ends when it touches a river or the ocean." : "Click a highlighted corner of a mountain to start your river.")
-                  : `Waiting for ${turnName} to draw river ${world.riversDone + 1} of ${world.riverTotal}.`)}
-                {world.step === "kin" && (myTurn ? "Your turn: pick a Kin." : `Waiting for ${turnName} to pick a Kin.`)}
-                {world.step === "setup" && (myTurn ? setupPrompt(world) : `Waiting for ${turnName} to place their starting buildings.`)}
-                {world.step === "setup" && myTurn && world.setup?.dedicate && (
-                  <select value={dedication} onChange={event => setDedication(event.target.value)} aria-label="Dedicate the village to a resource">
-                    {["gold", "lumber", "stone", "food"].map(res => <option key={res} value={res}>Dedicated to {res}</option>)}
-                  </select>
-                )}
-                {world.step === "characters" && (myTurn ? `Your turn: ${CHARACTER_PROMPTS[world.charRound ?? 0]}` : `Waiting for ${turnName}: ${CHARACTER_PROMPTS[world.charRound ?? 0]}`)}
-                {world.step === "done" && "The character draft is complete. The starting setup arrives in a later milestone."}
-              </p>
-              </div>
-              {world.step === "kin" && (
-                <div className="kin-cards">
-                  {world.kins.map(kin => {
-                    const ownerId = Object.keys(world.kinPicks).find(id => world.kinPicks[id] === kin.id);
-                    const retired = world.retiredKins?.includes(kin.id);
-                    return <KinCard key={kin.id} kin={kin} owner={ownerId && (names.get(ownerId)?.username ?? "?")} unavailableReason={retired ? "Collapsed — unavailable" : undefined} available={myTurn && !ownerId && !retired} onPick={() => send({ type: "pickKin", kin: kin.id })} />;
-                  })}
-                </div>
-              )}
-              {(world.step === "characters" || world.step === "done") && (
-                <div className="kin-draft-rows">
-                  {draftRows.map(row => <section key={row.id} className="kin-draft-row" aria-label={row.title}>
-                    <h3>{row.title} <span className="pill">{row.characters.length}</span></h3>
-                    <div className="char-cards">
-                  {row.characters.map(def => {
-                    const ownerId = world.charClaims[def.id];
-                    const state = ownerId ? "claimed" : world.charEligible.includes(def.id) ? "eligible" : "ineligible";
-                    return <CharacterCard key={def.id} def={def} kins={world.kins} state={state} owner={ownerId && (names.get(ownerId)?.username ?? "?")} onPick={myTurn ? () => send({ type: "pickCharacter", character: def.id }) : undefined} />;
-                  })}
-                    </div>
-                    {row.characters.length === 0 && <p className="muted small">No characters.</p>}
-                  </section>)}
-                </div>
-              )}
-              {world.step !== "characters" && world.step !== "kin" && <WorldBoard
-                world={world}
-                onTile={world.step === "tiles" && myTurn && chosen ? index => send({ type: "placeTile", tile: index, terrain: chosen })
-                  : world.step === "lastTiles" && myTurn && lastChosen ? index => send({ type: "placeLastTile", tile: index, terrain: lastChosen }) : undefined}
-                tileAllowed={world.step === "lastTiles" && lastChosen ? index => rowClimate(Math.floor(index / 20)) === lastChosen : undefined}
-                onVertex={world.step === "rivers" && myTurn ? vertex => send({ type: world.freeEnd ? "riverExtend" : "riverStart", vertex }) : undefined}
-                onSetupTile={world.step === "setup" && myTurn ? tile => send({ type: "setupPlace", tile, ...(world.setup?.dedicate ? { dedication } : {}) }) : undefined}
-                onSetupSide={world.step === "setup" && myTurn ? side => send({ type: "setupPlace", side }) : undefined}
-              />}
-              {world.step !== "characters" && world.step !== "tiles" && world.step !== "lastTiles" && world.step !== "rivers" && world.step !== "kin" && <ArkBoard world={world} onSetupSide={world.step === "setup" && myTurn ? side => send({ type: "setupPlace", side }) : undefined} />}
-              {world.step === "setup" && (
-                <details className="kin-templates" open>
-                  <summary>Claimed starting cards</summary>
-                  <CourtCards world={world} player={snapshot.seats.some(s => s.id === userId) ? userId : snapshot.order[0]} />
-                </details>
-              )}
-            </>
-          ) : <p className="muted">Loading the world�</p>}
-        </section>
-        <aside className="card kin-setup-side">
-          <h2>Players</h2>
-          <ol className="kin-seats">
-            {snapshot.order.map((id, index) => {
-              const seat = names.get(id);
-              const kin = world?.kins.find(entry => entry.id === world.kinPicks[id]);
-              const dark = kin && ["brown", "dark red", "black", "blue", "dark green", "purple"].includes(kin.color);
-              return seat && (
-                <li key={id} className={`taken ${world?.turn === id ? "on-turn" : ""}`} style={{ background: kin ? kinColor(kin) : undefined, color: dark ? "#fffaf0" : "#2a1f14" }}>
-                  <span className="kin-seat-number">{index + 1}</span>
-                  <div className="kin-setup-player-info">
-                  <Person id={seat.id} name={seat.username} isYou={seat.id === userId} disconnected={seat.connected === false} />
-                  {kin && <span className="kin-setup-player-kin">{kin.name}</span>}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          {world && world.step !== "tiles" && world.step !== "lastTiles" && <p className="muted small">Rivers drawn: {world.riversDone} / {world.riverTotal}</p>}
-          {snapshot.testing && isHost && snapshot.seed !== null && <p className="muted small">Testing seed: {snapshot.seed}</p>}
-        </aside>
+    <div className="kin-setup">
+      <header className="kin-setup-top">
+        <div className="k-round k-slab"><span className="k-round-text"><strong>{stepTitle(step)}</strong><span>{step === "rivers" ? `River ${Math.min(world.riversDone + 1, world.riverTotal)} of ${world.riverTotal}` : `Step ${STEPS.indexOf(step) + 1} of ${STEPS.length}`}</span></span></div>
+        <div className={`k-call k-slab ${myTurn ? "mine" : ""}`}><span className={`k-instruction ${myTurn ? "mine" : ""}`} role="status">{prompt}</span></div>
+      </header>
+      <div className="kin-setup-main">
+        {(step === "tiles" || (step === "lastTiles" && lastPile) || (step === "setup" && myTurn && world.setup?.dedicate)) && <div className="k-setup-tools k-slab">
+          {step === "tiles" && pile("Tiles left", PILE_TYPES, world.pile, chosen, setPick)}
+          {step === "lastTiles" && lastPile && pile("Tiles left", LAST_TYPES, lastPile, lastChosen, setLastPick)}
+          {step === "setup" && <Choices label="The village is dedicated to" options={resourceOptions()} value={dedication} onChange={setDedication} />}
+        </div>}
+        {step === "kin" && <div className="kin-cards">
+          {world.kins.map(kin => {
+            const ownerId = Object.keys(world.kinPicks).find(id => world.kinPicks[id] === kin.id);
+            const retired = world.retiredKins?.includes(kin.id);
+            return <KinCard key={kin.id} kin={kin} owner={ownerId && nameOf(ownerId)} unavailableReason={retired ? "This Kin collapsed" : undefined} available={myTurn && !ownerId && !retired} onPick={() => send({ type: "pickKin", kin: kin.id })} />;
+          })}
+        </div>}
+        {step === "characters" && draftRows.map(row => row.characters.length > 0 && <section key={row.id} className="kin-draft-row" aria-label={row.title}>
+          <h3>{row.title} <span className="k-count">{row.characters.length}</span></h3>
+          <div className="k-cards">{row.characters.map(def => {
+            const ownerId = world.charClaims[def.id];
+            return <CharacterCard key={def.id} def={def} kins={world.kins} state={ownerId ? "claimed" : world.charEligible.includes(def.id) ? "eligible" : "ineligible"} onPick={myTurn ? () => send({ type: "pickCharacter", character: def.id }) : undefined} />;
+          })}</div>
+        </section>)}
+        {step !== "characters" && step !== "kin" && <WorldBoard
+          world={world}
+          onTile={step === "tiles" && myTurn && chosen ? index => send({ type: "placeTile", tile: index, terrain: chosen })
+            : step === "lastTiles" && myTurn && lastChosen ? index => send({ type: "placeLastTile", tile: index, terrain: lastChosen }) : undefined}
+          tileAllowed={step === "lastTiles" && lastChosen ? index => rowClimate(Math.floor(index / 20)) === lastChosen : undefined}
+          onVertex={step === "rivers" && myTurn ? vertex => send({ type: world.freeEnd ? "riverExtend" : "riverStart", vertex }) : undefined}
+          onSetupTile={step === "setup" && myTurn ? tile => send({ type: "setupPlace", tile, ...(world.setup?.dedicate ? { dedication } : {}) }) : undefined}
+          onSetupSide={step === "setup" && myTurn ? side => send({ type: "setupPlace", side }) : undefined}
+        />}
+        {step === "setup" && <>
+          <ArkBoard world={world} onSetupSide={myTurn ? side => send({ type: "setupPlace", side }) : undefined} />
+          <section className="kin-draft-row"><h3>{court === userId ? "Your starting cards" : `Starting cards of ${nameOf(court)}`}</h3>
+            <div className="k-cards"><CourtCards world={world} player={court} /></div></section>
+        </>}
       </div>
-      {isHost && (
-        <HostControlsTab>
-          <div className="host-actions">
-            <button onClick={() => window.confirm("Return to the lobby and discard this game?") && send({ type: "abort" })}>Back to lobby</button>
-          </div>
-        </HostControlsTab>
-      )}
-    </>
+      <aside className="kin-setup-side" aria-label="Players">
+        <ol>{snapshot.order.map(id => {
+          const seat = names.get(id);
+          return seat && <li key={id}><PlayerBar id={id} name={seat.username} kin={kinOfPlayer(world, id)} isYou={id === userId} connected={seat.connected !== false} onTurn={world.turn === id} /></li>;
+        })}</ol>
+        {snapshot.testing && isHost && snapshot.seed !== null && <p className="k-note">Testing seed: {snapshot.seed}</p>}
+        {isHost && <HostControlsTab><Btn onClick={() => window.confirm("Return to the lobby and discard this game?") && send({ type: "abort" })}>Back to lobby</Btn></HostControlsTab>}
+      </aside>
+    </div>
   );
 }
+
 export function KinLobby(props: GameLobbyProps<KinSnapshot> & { hostControls?: ReactNode }) {
   return props.snapshot.phase === "lobby" ? <Waiting {...props} /> : <Started {...props} />;
 }

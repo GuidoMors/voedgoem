@@ -150,6 +150,10 @@ A [[ruins]] result. The explorer gains 2 mana.
 [[Kin]]-specific counter of [[Pride of Lumon]]: it is equal to the number of its [[treaty|treaties]] other players hold. Cannot be spent or [[Barter]]ed.
 ## influence | ⍟ | brown
 [[Kin]]-specific resource of [[Dynasty of Hanshu]]. Cannot be [[Barter]]ed.
+## authority | ✊ | dark red
+Resource of the [[Empire]] chapter. [[Neutral village]]s and [[neutral city|neutral cities]] [[produce]] it. The player with the most authority wins the chapter. Cannot be [[Barter]]ed.
+## City States
+The neutral player of the [[Empire]] chapter. They own the [[neutral village]]s and the armies on them until a player takes over. They don't take turns and don't have a [[court]].
 ## tradegoods | 🗃︎ | blue
 [[Kin]]-specific resource of [[Seven Streams Syndicate]]. When [[Barter]]ed, it is assigned one basic resource type and the receiver gets that resource.
 ## technology

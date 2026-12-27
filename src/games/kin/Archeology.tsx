@@ -1,41 +1,23 @@
 import { useState } from "react";
-import { NumberInput } from "./NumberInput";
+import { BASIC, Btn, Icon, PickedSlots, Popup, ResourceTile } from "./ui";
 import type { KinFound } from "./types";
 
-const BASIC = ["gold", "lumber", "stone", "food"];
-
 // Reclaim: every treasure block gives 3 basic resources of your choice.
-export function ReclaimPanel({ treasure, relic, onConfirm, onCancel }: { treasure: number; relic: number; onConfirm: (basic: Record<string, number>) => void; onCancel: () => void }) {
+export function ReclaimPanel({ sub, treasure, relic, onConfirm, onCancel }: { sub?: string; treasure: number; relic: number; onConfirm: (basic: Record<string, number>) => void; onCancel: () => void }) {
   const [basic, setBasic] = useState<Record<string, number>>({});
   const needed = treasure * 3;
   const total = BASIC.reduce((sum, resource) => sum + (basic[resource] ?? 0), 0);
   return (
-    <div className="kin-payment">
-      <h3>Reclaim</h3>
-      <p className="small">You gain {relic} relic{relic === 1 ? "" : "s"} and {needed} basic resources of your choice.</p>
-      <div className="kin-payment-row">
-        {BASIC.map(resource => (
-          <span key={resource} className="small">
-            {resource}{" "}
-            <NumberInput aria-label={`Reclaim ${resource}`} min={0} max={needed} value={basic[resource] ?? 0} onValueChange={value => setBasic({ ...basic, [resource]: Math.max(0, Math.floor(Number(value) || 0)) })} />
-          </span>
-        ))}
-        <span className={`small ${total === needed ? "" : "kin-bad"}`}>{total} / {needed}</span>
-      </div>
-      <div className="kin-payment-buttons">
-        <button type="button" className="primary" disabled={total !== needed} onClick={() => onConfirm(basic)}>Reclaim</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
-      </div>
-    </div>
+    <Popup title="Reclaim" sub={sub} tone="expansion" onClose={onCancel} footer={<>
+      <Btn onClick={onCancel}>Cancel</Btn>
+      <Btn primary off={total !== needed && `Pick ${needed} resources first`} onClick={() => onConfirm(basic)}>Reclaim</Btn>
+    </>}>
+      <p className="k-inline"><Icon id="treasure" size={34} /> You gain <strong>{needed} basic resources</strong> of your choice{relic > 0 && <> and <strong>{relic} relic{relic === 1 ? "" : "s"}</strong> <Icon id="relic" size={28} /></>}.</p>
+      <PickedSlots picked={basic} needed={needed} />
+      <div className="k-res-row">{BASIC.map(resource => <ResourceTile key={resource} id={resource} value={basic[resource] ?? 0} max={needed} label={`Reclaim ${resource}`} onChange={value => setBasic({ ...basic, [resource]: value })} />)}</div>
+    </Popup>
   );
 }
 
-export function FoundBanner({ found, name, onClose }: { found: KinFound; name: string; onClose: () => void }) {
-  const text = found.result === "warp" ? "a warp: 2 mana" : found.result === "treasure" ? "a treasure block" : "a relic block";
-  return (
-    <div className="kin-victory-banner" role="status">
-      <p>{name} explored the ruins and {found.roll === 0 ? "chose" : `rolled a ${found.roll}:`} it was {text}.</p>
-      <button type="button" onClick={onClose}>Close</button>
-    </div>
-  );
-}
+export const foundText = (found: KinFound, name: string) =>
+  `${name} explored the ruins and ${found.roll === 0 ? "chose" : `rolled a ${found.roll}:`} it was ${found.result === "warp" ? "a warp: 2 mana" : found.result === "treasure" ? "a treasure block" : "a relic block"}.`;

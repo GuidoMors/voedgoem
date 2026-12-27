@@ -1,10 +1,8 @@
 import { useMemo } from "react";
-import { BuildingLayer, type Spot } from "./Buildings";
-import { HALF_H, HALF_W } from "./geometry";
+import { BuildingLayer, SpotShape, type Spot } from "./Buildings";
+import { COLS, HALF_H, HALF_W, ROWS, cornersOf } from "./geometry";
 import type { KinTerrain, KinWorld } from "./types";
-
-export const ROWS = 14;
-export const COLS = 20;
+import { useBoard3D } from "./useBoard3D";
 
 export const TERRAIN_COLORS: Record<KinTerrain, string> = {
   ocean: "#2a9d9f",
@@ -26,13 +24,6 @@ const point = (vertex: string): [number, number] => {
   return [x * HALF_W, y * HALF_H];
 };
 
-const cornersOf = (index: number) => {
-  const row = Math.floor(index / COLS);
-  const x = 2 * (index % COLS) + (row & 1);
-  const y = 3 * row;
-  return [[x, y - 2], [x + 1, y - 1], [x + 1, y + 1], [x, y + 2], [x - 1, y + 1], [x - 1, y - 1]].map(([cx, cy]) => `${cx},${cy}`);
-};
-
 interface BoardProps {
   world: KinWorld;
   // Called with a tile index when a tile is clicked; only set while tiles can be placed.
@@ -49,17 +40,24 @@ interface BoardProps {
   moveTargets?: { tile: number; cost: number }[];
   onMoveTile?: (tile: number) => void;
   onExplorationTile?: (tile: number) => void;
+  // Empire: where a neutral village can be placed, or which village or city becomes one.
+  onNeutralVillage?: (tile: number) => void;
   spots?: Spot[];
 }
 
-export function WorldBoard({ world, onTile, tileAllowed, onVertex, onSetupTile, onSetupSide, pickableArmies, onArmy, movingArmy, moveTargets, onMoveTile, onExplorationTile, spots }: BoardProps) {
+export function WorldBoard({ world, onTile, tileAllowed, onVertex, onSetupTile, onSetupSide, pickableArmies, onArmy, movingArmy, moveTargets, onMoveTile, onExplorationTile, onNeutralVillage, spots }: BoardProps) {
+  const placing = world.exploration?.placing && onExplorationTile ? { tiles: world.exploration.tiles, label: "Place Exploration ruins", place: onExplorationTile }
+    : world.empire?.placing && onNeutralVillage ? { tiles: world.empire.tiles, label: world.empire.takeover ? "Make this village or city neutral" : "Place a neutral village", place: onNeutralVillage } : null;
+  const { host, svg, ready } = useBoard3D("world", world);
   const polygons = useMemo(() => Array.from({ length: ROWS * COLS }, (_, index) => cornersOf(index).map(point)), []);
   const minX = -HALF_W - 4;
-  const minY = -2 * HALF_H - 4;
+  // Room for the mountains of the first row and the thickness of the last row.
+  const minY = -2 * HALF_H - 6;
   const width = 41 * HALF_W + 8;
-  const height = 43 * HALF_H + 8;
+  const height = 43 * HALF_H + 14;
   return (
-    <svg className="kin-board" viewBox={`${minX} ${minY} ${width} ${height}`} role="img" aria-label="World board">
+    <div className="kin-board-3d" ref={host}>
+    <svg ref={svg} className={`kin-board ${ready ? "is-3d" : ""}`} viewBox={`${minX} ${minY} ${width} ${height}`} role="img" aria-label="World board">
       <g>
         {polygons.map((corners, index) => {
           const terrain = world.board[index];
@@ -85,18 +83,17 @@ export function WorldBoard({ world, onTile, tileAllowed, onVertex, onSetupTile, 
           return <line key={edge} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}><title>River</title></line>;
         })}
       </g>
-      <BuildingLayer world={world} spots={spots} onSetupTile={onSetupTile} onSetupSide={onSetupSide} pickableArmies={pickableArmies} onArmy={onArmy} movingArmy={movingArmy} moveTargets={moveTargets} onMoveTile={onMoveTile}
-        inspectionDisabled={!!(onTile || onVertex || world.exploration?.placing)} />
-      {world.exploration?.placing && onExplorationTile && world.exploration.tiles.map(tile => (
-        <polygon key={`exploration-${tile}`} className="kin-spot"
-          points={polygons[tile].map(([x, y]) => `${x},${y}`).join(" ")}
-          role="button" tabIndex={0} aria-label={`Place Exploration ruins on tile ${tile}`}
-          onClick={() => onExplorationTile(tile)}
+      <BuildingLayer world={world} banners={ready} spots={spots} onSetupTile={onSetupTile} onSetupSide={onSetupSide} pickableArmies={pickableArmies} onArmy={onArmy} movingArmy={movingArmy} moveTargets={moveTargets} onMoveTile={onMoveTile}
+        inspectionDisabled={!!(onTile || onVertex || world.exploration?.placing || world.empire?.placing)} />
+      {placing?.tiles.map(tile => (
+        <SpotShape key={`placing-${tile}`} corners={polygons[tile] as [number, number][]}
+          role="button" tabIndex={0} aria-label={`${placing.label}: tile ${tile}`}
+          onClick={() => placing.place(tile)}
           onKeyDown={event => {
-            if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onExplorationTile(tile); }
+            if (event.key === "Enter" || event.key === " ") { event.preventDefault(); placing.place(tile); }
           }}>
-          <title>Place Exploration ruins here</title>
-        </polygon>
+          <title>{placing.label}</title>
+        </SpotShape>
       ))}
       {world.freeEnd && (() => {
         const [x, y] = point(world.freeEnd);
@@ -112,5 +109,6 @@ export function WorldBoard({ world, onTile, tileAllowed, onVertex, onSetupTile, 
         );
       })}
     </svg>
+    </div>
   );
 }

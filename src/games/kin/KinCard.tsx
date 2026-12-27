@@ -1,12 +1,11 @@
 import { book } from "./rulebookData";
-import { GameCard, RuleText, RULEBOOK_EVENT, type RulebookJump } from "./Cards";
+import { RuleText, RULEBOOK_EVENT, type RulebookJump } from "./Cards";
 import { CARDS } from "./cards.data";
+import { INK, kinColor, kinInk } from "./colors";
+import { cssVars, pressable } from "./ui";
 import type { KinInfo } from "./types";
 
-const COLORS: Record<string, string> = {
-  pink: "rgb(227 169 198)", brown: "#8b5a2b", "light blue": "#7ec8e8", yellow: "#e8c547", "dark red": "#8e1b1b",
-  grey: "#8a8f98", black: "#2b2b2b", blue: "#2f5fc4", "dark green": "#2e6b3a", purple: "#7a4fb0"
-};
+export { kinColor };
 
 const KIN_IMAGES: Record<string, string> = {
   ethereal: "the-ethereal",
@@ -34,34 +33,27 @@ export function kinText(kin: KinInfo) {
   };
 }
 
-export const kinColor = (kin: KinInfo) => COLORS[kin.color] ?? "#888";
-
 export function KinCard({ kin, owner, unavailableReason, available, onPick, onRead }: { kin: KinInfo; owner?: string; unavailableReason?: string; available: boolean; onPick?: () => void; onRead?: () => void }) {
   const { gameplay, docSlug, docHeading } = kinText(kin);
   const core = CARDS.find(card => card.kind === "faction" && card.kin === kin.id && card.core);
   const pickable = available && !owner && !unavailableReason && !!onPick;
   return (
-    <article className={`kin-card ${owner || unavailableReason ? "taken" : ""} ${available ? "available" : ""} ${pickable ? "pickable" : ""}`} style={{ ["--kin-color" as string]: kinColor(kin) }}
-      role={pickable ? "button" : undefined} tabIndex={pickable ? 0 : undefined} aria-label={pickable ? `Pick ${kin.name}` : undefined}
-      onClick={pickable ? onPick : undefined}
-      onKeyDown={pickable ? event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onPick(); } } : undefined}>
+    <article className={`kin-card k-slab ${owner || unavailableReason ? "taken" : ""} ${pickable ? "selectable" : ""}`} style={cssVars({ "--kin": kinColor(kin), "--ink": kinInk(kin), "--text-ink": INK })}
+      aria-label={pickable ? `Pick ${kin.name}` : kin.name} {...pressable(pickable ? onPick : undefined)}>
       <header>
-        <span className="kin-card-crest">❖</span><h3>{kin.name}</h3>
-        {(onRead || (docSlug && docHeading)) && <button type="button" className="kin-card-info" aria-label={`Read about ${kin.name}`} title={`Read about ${kin.name}`} onClick={event => {
+        <h3>{kin.name}</h3>
+        {(onRead || (docSlug && docHeading)) && <button type="button" className="k-info" aria-label={`Read about ${kin.name}`} title={`Read about ${kin.name}`} onClick={event => {
           event.stopPropagation();
           if (onRead) onRead();
           else if (docSlug && docHeading) window.dispatchEvent(new CustomEvent<RulebookJump>(RULEBOOK_EVENT, { detail: { doc: docSlug, id: docHeading } }));
-        }}>ⓘ</button>}
+        }}>i</button>}
       </header>
-      {kinImage(kin.id)
-        ? <img className="kin-card-art" src={kinImage(kin.id)} alt={kin.name} />
-        : <div className="kin-card-art" aria-hidden="true">{kin.name.replace(/^The /, "").charAt(0)}</div>}
-      {gameplay && <p className="kin-card-gameplay"><RuleText text={gameplay} /></p>}
-      {core && <div className="kin-card-core"><GameCard def={core} kins={[kin]} /></div>}
-      <footer>
-        {owner && <span className="pill">{owner}</span>}
-        {unavailableReason && <span className="pill">{unavailableReason}</span>}
-      </footer>
+      {kinImage(kin.id) && <img className="kin-card-art" src={kinImage(kin.id)} alt="" />}
+      <div className="kin-card-text">
+        {gameplay && <p><RuleText text={gameplay} /></p>}
+        {core && <p><strong>{core.name}</strong> <RuleText text={core.text} /></p>}
+      </div>
+      {(owner || unavailableReason) && <p className="kin-card-owner">{owner ? `Picked by ${owner}` : unavailableReason}</p>}
     </article>
   );
 }

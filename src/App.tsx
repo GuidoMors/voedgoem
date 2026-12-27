@@ -176,6 +176,7 @@ export default function App() {
         </label>}
         <div id="thirtyone-host-slot" />
         <div id="dworf-host-slot" />
+        <div id="kin-host-slot" />
         <div id="pass-time-host-slot" />
         <div id="cookaloor-bot-slot" />
         <div id="droewgoem-host-slot" />

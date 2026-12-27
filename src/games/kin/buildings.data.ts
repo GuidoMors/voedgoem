@@ -132,6 +132,26 @@ export const BUILDINGS: readonly BuildingDef[] = [
     "garrison": 6
   },
   {
+    "id": "neutral-village",
+    "name": "Neutral Village",
+    "kind": "tile",
+    "icons": [
+      "🏘"
+    ],
+    "kin": null,
+    "garrison": 2
+  },
+  {
+    "id": "neutral-city",
+    "name": "Neutral City",
+    "kind": "tile",
+    "icons": [
+      "🏙"
+    ],
+    "kin": null,
+    "garrison": 4
+  },
+  {
     "id": "grand-observatory",
     "name": "Grand Observatory",
     "kind": "slice",

@@ -12,6 +12,8 @@ River setup selectors are blue when starting or continuing a river, and red when
 
 Kin setup host controls omit the "Host controls & rules" heading, while retaining their controls. During a started game, hide the Test bots panel when no bots exist; retain it in the waiting lobby so admins can add bots.
 
+Character cards show an ability in three parts: its name, its conditions in italics, and its effect. `abilityText.ts` takes the conditions from the start of the rulebook text and keeps their brackets: a cost in `[ ]`, a requirement in `( )`.
+
 Claim a draftable character by clicking its card or pressing Enter/Space while focused. Draftable cards keep their archetype borders without an extra highlight outline.
 
 Pick an available Kin by clicking its card or pressing Enter/Space while focused; there is no separate Pick button. Eligible cards enlarge and glow on hover/focus. Each card's top-right information button opens that Kin's rulebook page without picking the Kin.
@@ -20,6 +22,21 @@ After a Kin game starts, the site navigation defaults to collapsed. Its fixed ar
 Buildings on the world and Ark boards open their blueprint card when clicked or activated with Enter/Space. Inspection is disabled during active board selection so building placement, movement, and other targeting keep priority.
 
 After changing Kin card rules, run `node scripts/gen-cards.mjs` in `voedgoem-server` to regenerate the shared card data. Resource links in blueprint costs must be retained for resource icons; the server parses those links when calculating payments.
+
+## User interface structure
+
+All windows use the same paper, slab and card styles. Reuse these parts instead of adding new ones:
+
+- `ui.tsx`: `Popup`, `Btn`, `Choices`, `PlayerChoices`, `ResourceTile`, `PickedSlots`, `Icon`, `InfoTip` and `PlayerBar`.
+- `Cards.tsx`: `CardShell` draws the frame of every card; `GameCard`, `ItemCard` and `CourtCards` build on it. `CharacterCard.tsx` and `KinCard.tsx` draw those cards.
+- `Boards.tsx`: the Phase, Building and Technology boards, as strips of cards.
+- `Plane.tsx`: pan and zoom. Fitted boards only move up or down when a target needs to come into view.
+- `MainGame.tsx`: the top bar, board tabs, players, court and action flow. Popups are placed outside `Plane`.
+- `colors.ts`, `icons.ts`, `labels.ts`: shared colors, icon names and names of things.
+
+`styles.css` starts its Kin rules with `&:not(#_)`. This gives them priority over the site-wide button rules. Icons and building pictures are in `public/images/kin`, fonts in `public/fonts/kin`.
+
+A popup that a player must answer can be minimized to look at the board, and stays available as a button. The closed court shows only the top of each card; click it to open it. `Undo` in the top bar cancels an unsubmitted action.
 
 ## Kin Markdown rule DSL
 
@@ -74,7 +91,7 @@ The existing **Claim the following technologies:** list controls starting techno
 
 Validate edits in the server with `node --import tsx --test scripts/kin-setup.test.mjs src/games/kin/kin.setup.test.ts`.
 
-During a Kin game, hosts and admins have a **Host controls** court tab. It contains the host controls and, for admins, the existing test-bot tools. The game fits the viewport without page scrolling; the bottom court expands to its content, with internal scrolling only when content exceeds the available space.
+During a Kin game, hosts and admins have a **Host controls** option in the site menu, behind the hexagon menu button. Its popup contains the host controls, the testing tools and, for admins, the test-bot tools. The game fits the viewport without page scrolling.
 
 Chapter transitions show the server's pending choices to the designated player and pause normal gameplay. Commonwealth displays party membership and leaders, the ten-step marker and donation target, and its ordered victory conditions with lord-attributed gold. Donation, Cautious Schemer ordering, and Oppose approval use dedicated responder panels; normal actions and passing remain blocked until the decision resolves. Oppose taps the selected Control source immediately, even when permission is later declined. Overthrow compares personal gold rather than lord-attributed victory gold. Commonwealth laws reward matching actions only for Commonwealth members.
 Kingdom displays the Rebel and Kingdom law tracks, royal faction strength, direct vassals, and ordered victory conditions. During Council the King chooses the enacted law and its track; Revoke and Iron Grip let the player choose the specific law, with Iron Grip also requiring a destination track and normal Control-source payment.
@@ -82,21 +99,23 @@ Replacement Kin drafts retain the normal setup flow and mark collapsed Kin as un
 
 Exploration makes Archeology Science public permanently and pauses ordinary actions, passing, and relic tapping while nine additional ruins are placed one at a time, starting with the first natural-order Kin and cycling (fewer if legal tiles run out). Existing ruins remain. Only the designated placer can click highlighted legal tiles on the world board. The victory panel shows placement progress, all remaining ruins, and server-authoritative court relic totals including tapped/preexisting relics and ultimate-lord vassal aggregation; vassals cannot win. At the end of Control, no ruins means the most relics wins, regardless of leftover treasure/relic blocks. A tie (including zero) awards the chapter leader even if not tied for most, or their ultimate lord if a vassal; cycles have no eligible winner. Normal Archeology continues and later ruins count. Cleanup clears all court relics and tapped counts, leaving world blocks and public Science. The authoritative rules are in `rulebook/11-5-exploration.md`.
 
-The top header shows the round in slightly larger text at font weight 100, followed immediately by a full-Kin-color current-player pill labelled `Name (Kin)`. The larger phase dots on the right replace the redundant phase-name pill. Center next-click guidance on the whole bar for everyone, not only the active player; describe what to click rather than enumerating action cards. Local action selections share only a generic step (card, army, tile, building, technology, treaty, or form), never form contents or secret card choices; gameplay clears the shared step.
+Empire pauses normal play while the players place neutral villages one at a time on highlighted tiles; when no tile is free, the Emperor picks another player's village or city instead. `Empire.tsx` shows the placement progress and the authority standings, with vassals counted for their ultimate lord. The City States (`CITY_STATES` in `colors.ts`) own the neutral villages and their armies, but are not a player: they have no seat, court or turn. Unify and Surpress are Control cards with a target on the world board. The Neutral City blueprint is Public during this chapter and upgrades a neutral village you own. The authoritative rules are in `rulebook/11-4-empire.md`.
+
+The top bar shows the round with the short victory goal (click it for the standings), the four phases as hexagons, what to click next, and Pass or Undo. Center the guidance for everyone, not only the active player; describe what to click rather than enumerating action cards. Local action selections share only a generic step (card, army, tile, building, technology, treaty, or form), never form contents or secret card choices; gameplay clears the shared step.
 
 Court tabs are disabled when the selected player's corresponding section is empty. Characters includes activation cards, and Tactics & subterfuge includes hidden subterfuge cards when viewing another player. If the selected tab becomes empty, the court displays an available tab instead.
 
-Court resources and player summaries show faction resources only for their Kin: Virtue for the Pride of Lumon, Influence for the Dynasty of Hanshu, and Tradegoods for the Seven Streams Syndicate.
+Court resources and player summaries show faction resources only for their Kin: Virtue for the Pride of Lumon, Influence for the Dynasty of Hanshu, and Tradegoods for the Seven Streams Syndicate. Authority is a different resource from Influence: every player has it during the Empire chapter.
 
 Barter uses paper panels with separate give/receive sections, colored resource icons and accessible quantity inputs. Tradegoods conversion uses icon choices, and incoming offers summarize exchanged goods as chips.
 
-Kin number fields share paper-and-red up/down controls instead of browser-native spinners. They retain direct typing and keyboard arrows, and disable the controls at their minimum/maximum bounds.
+Kin number fields use minus and plus buttons instead of browser-native spinners. They retain direct typing and keyboard arrows, and disable the buttons at their minimum/maximum bounds.
 
 Only the Syndicate's side can contribute Tradegoods. The offer composer chooses which basic resource those become, including when requesting Tradegoods from the Syndicate. Switching trade partners clears the requested goods.
 
 Held treaties cannot be offered or requested in Barter. Create a new treaty through the directional treaty selectors, subject to the existing diplomacy requirements.
 
-Add barter characters through the dropdown on either side. Multiple characters can be selected; each appears as a full character card with a Remove button and is excluded from the dropdown until removed.
+Click a character on either side of the Barter window to add it to the trade, and click it again to remove it.
 Incoming Barter offers open in a modal with character and treaty cards grouped under their giver, including treaty terms. Closing the preview does not accept or decline; use View Barter offer to reopen it. Only the recipient can accept or decline.
 
 The composer remains open until the server confirms the pending offer. A rejected
@@ -105,31 +124,45 @@ explicitly cancels the draft.
 
 Lumon and the Ethereal cannot be offered or requested in Barter.
 
-The barter partner dropdown lists each player's Kin in parentheses and whether they hold a Trade Treaty given by you.
+The barter partner buttons show each player with their Kin. The window says whether there is a Trade Treaty between you.
 
 New treaties have separate **I give treaty to you** and **I receive treaty from you** selectors, each using the giver's diplomacy knowledge and the pair's treaty eligibility. Changing partners clears selected new treaties. Each resource shows the corresponding side's available quantity in parentheses; relics instead show tapped/total.
 
 Relics show (tapped/total) in the court Resources tab and both barter sides. Only untapped relics can be bartered. During your turn in any phase, click your relic icon to choose an amount and one basic resource; confirming taps that many relics and grants that many resources without ending your turn. Relics untap at Seasons Change.
 
-Temporary action forms (including Barter, building payment, Reclaim, attack dice, Reinforce, and event configuration) open as large modal popups covering most of the viewport, outside the board's pan/zoom layer. Click the backdrop, press Escape, or close the popup to cancel the unsubmitted action. Optional action settings offer Continue to return to board selection. Existing court/board card choices and mandatory responses retain their existing locations.
+Temporary action forms (including Barter, the basic resources of a building, Reclaim, attack dice, Reinforce, and event configuration) open as large modal popups covering most of the viewport, outside the board's pan/zoom layer. Click the backdrop, press Escape, or close the popup to cancel the unsubmitted action. Optional action settings offer Continue to return to board selection. Existing court/board card choices and mandatory responses retain their existing locations.
 
 Kin test bots default to **Force pass**. Host controls show the current mode separately from explicit **Enable force pass** / **Disable force pass** buttons. Disable force pass for **Normal play** to leave gameplay turns for manual control. Both modes automate setup when global Autopilot is on; with Autopilot off neither mode acts automatically. **Control bot whose turn it is** supports Kin setup and gameplay. Bots can only join before a game starts.
 
 The Force pass button while controlling a bot uses that same persistent mode: enabling it passes the bot's current turn when it is on turn, even with Autopilot off. The mode stays enabled across phases until turned off from the bot's view or host controls. Further automatic turns still require Autopilot.
 
-Choosing an action's activation source opens your Characters court panel, including when it was collapsed. Eligible characters and activation cards glow and enlarge slightly. Character-targeting ability forms also show clickable character cards.
+### Hotkeys
 
-Board buttons glow while a choice is needed on that board, even when it is already selected. Court choices highlight the court dropdown and mark the required option with "Choose here"; native dropdown menus use a gold option highlight because their rendering does not support a reliable glow.
+Every action and event card has a hotkey (`ACTION_KEYS` in `hotkeys.ts`), unique within its phase and shown on the card. A new action card needs a key there; `hotkeys.test.ts` fails without one. The list to the right of the tiles (`HotkeyPanel.tsx`) lies on the plane of the World board: it moves and zooms with it, and is only visible when it is dragged into view. While it is in view the board does not move to a target by itself. It shows the actions of the current phase, greyed out with a reason when they cannot be used. Clicking an action card starts the same flow as its key. Hotkeys work on every board, but not while typing or while a window is open.
 
-Boards without a saved view start at 75% zoom, at the top edge and horizontally centered between the docks. Reset returns to this view. Each board remembers its pan position and zoom while switching boards. Opening a glowing board or advancing its selection step centers one eligible glowing card, army, or tile in the visible area between the docks, preserving that board's saved zoom. Panning and zooming remain manual afterward; clicking a glowing board button again recenters a target.
+Players drag the characters and activation cards of their own court into another order (`useReorder.ts`; on a touch screen by holding a card first). The order is kept in the browser per game, and is not sent to the server or shown to others.
 
-Phase tracks use readable phase-colored backgrounds with three cards per row, except the wider Event track which fits four. Player tracks align under Discovery, Expansion, and Control, leaving the Event column empty. An active law appears separately to the left of Events; no law panel is shown when none is active.
+An action taps the leftmost suitable card in your court by default. Pressing its key again loops to the next card, or to the next combination when power is pooled (Build, Demolish, Revoke, Iron Grip); a combination never holds a card that is not needed. Clicking a card in the court uses it, or leaves it out if it was chosen. The chosen cards are shown next to the mouse, and match the power of the building or tile under it.
 
-Board backdrops use teal (#004b50) for World, Kin paper for Building, Kin ink for Technology, and a muted current-phase tint (15% phase color over Kin paper) for Phase.
+A second list holds what else the action needs: buildings (greyed out when they cannot be built), or a technology, treaty, law or player. While it is open, its keys go before those of other actions. Buildings are then placed with a click on the map; the other choices are marked first, and used with Enter or a second click. Actions and events without a target also wait for Enter. Extra choices with a normal value, such as how Recruit is paid, have the number keys. Escape does the same as the button at the top: Undo while an action is set up, and Stop during a Move.
 
-Board navigation order is World, Phase, Building, Technology. Give each tab a distinct color, a solid thick Kin-red selected border reaching its edges, and retain the attention glow for activatable choices even when selected.
+Eligible characters and activation cards glow while an action is set up. Character-targeting ability forms also show clickable character cards.
 
-Player turn entries use their Kin color without resource/card preview pills. The active player has a thick red border; the inspected player's entry glows. Keep the player dock above the court in stacking order. The inspected court is labelled `Name (Kin)` and uses a muted Kin background. Resources have their own court tab with a borderless Kin-paper panel.
+Board buttons glow while a choice is needed on that board. Court tabs get the same glow when the choice is a card in your court.
+
+The card boards start at the full width between the board tabs and the players; the world board runs under them. Reset returns to this view. Each board remembers its view while switching boards. When a choice is needed and none of its targets is visible, the board moves a target into view: the world board in both directions, a card board only up or down.
+
+Each phase is one strip with its cards. The active phase has its full color; the others are faded and smaller. Action cards in courts lie in the strip of their phase, with a border in the color of their Kin. An enacted law gets its own strip.
+
+The World and Ark boards are 3D: `useBoard3D.ts` puts a three.js canvas behind the board's SVG. The SVG stays the only thing that is clicked, focused or read out; with 3D on (`.is-3d`) its tiles, rivers, buildings and blocks are invisible but still clickable, while the numbers on the army banners, dedications and selection highlights are drawn by it on top. Hovering or focusing a building shows its blueprint icon on it. Armies are 3D banners (`BANNER` in `geometry.ts` places both the cloth and its number); several on one tile stand side by side, tired ones are darker, and embarked ones stand in a boat. Without WebGL the SVG draws the flat board. `TILT` in `geometry.ts` flattens the SVG by the same factor as the camera angle, so both always line up; change the angle only there.
+
+The models live in `world3d/`: `tiles.ts` (terrain, rivers), `buildings.ts` (one function per building, with roofs and rims in the owner's Kin color), `describe.ts` (turns the snapshot into what to draw), `scene.ts` (camera, light, shadows). There are no model files: everything is built from simple shapes. A new building in the rulebook needs a model in `buildings.ts`; `models.test.ts` fails until it has one, and players see a plain house. three.js is loaded on demand, and a frame is drawn only when the board or the view changes.
+
+Each card board has its own backdrop color with a hexagon pattern; the area around the world board is a slightly darker ocean color.
+
+Board navigation order is World, Phase, Building, Technology. Each tab has its own color; the open board has a white border and sticks out.
+
+Player entries use their Kin color. The active player glows; the inspected player has a white border. The bottom bar takes the Kin color of the court that is shown, and always contains its resources.
 
 Tapped cards rotate upright and return to normal size on hover. Board text is not selectable while panning, but input and textarea text remains selectable.
 
