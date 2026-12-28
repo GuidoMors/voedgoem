@@ -46,7 +46,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
     ],
     "notes": [
       "Trigger: Lapsed Treaties event is activated.",
-      "Effect: Trade Treaties you hold, and Trade Treaties of yours held by others, will automatically be dissolved in the Lapsed Treaties event due to not being connected.",
+      "Effect: Trade Treaties you hold, and Trade Treaties of yours held by others, are not dissolved in the Lapsed Treaties event, even when you are not connected.",
       "Extra Rules: You still need to be connected to another player to barter a trade treaty."
     ]
   },
@@ -817,8 +817,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
     ],
     "notes": [
       "Condition: You have at least 7 virtue.",
-      "Trigger: Someone has to take a hostage from your court.",
-      "Effect: They cannot choose your characters as hostage options."
+      "Trigger: Someone has to take a hostage from your court, or one of your characters would join another court as the [[Chosen Thrall]] or because Bulu is Disloyal.",
+      "Effect: They cannot choose your characters as hostage options. The Chosen Thrall stays in your court, and the Battle or Move goes on. Bulu stays without paying influence."
     ]
   },
   {

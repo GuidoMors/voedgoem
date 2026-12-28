@@ -780,7 +780,7 @@ export const CARDS: readonly CardDef[] = [
       "1 - Effect: You must draft the Ethereal as your first character.",
       "2 - Condition: The Ethereal is in your court.",
       "2 - Trigger: Whenever a player attempts to use the Ethereal as a general or take it hostage.",
-      "2 - Effect: The Ethereal cannot be used as a general or taken hostage by another player."
+      "2 - Effect: The Ethereal cannot be used as a general by anyone, attacking or defending, and cannot be taken hostage."
     ]
   },
   {
@@ -1088,7 +1088,7 @@ export const CARDS: readonly CardDef[] = [
       "1 - Effect: You must draft Lumon as your first character.",
       "2 - Condition: Lumon is in your court.",
       "2 - Trigger: Whenever a player attempts to use Lumon as a general or take Lumon hostage.",
-      "2 - Effect: Lumon cannot be used as a general or taken hostage by another player."
+      "2 - Effect: Lumon cannot be used as a general by anyone, attacking or defending, and cannot be taken hostage."
     ]
   },
   {
@@ -1136,7 +1136,7 @@ export const CARDS: readonly CardDef[] = [
     "core": false,
     "notes": [
       "Trigger: Demolish, when it resolves.",
-      "Effect: Gain the resources of the resource cost of the building type of the demolished building."
+      "Effect: Gain the resources of the resource cost of the building type of the demolished building. If that cost is a number of basic resources, like that of a Worksite, choose which basic resources you gain."
     ]
   },
   {
@@ -1550,7 +1550,7 @@ export const CARDS: readonly CardDef[] = [
     "core": false,
     "notes": [
       "Effect: The first time this is activated Deep Ones get a pop-up. There they select a character from another player's court in a dropdown. If that selected character is used as a general in combat against the Deep Ones, or if the Move action card is ever used to move an army adjacent to an army the Deep Ones own and the selected character was tapped to activate the Move, then the selected character is put into the court of the Deep Ones. The Move or Battle action card is immediately cancelled. No Battle or Move further takes place. This is still the end of that player's round. Then discard this card.",
-      "Extra rules: when it is put into your court, it is not a hostage. They own the character fully and can use its ability and tap it to active cards. When this card is discard, it is gone from play. It cannot be found in any board or any discard pile. It cannot be recovered or ever activated again."
+      "Extra rules: when it is put into your court, it is not a hostage. They own the character fully and can use its ability and tap it to active cards. When this card is discard, it is gone from play. It cannot be found in any board or any discard pile. It cannot be recovered or ever activated again. A character protected by Anant is not claimed: the Battle or Move goes on and this card stays in play."
     ]
   },
   {
@@ -2126,7 +2126,7 @@ export const CARDS: readonly CardDef[] = [
     "notes": [
       "Condition: No other player has a Vassal Treaty from the giver.",
       "Breaking: When the receiver or giver attacks the other, they break this treaty.",
-      "Penalty for breaking: Gain the [[Vassal Ban]]. If the vassal breaks the treaty, the receiver takes one character of the vassal hostage in their court and takes all of the vassal's gold.",
+      "Penalty for breaking: Gain the [[Vassal Ban]]. If the vassal breaks the treaty, the receiver takes one character of the vassal hostage in their court and takes all of the vassal's gold. Characters that cannot be held hostage are not taken.",
       "Extra rules: For victory conditions, the vassal counts as having 0 cards or resources in their court. Their cards and resources count towards their Lord's victory conditions."
     ]
   },

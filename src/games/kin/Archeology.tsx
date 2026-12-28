@@ -19,5 +19,21 @@ export function ReclaimPanel({ sub, treasure, relic, onConfirm, onCancel }: { su
   );
 }
 
+// Salvage: a demolished building that was paid with basic resources of your choice gives back as many, again of your choice.
+export function SalvagePanel({ sub, name, needed, onConfirm, onCancel }: { sub?: string; name: string; needed: number; onConfirm: (basic: Record<string, number>) => void; onCancel: () => void }) {
+  const [basic, setBasic] = useState<Record<string, number>>({});
+  const total = BASIC.reduce((sum, resource) => sum + (basic[resource] ?? 0), 0);
+  return (
+    <Popup title={`Demolish the ${name}`} sub={sub} tone="expansion" onClose={onCancel} footer={<>
+      <Btn onClick={onCancel}>Cancel</Btn>
+      <Btn primary off={total !== needed && `Pick ${needed} resources first`} onClick={() => onConfirm(basic)}>Demolish</Btn>
+    </>}>
+      <p>Salvage: you gain back <strong>{needed} basic resource{needed === 1 ? "" : "s"}</strong> of your choice.</p>
+      <PickedSlots picked={basic} needed={needed} />
+      <div className="k-res-row">{BASIC.map(resource => <ResourceTile key={resource} id={resource} value={basic[resource] ?? 0} max={needed} label={`Gain ${resource}`} onChange={value => setBasic({ ...basic, [resource]: value })} />)}</div>
+    </Popup>
+  );
+}
+
 export const foundText = (found: KinFound, name: string) =>
   `${name} explored the ruins and ${found.roll === 0 ? "chose" : `rolled a ${found.roll}:`} it was ${found.result === "warp" ? "a warp: 2 mana" : found.result === "treasure" ? "a treasure block" : "a relic block"}.`;

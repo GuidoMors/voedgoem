@@ -43,7 +43,7 @@ If you break a treaty, that is likely to cause you to gain a Ban card for that t
 > The giver of this treaty becomes a vassal of the receiver (their Lord). As long as the Lord holds this treaty, the vassal cannot win the game. All pieces of the vassal count towards the Lord's victory conditions.
 // Condition: No other player has a Vassal Treaty from the giver.
 // Breaking: When the receiver or giver attacks the other, they break this treaty.
-// Penalty for breaking: Gain the [[Vassal Ban]]. If the vassal breaks the treaty, the receiver takes one character of the vassal hostage in their court and takes all of the vassal's gold.
+// Penalty for breaking: Gain the [[Vassal Ban]]. If the vassal breaks the treaty, the receiver takes one character of the vassal hostage in their court and takes all of the vassal's gold. Characters that cannot be held hostage are not taken.
 // Extra rules: For victory conditions, the vassal counts as having 0 cards or resources in their court. Their cards and resources count towards their Lord's victory conditions.
 
 

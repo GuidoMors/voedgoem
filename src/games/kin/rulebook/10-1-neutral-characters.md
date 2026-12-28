@@ -4,7 +4,7 @@
 > ◫ Ether Trading
 > Short description: You are unaffected by the event [[Lapsed Treaties]].
 > Trigger: Lapsed Treaties event is activated.
-> Effect: Trade Treaties you hold, and Trade Treaties of yours held by others, will automatically be dissolved in the Lapsed Treaties event due to not being connected.
+> Effect: Trade Treaties you hold, and Trade Treaties of yours held by others, are not dissolved in the Lapsed Treaties event, even when you are not connected.
 > Extra Rules: You still need to be connected to another player to barter a trade treaty.
 
 ## Ostraria | Long-legged Fast-paced Chickenoid | Discovery | 0 power

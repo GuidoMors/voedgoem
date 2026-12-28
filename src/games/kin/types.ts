@@ -185,7 +185,8 @@ export interface KinBuildOption {
   cost: { resources: Record<string, number>; basic: number };
   places: KinPlaceOption[];
 }
-export interface KinDemolishOption { building: string; power: number }
+// `salvage`: how many basic resources of your choice Salvage gives back for this building.
+export interface KinDemolishOption { building: string; power: number; salvage?: number }
 
 export type KinDiceKind = "strategic" | "aggressive" | "ambush" | "defensive";
 export type KinDiceChoice = Partial<Record<KinDiceKind, number>>;

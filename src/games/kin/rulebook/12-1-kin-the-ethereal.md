@@ -61,7 +61,7 @@ Kin began to worship it as a God, which it seemed to enjoy. It ordered its belie
 // 1 - Effect: You must draft the Ethereal as your first character.
 // 2 - Condition: The Ethereal is in your court.
 // 2 - Trigger: Whenever a player attempts to use the Ethereal as a general or take it hostage.
-// 2 - Effect: The Ethereal cannot be used as a general or taken hostage by another player.
+// 2 - Effect: The Ethereal cannot be used as a general by anyone, attacking or defending, and cannot be taken hostage.
 
 ## Student of the Ways | effect card
 > You cannot break [[Faction Treaties]].

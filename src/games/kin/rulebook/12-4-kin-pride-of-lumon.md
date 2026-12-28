@@ -72,7 +72,7 @@ Their unshaken faith in their prophet has led them to pacifism and diplomacy, an
 // 1 - Effect: You must draft Lumon as your first character.
 // 2 - Condition: Lumon is in your court.
 // 2 - Trigger: Whenever a player attempts to use Lumon as a general or take Lumon hostage.
-// 2 - Effect: Lumon cannot be used as a general or taken hostage by another player.
+// 2 - Effect: Lumon cannot be used as a general by anyone, attacking or defending, and cannot be taken hostage.
 
 
 # Characters
@@ -108,8 +108,8 @@ Their unshaken faith in their prophet has led them to pacifism and diplomacy, an
 > ◫ Redemption
 > Short description: (7 virtue): While this character is in your [[court]], no [[character]] you own can be held [[hostage]] or moved to another court.
 > Condition: You have at least 7 virtue.
-> Trigger: Someone has to take a hostage from your court.
-> Effect: They cannot choose your characters as hostage options.
+> Trigger: Someone has to take a hostage from your court, or one of your characters would join another court as the [[Chosen Thrall]] or because Bulu is Disloyal.
+> Effect: They cannot choose your characters as hostage options. The Chosen Thrall stays in your court, and the Battle or Move goes on. Bulu stays without paying influence.
 
 ## Taahira | Huntress of the Pride | Control | 2 power
 > ◫ The Great Hunt

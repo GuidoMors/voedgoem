@@ -76,8 +76,8 @@ the screen idle while the lobby is visible, and the lock is released when leavin
 the lobby or hiding the page. Browser support and system power settings may
 still prevent wake lock; unsupported devices use their normal idle behavior.
 
-Run `npm test` for the frontend rulebook and stylesheet organization tests. The test script currently uses
-`tsx` from the sibling server's `node_modules`, so install server dependencies
+Run `npm test` for the frontend tests. The runner finds every `*.test.ts` and `*.test.mjs` file under `src/` by itself and
+passes on options such as `-- --test-name-pattern=Kin`. It uses `tsx` from the sibling server's `node_modules`, so install server dependencies
 first. Run `npm run build` for the normal TypeScript and Vite production build.
 
 ## Deployment

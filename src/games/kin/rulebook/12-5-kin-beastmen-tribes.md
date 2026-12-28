@@ -51,7 +51,7 @@ Their evolution has left them with little brains but lots of brawn. They have no
 ## Salvage | effect card
 > When you [[Demolish]], you gain back the resources spent on the building.
 // Trigger: Demolish, when it resolves.
-// Effect: Gain the resources of the resource cost of the building type of the demolished building.
+// Effect: Gain the resources of the resource cost of the building type of the demolished building. If that cost is a number of basic resources, like that of a [[Worksite]], choose which basic resources you gain.
 
 ## Desert Dwellers | effect card
 > You may [[Build]] on [[desert]] tiles as if they were [[plains]].

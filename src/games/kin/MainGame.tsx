@@ -10,7 +10,7 @@ import { AttackPanel, BattleReport, DefendPanel, ReactionPanel } from "./Battle"
 import { AbilityForm, DIRECT_ABILITIES } from "./Neutrals";
 import { AREAS, VictoryPanel } from "./Victory";
 import { CommonwealthDecision } from "./Commonwealth";
-import { foundText, ReclaimPanel } from "./Archeology";
+import { foundText, ReclaimPanel, SalvagePanel } from "./Archeology";
 import { councilText, CouncilPanel, LAW_TRACKS, LawCard, QuantumPanel } from "./Council";
 import { AuctionPanel, auctionText, TacticsPanel } from "./Tactics";
 import { PaymentPanel, Steps } from "./Expansion";
@@ -161,6 +161,8 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const [closedReport, setClosedReport] = useState(0);
   // Reclaim: the tile building chosen, and the last Explore result that was closed.
   const [reclaimAt, setReclaimAt] = useState<string | null>(null);
+  // Salvage: the building to demolish, with the cards that pay, while the resources to gain back are chosen.
+  const [salvageAt, setSalvageAt] = useState<{ building: string; name: string; needed: number; cards: { kind: string; id: string }[] } | null>(null);
   const [chosenPay, setPay] = useState<string | null>(null);
   const [guildResource, setGuildResource] = useState("gold");
   const [dedication, setDedication] = useState("gold");
@@ -313,7 +315,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   useEffect(() => { if (action) { setSelectedId(userId); setCourtTab("characters"); } }, [action, userId]);
 
   const pickSource = (kind: "character" | "item" | "tactic", id: string) => setDraw(current => clickSource(sets, current, sourceKey({ kind, id })));
-  const cancel = () => { setAction(null); setDraw(FIRST_DRAW); setHoverPower(null); setMark(""); setEventId(null); setBlueprint(null); setTarget(null); setPair(null); setEmbarkArmy(null); setStrikeTile(null); setReclaimAt(null); setPay(null); setLongReach(false); setObservatoryKins([]); setLawTrack("rebel"); };
+  const cancel = () => { setAction(null); setDraw(FIRST_DRAW); setHoverPower(null); setMark(""); setEventId(null); setBlueprint(null); setTarget(null); setPair(null); setEmbarkArmy(null); setStrikeTile(null); setReclaimAt(null); setSalvageAt(null); setPay(null); setLongReach(false); setObservatoryKins([]); setLawTrack("rebel"); };
   const start = (def: string) => { cancel(); setAction(def as ActionId); };
   const hasCult = world.items.some(item => item.def === "underwater-cult" && item.zone === `court:${userId}`);
   const placeOf = (place: KinPlaceOption) => ({ tile: place.tile, ...(place.side !== undefined ? { side: place.side } : {}), ...(place.to !== undefined ? { to: place.to } : {}) });
@@ -356,14 +358,20 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
         if (building) spots.push({ key: id, shape: shapeOf(building.kind, building), tile: building.tile, side: building.side, title: "Deploy an army here", onClick: () => { send({ type: "deploy", kind: picked.kind, card: picked.id, building: id }); cancel(); } });
       }
     }
-    if (action === "demolish") {
+    if (action === "demolish" && !salvageAt) {
+      const nameOf = (def: string) => BUILDINGS.find(entry => entry.id === def)?.name ?? def;
       for (const option of demolishOptions) {
         const building = world.buildings.find(entry => entry.id === option.building);
         if (building) spots.push({
           key: option.building, shape: shapeOf(building.kind, building), tile: building.tile, side: building.side,
-          title: `Demolish the ${BUILDINGS.find(entry => entry.id === building.def)?.name ?? building.def} (build power ${option.power})`,
+          title: `Demolish the ${nameOf(building.def)} (build power ${option.power})`,
           onEnter: () => setHoverPower(option.power),
-          onClick: () => { const [first, ...extra] = poolFor(option.power); send({ type: "demolish", kind: first.kind, card: first.id, building: option.building, extra: refs(extra) }); cancel(); }
+          onClick: () => {
+            const [first, ...extra] = poolFor(option.power);
+            if (option.salvage) return setSalvageAt({ building: option.building, name: nameOf(building.def), needed: option.salvage, cards: refs([first, ...extra]) });
+            send({ type: "demolish", kind: first.kind, card: first.id, building: option.building, extra: refs(extra) });
+            cancel();
+          }
         });
       }
     }
@@ -601,7 +609,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
     dialog: ["Finish your action", "is finishing an action"]
   };
   const promised = myTurn ? promiseWarning(world.items, userId, action, names) : undefined;
-  const localStep = relicDialog || openAbility || calcOpen || deepOpen || action === "barter" || target || strikeTile !== null || reclaimAt || pair?.second ? "dialog"
+  const localStep = relicDialog || openAbility || calcOpen || deepOpen || action === "barter" || target || strikeTile !== null || reclaimAt || salvageAt || pair?.second ? "dialog"
     : !picked ? "default"
     : direct || ["revoke", "iron-grip", "ruthless-capitalists"].includes(action ?? "") ? "dialog"
     : action === "build" ? (chosenBlueprint ? "tile" : "blueprint")
@@ -865,6 +873,8 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
         basic={chosenBlueprint?.cost.basic} fixed={chosenBlueprint?.cost.resources} stock={own?.resources}
         onBack={() => setTarget(null)} onCancel={cancel}
         onConfirm={(extra, basic) => sendBuild(target.place, [picked, ...sources.filter(source => extra.some(entry => entry.kind === source.kind && entry.id === source.id))], basic)}><Steps list={["Building", "Tile", "Pay"]} at={2} /></PaymentPanel>}
+      {action === "demolish" && salvageAt && <SalvagePanel sub={actionSub} name={salvageAt.name} needed={salvageAt.needed} onCancel={cancel}
+        onConfirm={basic => { const [first, ...extra] = salvageAt.cards; send({ type: "demolish", kind: first.kind, card: first.id, building: salvageAt.building, extra, basic }); cancel(); }} />}
       {picked && action === "reclaim" && reclaimAt && <ReclaimPanel sub={actionSub} treasure={available?.reclaim?.find(option => option.building === reclaimAt)?.treasure ?? 0} relic={available?.reclaim?.find(option => option.building === reclaimAt)?.relic ?? 0} onCancel={cancel}
         onConfirm={basic => { send({ type: "reclaim", kind: picked.kind, card: picked.id, building: reclaimAt, basic }); cancel(); }} />}
       {picked && action === "battle" && embarkArmy && strikeTile !== null && <AttackPanel sub={actionSub} general={picked.power} army={world.armies.find(army => army.id === embarkArmy)?.strength ?? 0} kinds={available?.dice ?? ["strategic"]}
