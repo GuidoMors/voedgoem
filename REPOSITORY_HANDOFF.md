@@ -1,5 +1,13 @@
 # Repository Handoff
 
+## Session close: Kin rule fixes, Salvage choice and tests
+
+- Server `f4c4aea` and frontend `1c314f6`, from `feature/kin-test-gaps`. Deploy the server before the frontend.
+- Rules: Ethereal and Lumon never lead a battle, Izz'Ether ignores Lapsed Treaties, Anant also stops hostages, the Chosen Thrall and Bulu leaving, Salvage asks which basic resources a worksite gives back.
+- Fixes: Vassal Treaty hostages, the cost of the Grand Observatory, and the "The turn has changed." error after an action.
+- Adds tests for character abilities, faction and campaign effects and loading saves.
+- Validation: 991 server tests, 183 frontend tests, both typechecks, the Kin data check, and the Salvage window in a browser.
+
 ## Session close: Kin simplified game, chapters in a short game and promises
 
 - New game mode "Simplified game": New Dawn without characters; everybody starts with four activation cards of power 3.
