@@ -1,5 +1,14 @@
 # Repository Handoff
 
+## Session close: Kin playtest fixes
+
+- Server `7420dc6` and frontend `75d0172`, from `feature/kin-fixes`. Deploy the server before the frontend.
+- Fixes: Tactician auction, wrongly skipped turns (relics, Force pass), Merciful Plea with fleeing, River Toll, campaign winner, abort during a reaction, no kicking during a game.
+- Rules: armies pass through but never share a tile, Barracks on any terrain, Retaliation chooses its target, Birchawe borrows without taking the ability away.
+- The Kin action log is gone (`eventCount` remains; `migrate` converts older games). The lobby message limit is 4,000 characters for all games.
+- Open: Influential has no button to revoke for 1 influence; building on a tile with an enemy army is still possible.
+- Validation: 1,002 server tests, 183 frontend tests, both typechecks, the Kin data check, random games, and the auction, barter, Retaliation and Pass button in a browser.
+
 ## Session close: Kin rule fixes, Salvage choice and tests
 
 - Server `f4c4aea` and frontend `1c314f6`, from `feature/kin-test-gaps`. Deploy the server before the frontend.
