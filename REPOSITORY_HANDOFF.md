@@ -1,5 +1,11 @@
 # Repository Handoff
 
+## Session close: Kin hub bar
+
+- Frontend `399b785`, from `feature/kin-hub-bar`. No server changes.
+- The Kin hub bar shows the world board: two pictures rendered once with `world3d`, a wide one and one for phones. They do not follow later changes to the models.
+- Validation: 183 frontend tests, the build, and the hub in a browser at five widths from 1200 to 390 px.
+
 ## Session close: Kin playtest fixes
 
 - Server `7420dc6` and frontend `75d0172`, from `feature/kin-fixes`. Deploy the server before the frontend.
