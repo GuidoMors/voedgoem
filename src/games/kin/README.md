@@ -34,7 +34,7 @@ All windows use the same paper, slab and card styles. Reuse these parts instead 
 - `MainGame.tsx`: the top bar, board tabs, players, court and action flow. Popups are placed outside `Plane`.
 - `colors.ts`, `icons.ts`, `labels.ts`: shared colors, icon names and names of things.
 
-`styles.css` starts its Kin rules with `&:not(#_)`. This gives them priority over the site-wide button rules. Icons and building pictures are in `public/images/kin`, fonts in `public/fonts/kin`.
+`styles.css` starts its Kin rules with `&:not(#_)`. This gives them priority over the site-wide button rules. Icons and building pictures are in `public/images/kin`, fonts in `public/fonts/kin`. The hub bar shows `hub-world.webp` (desktop) and `hub-world-phone.webp`: pictures of a made-up board, rendered once with `world3d`. They do not follow later changes to the models.
 
 A popup that a player must answer can be minimized to look at the board, and stays available as a button. The closed court shows only the top of each card; click it to open it. `Undo` in the top bar cancels an unsubmitted action.
 

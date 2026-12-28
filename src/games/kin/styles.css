@@ -3,22 +3,135 @@
 @font-face { font-family: "Fira Sans"; src: url("/fonts/kin/fira-sans-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 /* Kin in the hub, the admin page and the statistics */
+/* Hub bar: the world board itself, drawn beforehand by the game's own 3D models. Sea under the text, land on the right. */
 .lobby-list li.hub-lobby[data-game="kin"] {
-  --hub-surface: #1d1a3a;
-  --hub-panel: #e0584c;
-  --hub-edge: #e0584c;
+  --hub-surface: #0f4a4e;
+  --hub-panel: #c2453a;
+  --hub-edge: #0f4a4e;
   --hub-panel-font-color: #fffaf0;
-  --hub-sub-text-color: #abb4c1;
+  --hub-sub-text-color: #fff;
   --hub-font: "Germania One", Georgia, serif;
-  --hub-panel-font: "Fira Sans", system-ui, sans-serif;
-  --hub-font-size: 25px;
-  --hub-sub-font-size: .5em;
-  --hub-favicon-background: transparent;
+  --hub-font-size: 26px;
+  --hub-sub-font-size: 15px;
   --hub-font-weight: 400;
   --hub-sub-font: "Fira Sans", system-ui, sans-serif;
-  --hub-radius: 8px;
+  --hub-radius: 0px;
   --hub-shadow: none;
-  --hub-text: #fffaf0;
+  --hub-text: #fff;
+  --kin-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9.5' rx='1.5'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");
+}
+
+.lobby-list li.hub-lobby[data-game="kin"] > .hub-lobby-bar,
+.lobby-list li.hub-lobby[data-game="kin"] > .hub-lobby-bar::before,
+.lobby-list li.hub-lobby[data-game="kin"] .hub-lobby-bar > .game-pill {
+  --kin-cut: polygon(var(--n) 0, calc(100% - var(--n)) 0, 100% var(--n), 100% calc(100% - var(--n)), calc(100% - var(--n)) 100%, var(--n) 100%, 0 calc(100% - var(--n)), 0 var(--n));
+  clip-path: var(--kin-cut);
+}
+
+.lobby-list li.hub-lobby[data-game="kin"] > .hub-lobby-bar {
+  --n: 9px;
+  position: relative;
+  display: grid;
+  /* The last column keeps the text off the land, as long as there is room for both. */
+  grid-template-columns: auto auto auto minmax(0, 1fr) min(330px, max(0px, 100% - 300px));
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  gap: 2px 0;
+  padding: 0 17px;
+  border: 0;
+}
+
+.lobby-list li.hub-lobby[data-game="kin"] > .hub-lobby-bar::before {
+  --n: 8px;
+  content: "";
+  position: absolute;
+  inset: 3px;
+  /* On a narrow bar the land slides out on the right, so the text stays on the sea. */
+  background: #1f7577 url("/images/kin/hub-world.webp") max(100%, -346px) center / 1000px auto no-repeat;
+}
+
+.lobby-list li.hub-lobby[data-game="kin"] .hub-lobby-bar > * {
+  position: relative;
+  margin: 0;
+}
+
+.lobby-list li.hub-lobby[data-game="kin"] .hub-lobby-bar > .game-pill {
+  --n: 5px;
+  grid-row: 1 / 3;
+  margin-right: 14px;
+  padding: 5px 12px 6px;
+  border: 0 !important;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.lobby-list li.hub-lobby[data-game="kin"] .game-favicon,
+.lobby-list li.hub-lobby[data-game="kin"] .lobby-player-count > span {
+  display: none;
+}
+
+.lobby-list li.hub-lobby[data-game="kin"] .hub-lobby-bar > strong {
+  grid-row: 1;
+  grid-column: 2 / 5;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 400;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lobby-list li.hub-lobby[data-game="kin"] .hub-lobby-bar > :is(.lobby-player-count, .lobby-hosted-by) {
+  grid-row: 2;
+  overflow: hidden;
+  font-family: var(--hub-sub-font);
+  font-size: var(--hub-sub-font-size);
+  font-style: normal;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lobby-list li.hub-lobby[data-game="kin"] .lobby-player-count { grid-column: 3; }
+.lobby-list li.hub-lobby[data-game="kin"] .lobby-player-count::after { content: " players,\a0"; }
+.lobby-list li.hub-lobby[data-game="kin"] .lobby-hosted-by { grid-column: 4; }
+
+.lobby-list li.hub-lobby[data-game="kin"] .hub-lobby-bar > .hub-lock {
+  grid-row: 2;
+  grid-column: 2;
+  width: 17px;
+  height: 17px;
+  margin-right: 7px;
+  padding: 0;
+  overflow: hidden;
+  background: #fff !important;
+  border: 0 !important;
+  font-size: 0;
+  -webkit-mask: var(--kin-lock) center / contain no-repeat;
+  mask: var(--kin-lock) center / contain no-repeat;
+}
+
+@media (max-width: 700px) {
+  .lobby-list li.hub-lobby[data-game="kin"] > .hub-lobby-bar {
+    flex: none;
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+    align-content: start;
+    height: 132px;
+    padding: 11px 13px 0;
+  }
+
+  /* On a phone the land lies along the bottom. */
+  .lobby-list li.hub-lobby[data-game="kin"] > .hub-lobby-bar::before {
+    background: #1f7577 url("/images/kin/hub-world-phone.webp") right -19px bottom / 629px auto no-repeat;
+  }
+
+  .lobby-list li.hub-lobby[data-game="kin"] .hub-lobby-bar > strong {
+    order: 0;
+    font-size: 24px;
+  }
+
+  .lobby-list li.hub-lobby[data-game="kin"] .lobby-player-count::after { content: " players"; }
 }
 
 .modal.admin-modal[data-game="kin"] {
