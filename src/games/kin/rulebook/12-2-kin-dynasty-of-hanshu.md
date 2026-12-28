@@ -77,7 +77,7 @@ The apelike Kin of the Hanshu rigorously follow their ancient traditions of mart
 // 3 - Condition: You have at least 1 influence and want to revoke a law.
 // 3 - Trigger: Revoke, before the Payment step.
 // 3 - Payment: Pay 1 influence.
-// 3 - Effect: Revoke the selected law without having to tap any sources for build power.
+// 3 - Effect: Tap only the source that activates Revoke. No other sources are needed for build power.
 // Extra Rules: Influence cannot be bartered.
 
 
@@ -99,7 +99,7 @@ The apelike Kin of the Hanshu rigorously follow their ancient traditions of mart
 > Trigger: Recruit, before on trigger.
 > On trigger: Decline trigger or continue.
 > Payment: 1 influence.
-> Effect: Skip selecting a character to tap for Recruit. Skip default payment of Recruit.
+> Effect: Skip default payment of Recruit. You still tap a card for Recruit.
 
 ## Liangzhuge | Calculating Elemencer | Discovery and Control | 2 power
 > ◫ Strategic Influence

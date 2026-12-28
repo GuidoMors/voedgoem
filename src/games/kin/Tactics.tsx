@@ -17,11 +17,12 @@ function TacticCard({ card, type = "tactics", state }: { card: KinTacticCard; ty
 }
 const HIDDEN = (owner: string) => <CardShell type="subterfuge" label="Subterfuge" name="Hidden subterfuge card" className="kc-back"><h3>?</h3><hr /><div className="kc-text"><p>{owner}'s hidden card.</p></div></CardShell>;
 
-export function AuctionPanel({ auction, world, names, userId, gold, send }: { auction: KinAuction; world: KinWorld; names: Names; userId: string; gold: number; send: Send }) {
+// `turn` is the player who bids now; auction.active only lists who is still in.
+export function AuctionPanel({ auction, turn, world, names, userId, gold, send }: { auction: KinAuction; turn: string; world: KinWorld; names: Names; userId: string; gold: number; send: Send }) {
   const [amount, setAmount] = useState(auction.bid + 1);
-  const mine = auction.active[0] === userId;
+  const mine = turn === userId;
   const bid = Math.max(auction.bid + 1, amount);
-  const waiting = `Waiting for ${auction.active[0] ? names[auction.active[0]] ?? "?" : "the auction to end"}`;
+  const waiting = `Waiting for ${names[turn] ?? "?"}`;
   const secret = auction.card === "secret";
   const card = world.tacticsList?.find(entry => entry.id === auction.card) ?? { id: auction.card, name: nameOf(world.tacticsList, auction.card), text: secret ? "The winner draws a card from the subterfuge deck. Only they can see it." : "" };
   return (

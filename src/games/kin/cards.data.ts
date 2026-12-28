@@ -903,7 +903,7 @@ export const CARDS: readonly CardDef[] = [
       "3 - Condition: You have at least 1 influence and want to revoke a law.",
       "3 - Trigger: Revoke, before the Payment step.",
       "3 - Payment: Pay 1 influence.",
-      "3 - Effect: Revoke the selected law without having to tap any sources for build power.",
+      "3 - Effect: Tap only the source that activates Revoke. No other sources are needed for build power.",
       "Extra Rules: Influence cannot be bartered."
     ]
   },
@@ -973,7 +973,7 @@ export const CARDS: readonly CardDef[] = [
       "On trigger: Select a untapped Discovery Character/Activation Card. Select a village adjacent to a snow. select a snow tile adjacent to the village.",
       "Payment: Tapping the selected character/activation cards.",
       "Effect: Move the selected village and any slice buildings on the same tile to the selected snow tile.",
-      "Extra Rules: Buildings whose conditions are no longer met stop producing until those conditions are met again, like worksites not adjacent to farmland, forest, or mountains, or markets not adjacent to rivers."
+      "Extra Rules: The village cannot move onto a tile with an army of another player. Buildings whose conditions are no longer met stop producing until those conditions are met again, like worksites not adjacent to farmland, forest, or mountains, or markets not adjacent to rivers."
     ]
   },
   {
@@ -1227,7 +1227,7 @@ export const CARDS: readonly CardDef[] = [
       "Condition: The Ark has an adjacent unbuilt tile.",
       "On trigger: Select a untapped Discovery Character/Activation Card. Select an unbuilt tile adjacent to the Ark.",
       "Effect: Move the Ark to the selected tile.",
-      "Extra Rules: Character power does not change the distance the Ark moves."
+      "Extra Rules: Character power does not change the distance the Ark moves. The Ark cannot move onto a tile with an army of another player."
     ]
   },
   {

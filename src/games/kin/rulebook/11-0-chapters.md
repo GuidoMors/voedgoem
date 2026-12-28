@@ -24,9 +24,11 @@ The campaign ends when:
 - The leader has to pick a new chapter, but all chapters have already been played.
 - The current leader in campaign points has such a large lead, that you can't catch up to them.
 
+The player with the most campaign points wins the campaign. On a tie, the tied player who won a chapter most recently wins.
+
 ## Collapse
 When a Kin collapses their player goes through the following:
-- Lose everything in court: their hostages go back to their owning Kin, all other resources and cards are discarded.
+- Lose everything in court: their hostages go back to their owning Kin, all other resources and cards are discarded. Discarded technologies are out of the game.
 - Lose everything on the world board: all their armies and buildings are removed. Any roads placed down by them aren't owned by them, so they stay in play. Any tile buildings removed have a [[ruins]] placed on the tile.
 - Choose a new Kin: they choose from the unpicked Kin. They then go to the starting setup of that Kin, and choose characters as described in setup.
 

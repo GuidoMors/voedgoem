@@ -98,7 +98,7 @@ Subterfuge cards are cards you hold unreaveled in your [[court]]. Only you know 
 
 ## Retaliation | ☽
 > Short description: When someone plays a [[subterfuge card]] or [[tactics card]] against you
-> Then: play this to the effects happen to them instead of you
+> Then: play this to have the effects happen to them instead of you
 > Trigger: Subterfuge card being triggered, before the effect step OR tactics card being triggered, before the effect step
 > Payment: this card goes to the tactics deck discard pile.
 > Effect: If a target must be chosen, this player chooses targets instead. Otherwise the target is not this player, but the player whose subterfuge or tactics card trigger Retaliation.

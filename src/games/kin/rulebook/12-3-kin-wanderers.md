@@ -60,7 +60,7 @@ The most adventurous of these critters were the foxes of the poles, who with the
 // On trigger: Select a untapped Discovery Character/Activation Card. Select a village adjacent to a snow. select a snow tile adjacent to the village.
 // Payment: Tapping the selected character/activation cards.
 // Effect: Move the selected village and any slice buildings on the same tile to the selected snow tile.
-// Extra Rules: Buildings whose conditions are no longer met stop producing until those conditions are met again, like worksites not adjacent to farmland, forest, or mountains, or markets not adjacent to rivers.
+// Extra Rules: The village cannot move onto a tile with an army of another player. Buildings whose conditions are no longer met stop producing until those conditions are met again, like worksites not adjacent to farmland, forest, or mountains, or markets not adjacent to rivers.
 
 ## Relic Seekers | effect card
 > When you [[Explore]] a [[ruins]], you always find a [[relic]]. 

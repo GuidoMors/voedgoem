@@ -141,7 +141,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
       }
     ],
     "notes": [
-      "Condition: Battle is declared on an army you own with an unbuilt plains adjacent.",
+      "Condition: Battle is declared on an army you own with an unbuilt plains adjacent. You have not chosen a general yet.",
       "Trigger: Battle, before the Payment step",
       "On trigger: select an unbuilt plains adjacent to the army on which battle is declared or decline.",
       "Payment: Tap this character.",
@@ -479,7 +479,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
       "Trigger: Recruit, before on trigger.",
       "On trigger: Decline trigger or continue.",
       "Payment: 1 influence.",
-      "Effect: Skip selecting a character to tap for Recruit. Skip default payment of Recruit."
+      "Effect: Skip default payment of Recruit. You still tap a card for Recruit."
     ]
   },
   {
@@ -1575,7 +1575,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
       "Trigger: Click this ability ruletext.",
       "On Trigger: Select a character in another player’s court.",
       "Payment: Pay 2 mana. Tap this character.",
-      "Effect: Until the end of the round, this character has the chosen ability."
+      "Effect: Until the end of the round, this character has the chosen ability. The chosen character keeps it too."
     ]
   },
   {

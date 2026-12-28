@@ -66,6 +66,20 @@ function HexButton({ arrow, label, open, onClick, className = "" }: { arrow: key
   return <button type="button" className={`k-hex ${className}`} aria-label={label} title={label} aria-expanded={open} onClick={onClick}><span><svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d={ARROWS[arrow]} fill="none" stroke="currentColor" strokeWidth="4" /></svg></span></button>;
 }
 
+// The button at the top right. Its label changes with the turn, so it ignores a click right after that:
+// a double click on Pass would otherwise also press Force pass and skip the rest of the phase.
+const LABEL_REST = 700;
+function TopButton({ label, onClick, ...props }: { label: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const changed = useRef(-Infinity);
+  const shown = useRef(label);
+  useEffect(() => {
+    if (shown.current === label) return;
+    shown.current = label;
+    changed.current = performance.now();
+  }, [label]);
+  return <button type="button" {...props} onClick={event => { if (performance.now() - changed.current >= LABEL_REST) onClick?.(event); }} className={`k-pass k-slab ${label.length > 8 ? "long" : ""}`}>{label}</button>;
+}
+
 function Toast({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   return <div className="k-toast k-slab" role="status"><p>{children}</p><button type="button" className="k-x" aria-label="Close" onClick={onClose}>✕</button></div>;
 }
@@ -249,7 +263,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
       publicize: "You have no technology to publicize.",
       barter: "There is nobody you can barter with.",
       build: "You cannot build anything right now.",
-      deploy: "You need 2 food, room under your army limit, and a Barracks or another building you can recruit on.",
+      deploy: "You need 2 food, room under your army limit, and a Barracks or another building you can recruit on, without an army on its tile.",
       demolish: "There is nothing you can demolish.",
       recruit: `You need ${available?.recruitCost ?? 2} food, and an army below its maximum strength on a Barracks or another building you can recruit on.`,
       reinforce: "No army has a partner to reinforce.",
@@ -426,7 +440,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
     ...((snapshot.seats.find(seat => seat.id === userId)?.resources.food ?? 0) >= (available?.recruitCost ?? 2) ? [{ id: "food", label: `${available?.recruitCost ?? 2} food` }] : []),
     ...(available?.goldRecruit ? [{ id: "gold", label: `Goros: ${available.recruitCost ?? 2} gold` }] : []),
     ...(available?.manaRecruit ? [{ id: "mana", label: `Daegobark: ${available.recruitCost ?? 2} mana` }] : []),
-    ...(available?.yuguan ? [{ id: "influence", label: "Yuguan: 1 influence, no card is tapped" }] : [])
+    ...(available?.yuguan ? [{ id: "influence", label: "Yuguan: 1 influence" }] : [])
   ];
   const pay = chosenPay ?? payments[0]?.id;
   const canLongReach = action === "move" && picked?.kind === "character" && picked.id === "loong" && !!available?.longReach;
@@ -626,9 +640,11 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   }, [myTurn, pendingDecision, localStep, snapshot.round, play?.phase, play?.turn, gameOver]);
   const step = myTurn ? localStep : play?.selectionStep;
   const say = (player: string | null | undefined, mine: string, theirs: string) => player === userId ? mine : `${names[player ?? ""] ?? "Somebody"} ${theirs}`;
+  const mySeat = snapshot.seats.find(seat => seat.id === userId);
+  const canTapRelics = (mySeat?.resources.relic ?? 0) > (mySeat?.relicsTapped ?? 0);
   const [mineStep, otherStep] = steps[step ?? ""] ?? (play?.phase === "event"
     ? [eventsAvailable ? "Choose an event: press its key or click its card" : "No event card can be used: pass", "is choosing an event card"]
-    : [actionCardIds.length > 0 ? "Choose an action: press its key or click its card" : "No action card can be used: pass", "is choosing an action card"]);
+    : [actionCardIds.length > 0 ? "Choose an action: press its key or click its card" : canTapRelics ? "Tap relics for resources, or pass" : "No action card can be used: pass", "is choosing an action card"]);
   const instruction = explorationPlacing
     ? `${say(world.exploration?.player, "Click a highlighted tile to place ruins", "is placing ruins")} (${world.exploration?.placed}/${world.exploration?.target})`
     : empire?.placing ? `${say(empire.player, ...empireTask(empire))} (${empire.placed}/${empire.target})`
@@ -638,7 +654,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
     : play?.reaction ? say(play.reaction.owner, "Make your decision", "is making a decision")
     : play?.consent ? say(play.consent.owner, "Answer the request", "is answering a request")
     : play?.battle ? say(play.battle.defender, "Defend yourself: choose a general and dice", "is defending")
-    : play?.auction ? say(play.auction.active[0], "Bid or fold", "is bidding")
+    : play?.auction ? say(play.turn, "Bid or fold", "is bidding")
     : play?.quantum ? say(play.quantum.player, "Choose the cards to draw", "is choosing cards")
     : play?.council ? say(play.council.king ?? play.council.voters.find(voter => !(voter in play.council!.votes)), "Choose a law", "is choosing a law")
     : play?.barter ? say(play.barter.to, "Accept or decline the barter offer", "is answering a barter offer")
@@ -647,16 +663,17 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
 
   const controlledBot = snapshot.bots.find(bot => bot.id === userId);
   const botForcePass = controlledBot && controlledBot.forcePass !== false;
-  const topPlain = (label: string, props: ButtonHTMLAttributes<HTMLButtonElement>) => <button type="button" {...props} className={`k-pass k-slab ${label.length > 8 ? "long" : ""}`}>{label}</button>;
+  const topPlain = (label: string, props: ButtonHTMLAttributes<HTMLButtonElement>) => <TopButton label={label} {...props} />;
   const deciding = !!play && (!!play.barter || !!play.battle || !!play.council || !!play.auction || !!play.quantum || !!play.consent);
+  const passing = !myTurn && !!play?.forcePass?.includes(userId);
   const topButton = chapterDecision ? topPlain(explorationPlacing ? "Placing ruins" : empirePlacing ? "Placing villages" : "Decision pending", { disabled: true })
     : move ? topPlain(move.moved ? "Stop moving" : "Stop", { title: move.moved ? "Escape" : "Escape. The card stays tapped", onClick: () => send({ type: "moveStop" }) })
     : action || eventItem ? topPlain("Undo", { title: "Escape. Take back your choice", onClick: cancel })
     : controlledBot ? topPlain(botForcePass ? "Turn off force pass" : "Force pass", { "aria-pressed": !!botForcePass, disabled: !play || (!botForcePass && myTurn && (deciding || !!play.move || !!play.reaction)), title: botForcePass ? "Turn off this bot's persistent force pass mode" : "Pass this turn and keep force pass enabled across phases", onClick: () => send({ type: "bot:forcePass", enabled: !botForcePass }) })
-    : topPlain(play?.autoEventPass ? "Auto pass" : myTurn ? "Pass" : play?.forcePass?.includes(userId) ? "Passing" : "Force pass", {
-      disabled: !snapshot.seats.some(seat => seat.id === userId) || !play || play.autoEventPass || !!play.forcePass?.includes(userId) || (myTurn && deciding),
-      title: play?.autoEventPass ? "You pass by yourself, because you have no event card to use" : myTurn ? "End your turn without activating a card" : play?.forcePass?.includes(userId) ? "You pass all your turns until the next phase" : "Pass all your turns until the next phase",
-      onClick: () => send({ type: myTurn ? "pass" : "forcePass" })
+    : topPlain(play?.autoEventPass ? "Auto pass" : myTurn ? "Pass" : passing ? "Stop passing" : "Force pass", {
+      disabled: !snapshot.seats.some(seat => seat.id === userId) || !play || play.autoEventPass || (myTurn && deciding),
+      title: play?.autoEventPass ? "You pass by yourself, because you have no event card to use" : myTurn ? "End your turn without activating a card" : passing ? "You pass all your turns until the next phase. Click to play again" : "Pass all your turns until the next phase",
+      onClick: () => send(myTurn ? { type: "pass", round: snapshot.round, phase: play?.phase } : { type: "forcePass", enabled: !passing })
     });
 
   const victory = snapshot.victory;
@@ -704,7 +721,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
             />
             <ArkBoard world={world} spots={spots} selecting={!!(armyChoices || move)} />
             {/* The hotkeys lie on the table to the right of the tiles, and move and zoom along with them. */}
-            {play && !result && !chapterPlacing && <HotkeyPanel title={PHASES.find(entry => entry.id === play.phase)?.name ?? "Actions"} kins={world.kins} actions={hotkeyActions} options={hotkeyOptions} extras={hotkeyExtras?.list ?? []} extrasLabel={hotkeyExtras?.label} tapped={pay === "influence" ? [] : pool}
+            {play && !result && !chapterPlacing && <HotkeyPanel title={PHASES.find(entry => entry.id === play.phase)?.name ?? "Actions"} kins={world.kins} actions={hotkeyActions} options={hotkeyOptions} extras={hotkeyExtras?.list ?? []} extrasLabel={hotkeyExtras?.label} tapped={pool}
               confirm={confirmLabel ? { label: confirmLabel, off: confirmOff } : undefined} onConfirm={() => useAction(mark)} onCancel={cancel}
               onAction={def => (direct && action === def) || eventItem?.def === def ? useAction(mark) : pressAction(def)}
               onOption={id => fromList && mark === id ? useAction(id) : chooseOption(id)} onExtra={id => hotkeyExtras?.pick(id)} />}
@@ -715,7 +732,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
         </Plane>
       </main>
 
-      {board === "world" && picked && !target && pay !== "influence" && <MouseCards sources={pool} kins={world.kins} items={world.items} />}
+      {board === "world" && picked && !target && <MouseCards sources={pool} kins={world.kins} items={world.items} />}
 
       <header className="k-top">
         <button type="button" className="k-round k-slab" aria-expanded={standingsOpen} aria-controls="kin-standings" title={standingsOpen ? "Close the standings" : "Show the standings"} disabled={!victory} onClick={() => setStandingsOpen(!standingsOpen)}>
@@ -818,14 +835,14 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
       {chapterDecision && <CommonwealthDecision key={`${play?.donation?.activator}:${play?.turn}`} world={world} seats={snapshot.seats} names={names} userId={userId} send={send} />}
       {play?.barter && <BarterOfferBanner key={JSON.stringify(play.barter)} world={world} offer={play.barter} userId={userId} names={names} send={send} />}
       {play && play.verdicts.length > 0 && <VerdictBanner world={world} verdicts={play.verdicts} userId={userId} names={names} send={send} />}
-      {play?.auction && <AuctionPanel key={`${play.auction.activator}-${play.auction.card}`} auction={play.auction} world={world} names={names} userId={userId} gold={own?.resources.gold ?? 0} send={send} />}
+      {play?.auction && <AuctionPanel key={`${play.auction.activator}-${play.auction.card}`} auction={play.auction} turn={play.turn} world={world} names={names} userId={userId} gold={own?.resources.gold ?? 0} send={send} />}
       {consent && consentTexts && <Popup title={consentTexts.title} sub={consent.owner === userId ? "Your decision" : `Waiting for ${names[consent.owner] ?? "?"}`} tone="event" attention={consent.owner === userId} aside={consent.owner === userId ? "Answer" : `Waiting for ${names[consent.owner] ?? "?"}`} footer={consent.owner === userId && <>
         <Btn onClick={() => send({ type: "consentRespond", accept: false })}>{consentTexts.no}</Btn>
         <Btn primary onClick={() => send({ type: "consentRespond", accept: true })}>{consentTexts.yes}</Btn>
       </>}><p>{consent.owner === userId ? consentTexts.mine : `Waiting for ${names[consent.owner] ?? "?"} to ${consentTexts.theirs}.`}</p></Popup>}
       {!chapterDecision && play?.council && <CouncilPanel council={play.council} laws={world.lawList ?? []} names={names} userId={userId} onVote={(law, grand) => send({ type: "vote", law, ...(grand ? { grand: true } : {}) })} onRoyalEnact={(law, track) => send({ type: "royalEnact", law, track })} />}
       {!chapterDecision && play?.quantum && <QuantumPanel quantum={play.quantum} laws={world.lawList ?? []} subterfuge={world.subterfugeList ?? []} names={names} userId={userId} onChoose={cards => send({ type: "quantum", cards })} />}
-      {play?.battle?.defender === userId && myId === userId && !play.battle.round && <DefendPanel battle={play.battle} names={names}
+      {play?.battle?.defender === userId && myId === userId && !play.battle.round && !play.consent && <DefendPanel battle={play.battle} names={names}
         onConfirm={(general, dice, smite, predict, plea) => send({ type: "battleRespond", general, dice, ...(smite ? { smite: true } : {}), ...(predict !== undefined ? { predict } : {}), ...(plea ? { plea: true } : {}) })}
         onFlee={tile => send({ type: "flee", tile })} />}
       {play?.reaction && <ReactionPanel key={`${play.reaction.kind}-${play.reaction.owner}-${play.reaction.title}`} reaction={play.reaction} round={play.battle?.round} world={world} userId={userId} names={names} onAnswer={choices => send({ type: "reactionRespond", choices })} />}

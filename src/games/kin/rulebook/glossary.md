@@ -49,7 +49,7 @@ A card with an [[archetype]], [[power]] and an [[ability]]. You may tap characte
 ## power | ⬥
 Property of [[character]]s. Power is printed top right of a character. The power of a character is relevant for certain [[action card]]s: like [[Battle]], [[Move]], [[Build]].
 ## army | ⛋
-A circle with a number on the center of a tile. They are used to [[Battle]]. Two armies cannot share a tile.
+A circle with a number on the center of a tile. They are used to [[Battle]]. Two armies cannot share a tile. Your army may pass a tile with another army of yours during a [[Move]], but not stop there.
 ## strength | ⚑
 The number on the circle of an [[army]]. It is used in [[Battle]]. Default maximum is 3. When an army reaches 0 army strength, they are [[disband]]ed.
 ## garrison | ⛨

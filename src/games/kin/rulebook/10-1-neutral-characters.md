@@ -31,7 +31,7 @@
 ## Znort | Meek Kobold | Discovery | 2 power
 > ↷ Cowardly
 > Short description: In reaction to [[Battle]] being declared against your [[army]], you can move it to an adjacent [[plains]].
-> Condition: Battle is declared on an army you own with an unbuilt plains adjacent.
+> Condition: Battle is declared on an army you own with an unbuilt plains adjacent. You have not chosen a general yet.
 > Trigger: Battle, before the Payment step
 > On trigger: select an unbuilt plains adjacent to the army on which battle is declared or decline.
 > Payment: Tap this character.

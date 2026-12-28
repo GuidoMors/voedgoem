@@ -194,6 +194,15 @@ export function BarterComposer({ world, sub, players: seats, userId, names, targ
     ...(entry.def === "peace-treaty" ? { duration: entry.duration ?? 3 } : {}),
     ...(entry.def === "promise-treaty" ? { duration: entry.duration ?? 3, ...(entry.avoid ? { avoid: entry.avoid } : { promise: entry.promise ?? "", arbiter: entry.arbiter ?? "" }) } : {})
   });
+  // Only what is really offered is sent, which keeps the message small.
+  const pack = (goods: KinGoods) => {
+    const resources = Object.entries(goods.resources).filter(([, amount]) => amount > 0);
+    return {
+      ...(resources.length > 0 ? { resources: Object.fromEntries(resources) } : {}),
+      ...(goods.characters.length > 0 ? { characters: goods.characters } : {}),
+      ...((goods.resources.tradegood ?? 0) > 0 ? { tradegoodAs: goods.tradegoodAs } : {})
+    };
+  };
   const holdsTrade = (holder: string, giver: string) => world.items.some(item => item.def === "trade-treaty" && item.zone === `court:${holder}` && item.giver === giver);
   const list = (side: "from" | "to") => {
     const goods = side === "from" ? give : take;
@@ -225,7 +234,7 @@ export function BarterComposer({ world, sub, players: seats, userId, names, targ
     <Popup title="Barter" sub={sub} tone="discovery" width={1300} sticky onClose={onClose} footer={<>
       <p className="k-grow"><strong>You give {list("from")}. You get {list("to")}.</strong><br /><span className="k-note">{names[to]} may accept or decline. If they decline, {source.name} stays tapped and your turn ends.</span>{warning && <><br /><strong className="k-warning">{warning}</strong></>}</p>
       <Btn onClick={onClose}>Cancel</Btn>
-      <Btn primary off={!to ? "Choose a player first" : empty ? "Add something to the offer first" : unfinished} onClick={() => send({ type: "barter", kind: source.kind, card: source.id, to, give, take, mint: mint.map(clean) })}>Offer to {names[to]}</Btn>
+      <Btn primary off={!to ? "Choose a player first" : empty ? "Add something to the offer first" : unfinished} onClick={() => send({ type: "barter", kind: source.kind, card: source.id, to, give: pack(give), take: pack(take), ...(mint.length > 0 ? { mint: mint.map(clean) } : {}) })}>Offer to {names[to]}</Btn>
     </>}>
       <div className="k-partner-row">
         <PlayerChoices label="Trade with" players={targets.map(entry => entry.player)} value={to} names={names} kinOf={id => kinOfPlayer(world, id)} onChange={player => { setTo(player); setTake(emptyGoods()); setMint([]); }} />

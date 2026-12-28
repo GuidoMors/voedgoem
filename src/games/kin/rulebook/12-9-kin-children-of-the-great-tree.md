@@ -97,7 +97,7 @@ But as time passed, some of the lesser creatures of the world strayed away from 
 > Trigger: Click this ability ruletext.
 > On Trigger: Select a character in another player’s court.
 > Payment: Pay 2 mana. Tap this character.
-> Effect: Until the end of the round, this character has the chosen ability.
+> Effect: Until the end of the round, this character has the chosen ability. The chosen character keeps it too.
 
 ## Yewanna | Vines of the Elder | Discovery | 2 power
 > ↷ Moving Forest

@@ -56,7 +56,7 @@ In recent years, their power has evolved beyond mere intelligence, allowing them
 // Condition: The Ark has an adjacent unbuilt tile.
 // On trigger: Select a untapped Discovery Character/Activation Card. Select an unbuilt tile adjacent to the Ark.
 // Effect: Move the Ark to the selected tile.
-// Extra Rules: Character power does not change the distance the Ark moves.
+// Extra Rules: Character power does not change the distance the Ark moves. The Ark cannot move onto a tile with an army of another player.
 
 ## The Eternal Ark | effect card
 > The Archive Ark has its own board: the ark board, which contains 2 tiles considered [[tile buildings]]. Each supports up to 6 [[slice buildings]], one per edge, regardless of their Building Conditions. [[Worksite]]s on the ark board do not produce normally, but can be built there. You cannot Deploy armies on the ark board.
