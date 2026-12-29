@@ -55,7 +55,9 @@ function Clock({ millisLeft, seconds, grace = false }: { millisLeft: number; sec
         <circle className="ts-clock-face" cx="110" cy="110" r="98" />
         <circle className="ts-clock-left" cx="110" cy="110" r="98" strokeDasharray={`${RING_LENGTH * left} ${RING_LENGTH}`} transform="rotate(-90 110 110)" />
       </svg>
-      <span>{grace ? "Grace period" : shown}</span>
+      {grace
+        ? <span className="ts-dots" role="img" aria-label="Grace period"><i /><i /><i /></span>
+        : <span>{shown}</span>}
     </div>
   );
 }
@@ -91,13 +93,14 @@ function TeamPanel({ team, snapshot, stage, userId }: { team: Team; snapshot: Th
   );
 }
 
-function ScoreTrack({ scores, pointsToWin }: { scores: Record<Team, number>; pointsToWin: number }) {
+function ScoreTrack({ snapshot: { scores, pointsToWin, overtime, wordsPerCard } }: { snapshot: ThirtyOneSnapshot }) {
+  // Past the target the track goes on below, in overtime with room for the leader's next card.
+  const spaces = Math.max(pointsToWin, Math.max(scores.red, scores.blue) + (overtime ? wordsPerCard : 0));
   return (
-    <div className="ts-track" role="img" aria-label={`Score track to ${pointsToWin}. Red has ${scores.red}, Blue has ${scores.blue}.`}>
-      {Array.from({ length: pointsToWin }, (_, index) => {
+    <div className="ts-track" role="img" aria-label={`Score track to ${spaces}. Red has ${scores.red}, Blue has ${scores.blue}.`}>
+      {Array.from({ length: spaces }, (_, index) => {
         const space = index + 1;
-        // Scores can pass the target; the marker then stays on the last space.
-        const here = TEAMS.filter(team => Math.min(scores[team], pointsToWin) === space);
+        const here = TEAMS.filter(team => scores[team] === space);
         const passed = TEAMS.filter(team => scores[team] >= space);
         return (
           <span key={space} className={[...passed, ...here.map(team => `at-${team}`), space === pointsToWin ? "goal" : ""].filter(Boolean).join(" ")}>
@@ -154,8 +157,9 @@ function Card({ card, marks, judging, isJudge, snapshot, canVote, send }: {
 function Overtime({ snapshot }: { snapshot: ThirtyOneSnapshot }) {
   const { red, blue } = snapshot.scores;
   if (!snapshot.overtime) return null;
-  return snapshot.turn === "blue" && red > blue
-    ? <p className="cn-status team-blue ts-overtime"><strong>Last chance: Blue needs {red - blue} to tie or {red - blue + 1} to win.</strong></p>
+  const behind = red - blue;
+  return snapshot.turn === "blue" && behind > 0
+    ? <p className="cn-status team-blue ts-overtime"><strong>Last chance: Blue needs {behind} to tie{behind < snapshot.wordsPerCard && ` or ${behind + 1} to win`}.</strong></p>
     : <p className="cn-status ts-overtime"><strong>Sudden death: whoever leads after a full round wins.</strong></p>;
 }
 
@@ -233,7 +237,7 @@ export function Table({ snapshot, userId, isHost, isAdmin, send, hostControls }:
         </section>
       ) : <Turn snapshot={snapshot} stage={stage} now={now} userId={userId} send={send} />}
       {TEAMS.map(team => <TeamPanel key={team} team={team} snapshot={snapshot} stage={stage} userId={userId} />)}
-      <ScoreTrack scores={snapshot.scores} pointsToWin={snapshot.pointsToWin} />
+      <ScoreTrack snapshot={snapshot} />
       {playing && snapshot.spectators.length > 0 && (
         <section className="ts-spectators">
           <h2>Spectators</h2>

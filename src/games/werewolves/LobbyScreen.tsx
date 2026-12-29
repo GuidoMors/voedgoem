@@ -3,7 +3,7 @@ import { Person } from "../../avatar/Avatar";
 import type { GameLobbyProps } from "../types";
 import { CRESCENT, DESKTOP_VILLAGE, houseShapes, phoneVillage } from "./art";
 import { PLAIN_ROLES, isWolfRole, saveProblem, setupProblem, type LobbySetup } from "./logic";
-import { Panel, TestBots } from "./panels";
+import { Panel } from "./panels";
 import { Scene, useLayout } from "./Scene";
 import { RoleIcon, Village, type HouseView } from "./Village";
 import type { WerewolvesRole, WerewolvesRoleId, WerewolvesSnapshot } from "./types";
@@ -81,7 +81,7 @@ const TurnArrow = ({ back = false }: { back?: boolean }) => <svg viewBox="0 0 24
   <path fill="none" stroke="currentColor" strokeWidth="2.6" d="M5 17 A8.5 8.5 0 1 1 19 17 M19.5 10.5 L19 17.5 L12.5 16" />
 </svg>;
 
-export function LobbyScreen({ snapshot, userId, isAdmin, isDisplay = false, send, hostControls }: GameLobbyProps<WerewolvesSnapshot> & { hostControls?: ReactNode }) {
+export function LobbyScreen({ snapshot, userId, isAdmin, isDisplay = false, send }: GameLobbyProps<WerewolvesSnapshot>) {
   const layout = useLayout();
   const { seats, settings, gm, spectators } = snapshot;
   const admin = isAdmin && !isDisplay;
@@ -175,7 +175,6 @@ export function LobbyScreen({ snapshot, userId, isAdmin, isDisplay = false, send
     <li>{settings.skipLynch ? "The village can skip a lynch" : "No skipping the lynch"}</li>
   </ul></Panel>;
   const watchers = <Panel title="Watching">{watching.length ? <ul className="ww-people">{watching.map(one => <li key={one.id}>{person(one)}</li>)}</ul> : <p>Nobody is watching.</p>}</Panel>;
-  const bots = hostControls && <TestBots>{hostControls}</TestBots>;
   const phone = layout === "phone";
   const village = <Village snapshot={snapshot} houses={houses} freePlots={free} size={phone ? phoneVillage(Math.max(capacity, count)) : DESKTOP_VILLAGE}>
     {layout !== "wide" && title}
@@ -187,9 +186,9 @@ export function LobbyScreen({ snapshot, userId, isAdmin, isDisplay = false, send
       <div className="ww-columns">
         {layout === "wide" && <div className="ww-side">{title}{master}{facts}</div>}
         <div className="ww-middle">{disc}{village}</div>
-        {layout === "wide" && <aside className="ww-side">{watchers}{bots}</aside>}
+        {layout === "wide" && <aside className="ww-side">{watchers}</aside>}
       </div>
-      {layout !== "wide" && <div className="ww-below">{master}{watchers}{facts}{bots}</div>}
+      {layout !== "wide" && <div className="ww-below">{master}{watchers}{facts}</div>}
       {admin && <GameSetup snapshot={snapshot} setup={setup} onChange={change => { setPickedId(null); setDraft({ saved: savedKey, setup: { ...setup, ...change } }); }} />}
       <section className={`ww-band${band.act ? " act" : ""}`} aria-live="polite" aria-label="What to do">
         <div className="ww-band-text"><p className="ww-title">{band.title}</p>{band.note && <p className="ww-note">{band.note}</p>}</div>

@@ -102,7 +102,7 @@ export function FavoredWordsEditor() {
         Word category
         <select value={category} disabled={loading || busy} onChange={event => { setCategory(event.target.value); setError(""); setMessage(""); }}>
           <option value="">{loading ? "Loading categories…" : "Select a category"}</option>
-          {categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}
+          {categories.map(item => <option key={item} value={item}>{categoryLabel(item)} ({words.filter(entry => entry.category === item && !entry.banned).length})</option>)}
         </select>
       </label>
       {error && <p className="error" role="alert">{error}</p>}

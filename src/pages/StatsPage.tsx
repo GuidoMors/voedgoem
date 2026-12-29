@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../api";
 import { Person } from "../avatar/Avatar";
 import { ModalHeadContent } from "../components/Modal";
@@ -28,6 +28,32 @@ const show = (value: number | null | undefined, def: StatDef) =>
   value === null || value === undefined ? "–" : def.format === "percent" ? `${value}%` : value.toLocaleString();
 
 const PLAYERS_PER_PAGE = 10;
+
+/** Shows when a table is wider than the window, and whether there are still columns to the right. */
+function StatsTableArea({ children }: { children: ReactNode }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [scroll, setScroll] = useState<"more" | "end" | undefined>();
+  const measure = () => {
+    const box = wrap.current;
+    if (!box) return;
+    const hidden = box.scrollWidth - box.clientWidth;
+    setScroll(hidden <= 1 ? undefined : box.scrollLeft >= hidden - 2 ? "end" : "more");
+  };
+  // No dependencies: another page of players can have longer names.
+  useEffect(measure);
+  useEffect(() => {
+    const observer = new ResizeObserver(measure);
+    if (wrap.current) observer.observe(wrap.current);
+    void document.fonts?.ready.then(measure);
+    return () => observer.disconnect();
+  }, []);
+  return <>
+    {scroll && <p className="muted stats-swipe">Scroll sideways for more →</p>}
+    <div className="stats-table-area" data-scroll={scroll}>
+      <div className="table-wrap" ref={wrap} onScroll={measure}>{children}</div>
+    </div>
+  </>;
+}
 
 export function StatsPage({ userId, defaultGame, onGameChange }: { userId: string; defaultGame: string | null; onGameChange: (game: string | null) => void }) {
   const [games, setGames] = useState<GameInfo[]>([]);
@@ -142,7 +168,7 @@ export function StatsPage({ userId, defaultGame, onGameChange }: { userId: strin
                   </form>
                 </div>
                 {playerSearchError && <p className="error" role="status">{playerSearchError}</p>}
-                <div className="table-wrap">
+                <StatsTableArea>
                   <table className="stats-table">
                     <thead><tr><th>Player</th>{data.stats.map(def => <th key={def.key} title={def.label} data-stat={def.key}><span>{def.label}</span></th>)}</tr></thead>
                     <tbody>
@@ -154,7 +180,7 @@ export function StatsPage({ userId, defaultGame, onGameChange }: { userId: strin
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </StatsTableArea>
                 <div className="row between stats-pagination" aria-label="Player pages">
                   <button type="button" onClick={() => changePage(page - 1)} disabled={page === 1}>Previous</button>
                   <span className="muted">Page {page} of {pageCount} · Showing {(page - 1) * PLAYERS_PER_PAGE + 1}–{Math.min(page * PLAYERS_PER_PAGE, data.players.length)} of {data.players.length}</span>

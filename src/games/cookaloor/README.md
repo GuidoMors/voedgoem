@@ -12,12 +12,14 @@ outlined text. The site's `voedgoem` brand keeps its own font.
   the kitchen and the order slip. Guests see the same counter, locked. If the round
   cannot start, `startProblem` puts the reason above the grey start button.
 - The kitchen preview slowly moves up and down, unless the device asks for less motion.
-- Test bots sit in the top bar (`#cookaloor-bot-slot`); the shared panel opens under it.
+- Test bots sit in the shared Host controls menu in the top bar, in the lobby. During a game that menu has Abort game and the bots' Autopilot switch, and the top bar has a **Control bot** list.
 - Desktop game: a sidebar with the status and the orders, two to a rail. In versus,
   Red has the left side and Blue the right.
 - Phone game: small order tickets over the kitchen, visible from the start. The button
   at the top right hides them; tapping a ticket lists its ingredients. In versus your
   own orders come first. Only the tickets catch taps.
+- Versus lobby (`Teams.tsx`): Red's rail on the left, Blue's on the right. The host drags a ticket (mouse, touch or
+  the arrow keys) to the other side to switch that chef's team.
 - Results (`Results.tsx`): one ticket for co-op, one per team in versus with the
   winner hanging lower, and one per chef with their role in Impasta.
 
@@ -52,12 +54,8 @@ outlined text. The site's `voedgoem` brand keeps its own font.
 - Cookaloor form controls use black text and light native controls so themed
   forms remain readable.
 - Refreshing or reopening a running game reconnects without ending it. The
-  site's End game callback is stored using a state-updater wrapper, not invoked
-  when it is registered; only confirming the End game button sends `abort`.
-  During active Cookaloor games, admins see this sentence-case button in place
-  of Leave beside their profile, without a duplicate navigation action.
-  Non-admin hosts retain their navigation End game action and Leave link;
-  other players and inactive lobbies keep the normal Leave link.
+  host and admins have **Abort game** in Host controls in the top bar; only
+  confirming it sends `abort`. Everyone keeps the normal Leave link.
 - Plated hand-ins show the original thumbs-up/down submission artwork at the
   submission counter for 1.7 seconds, above the kitchen and characters without
   intercepting input. Successful cooperative rewards show the exact awarded
@@ -142,7 +140,7 @@ outlined text. The site's `voedgoem` brand keeps its own font.
 ## Impasta mode
 
 - Hosts can select Impasta in the lobby and set a whole-minute timer from 1
-  to 30 (6 minutes by default). Impasta supports 3–12 chefs.
+  to 30 (6 minutes by default). Impasta needs 3 chefs; every mode seats 20.
 - The host can choose Hell's Kitchen (default) or Cubicles. Each has one serving
   tray per order, starting with a clean plate; unused tray spots are tables.
   Both have a ban button; Cubicles has no trash.

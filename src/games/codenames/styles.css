@@ -35,12 +35,14 @@
 
 .modal.stats-modal[data-game="codenames"] {
   --stats-border-radius: 3px;
+  --stats-button-radius: 5px;
   --stats-edge: #a8956b;
   --stats-glow: rgba(122,28,28,.15);
   --stats-surface: #e8dcc0;
   --stats-panel: #fbf6e8;
+  --stats-scheme: light;
   --stats-text: #2b2118;
-  --stats-muted: #7d6e58;
+  --stats-muted: #62543f;
   --stats-accent: #7a1c1c;
   --font-big: 'Playfair Display', Georgia, serif;
   --font-small: 'Libre Baskerville', Georgia, serif;
@@ -360,6 +362,17 @@ body[data-game="codenames"] {
     border-radius: 8px !important;
     box-shadow: 0 1px 2px rgba(0,0,0,.3) !important;
     font-family: var(--font-small);
+  }
+
+  & .host-menu-panel {
+    border: 1px solid #b9a77f;
+    background: #fffaf0;
+  }
+
+  html & .host-menu-panel .bot-panel.card {
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
   }
 
   & .topbar nav a.active,
@@ -1278,10 +1291,11 @@ body[data-game="codenames"] {
       font-size: .8rem;
     }
 
+    /* Two halves in the team colours, from edge to edge, that meet in the middle */
     .cn-strip {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-inline: -10px;
       font-size: .8rem;
     }
 
@@ -1289,11 +1303,24 @@ body[data-game="codenames"] {
       display: flex;
       flex-wrap: wrap;
       align-content: start;
-      gap: 6px 8px;
+      gap: 8px;
+      margin: 0;
+      padding: 10px !important;
+      background: var(--team);
+      color: #fff;
+    }
+
+    .cn-strip .cn-strip-red {
+      --team: #b91c1c;
     }
 
     .cn-strip .cn-strip-blue {
+      --team: #1d4ed8;
       justify-content: flex-end;
+    }
+
+    & .cn-face .cn-strip .person-name {
+      color: #fff;
     }
 
     .cn-strip .cn-member {

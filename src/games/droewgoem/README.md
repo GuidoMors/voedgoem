@@ -64,8 +64,7 @@ Finished guesses remain locked.
 Interactive controls and the top menu take
 precedence over drawing. Host controls in the top menu, for the host and admins,
 contains Skip turn (Rounds), the kick list and, for admins, adding spectators
-or kicked players to a running Rounds game and the shared test-bot panel. End game is at the top right. Admins see it
-in place of Leave; a host who is not an admin sees both.
+or kicked players to a running Rounds game and the shared test-bot panel. During a game it starts with Abort game.
 
 The drawer and players who finish the sentence can send private victory
 messages. A completed guesser's guess field switches to victory chat. The

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const componentUrls = ["Lobby", "Match", "Results", "HostMenu", "shared"].map(name => new URL(`./${name}.tsx`, import.meta.url));
+const componentUrls = ["Lobby", "Match", "Results", "EndGame", "shared"].map(name => new URL(`./${name}.tsx`, import.meta.url));
 const cssUrl = new URL("./styles.css", import.meta.url);
 
 test("Wordle lobby wires theme, guess, feedback, waiting, and results states", async () => {

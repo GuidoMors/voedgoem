@@ -375,12 +375,25 @@ test("Impasta lobby lets only the host change the minutes, mode and kitchen", ()
   const lobbyFor = (overrides: Partial<CookaloorSnapshot>, userId = "guest", isDisplay = false) => renderToStaticMarkup(createElement(CookaloorLobby, {
     snapshot: { ...snapshot, ...overrides }, userId, isDisplay, isHost: false, isAdmin: false, send: () => {}
   }));
-  const versus = { mode: "versus" as const, maxPlayers: 8 };
-  assert.match(lobbyFor({ ...versus, players: chefs([1]) }), /<span>02<\/span><span>Join Red<\/span>.*<span>03<\/span><span>Join Blue<\/span>/);
-  assert.ok(!lobbyFor({ ...versus, players: chefs([1, 2, 1, 2, 1, 2, 1, 2]) }).includes("Join"), "a full kitchen has no join ticket");
+  const versus = { mode: "versus" as const, maxPlayers: 20 };
+  assert.match(lobbyFor({ ...versus, players: chefs([1]) }), /aria-label="Red, 1 chef".*<span>02<\/span><span>Join Red<\/span>.*aria-label="Blue, 0 chefs".*<span>01<\/span><span>Join Blue<\/span>/);
+  assert.ok(!lobbyFor({ ...versus, players: chefs(Array.from({ length: 20 }, () => 1)) }).includes("Join"), "a full kitchen has no join ticket");
+  const tickets = (html: string) => (html.match(/role="listitem"/g) ?? []).length;
+  const coop = { mode: "cooperative" as const, maxPlayers: 20 };
+  const small = lobbyFor({ ...coop, players: chefs(Array.from({ length: 7 }, () => 1)) });
+  assert.equal(tickets(small), 10, "a small group sees one row");
+  assert.match(small, /<span>10–20<\/span><span>Open<\/span>/);
+  const large = lobbyFor({ ...coop, players: chefs(Array.from({ length: 10 }, () => 1)) });
+  assert.equal(tickets(large), 20);
+  assert.match(large, /<span>20<\/span><span>Open<\/span>/);
   assert.ok(!lobbyFor({}, "guest", true).includes("Join"), "display accounts cannot join");
   const seated = lobbyFor({ ...versus, players: chefs([1, 2]) }, "p0");
   assert.ok(seated.includes("Switch my team") && !seated.includes("Join"));
+  assert.ok(!seated.includes("movable") && !seated.includes("Drag"), "only the host can drag chefs");
+  const hosted = renderToStaticMarkup(createElement(CookaloorLobby, {
+    snapshot: { ...snapshot, ...versus, players: chefs([1, 2]) }, userId: "host", isHost: true, isAdmin: false, send: () => {}
+  }));
+  assert.equal((hosted.match(/ck-slot movable/g) ?? []).length, 2);
 
   assert.equal(startProblem({ ...snapshot, players: chefs([1, 1, 1]) }), null);
   assert.equal(startProblem({ ...snapshot, ...versus, players: chefs([1, 1]) }), "Both teams need at least one chef");

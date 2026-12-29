@@ -29,7 +29,7 @@ function fitWord(word: HTMLElement) {
   }
 }
 
-type LobbyProps = GameLobbyProps<CodenamesSnapshot> & { hostControls?: ReactNode };
+type LobbyProps = GameLobbyProps<CodenamesSnapshot>;
 type ViewProps = LobbyProps & { seat?: CodenamesSeat };
 
 export function CodenamesLobby(props: LobbyProps) {
@@ -108,7 +108,7 @@ function Bystanders({ snapshot, title, userId, compact, action }: { snapshot: Co
   );
 }
 
-function Draft({ snapshot, seat, userId, isHost, isAdmin, send, hostControls }: ViewProps) {
+function Draft({ snapshot, seat, userId, isHost, isAdmin, send }: ViewProps) {
   const compact = useViewportWidth() <= COMPACT_WIDTH;
   const canPick = seat?.role === "spymaster" && seat.team === snapshot.draftTurn;
   const picker = teamOf(snapshot, snapshot.draftTurn).spymaster;
@@ -134,12 +134,11 @@ function Draft({ snapshot, seat, userId, isHost, isAdmin, send, hostControls }: 
           <button className="primary cn-go" disabled={!!missing} onClick={() => send({ type: "begin" })}>{missing ? `${label(missing)} still needs an operative` : "Start game"}</button>
         </div>
       </HostControlsTab> : <p className="cn-note">Spymasters take turns drafting. {snapshot.host.name} starts the game.</p>}
-      {hostControls}
     </FaceOff>
   );
 }
 
-function Waiting({ snapshot, seat, userId, isHost, isAdmin, send, hostControls }: ViewProps) {
+function Waiting({ snapshot, seat, userId, isHost, isAdmin, send }: ViewProps) {
   const compact = useViewportWidth() <= COMPACT_WIDTH;
   const [wordCount, setWordCount] = useState(snapshot.wordCount);
   const [hintLimit, setHintLimit] = useState(snapshot.hintLimit);
@@ -180,7 +179,6 @@ function Waiting({ snapshot, seat, userId, isHost, isAdmin, send, hostControls }
         </div>
         <button className="primary cn-go" disabled={!!problem} onClick={() => send({ type: "start", wordCount, hintLimit })}>{problem ?? "Start draft"}</button>
       </HostControlsTab> : <p className="cn-note">Waiting for {snapshot.host.name} to start the draft.</p>}
-      {hostControls}
     </FaceOff>
   );
 }
@@ -195,7 +193,7 @@ function useViewportWidth() {
   return width;
 }
 
-function Table({ snapshot, seat, userId, isHost, send, hostControls }: ViewProps) {
+function Table({ snapshot, seat, userId, isHost, send }: ViewProps) {
   const avatars = useContext(AvatarsContext);
   const [clueWord, setClueWord] = useState("");
   const [clueNumber, setClueNumber] = useState("1");
@@ -367,7 +365,6 @@ function Table({ snapshot, seat, userId, isHost, send, hostControls }: ViewProps
           </Member>)}</ul>
         </section>}
         <div className="cn-buttons">
-          {isHost && playing && <button onClick={() => send({ type: "abort" })}>Abort game</button>}
           {canHint && <button className={hintMode ? "primary" : ""} disabled={!snapshot.hintsLeft} onClick={() => setHintMode(mode => !mode)}>
             {hintMode ? `Pick a ${seat?.team === "red" ? "blue" : "red"} word…` : `Hint a word (${snapshot.hintsLeft} left)`}
           </button>}
@@ -377,7 +374,6 @@ function Table({ snapshot, seat, userId, isHost, send, hostControls }: ViewProps
             : <span>Waiting for {snapshot.host.name} to return to the lobby.</span>)}
         </div>
       </div>
-      {hostControls}
     </FaceOff>
   );
 }

@@ -86,7 +86,7 @@ test("on a phone the GM does everything in the bar at the bottom", () => {
   assert.match(bar, /Old Knight.*Anna chooses.*>Bob<.*>Carl<.*>Confirm and continue<\/button>/);
   assert.match(bar, /<details class="ww-explanation"><summary>Explanation<\/summary><p>/, "the explanation starts closed");
   assert.equal(html.match(/Game Master controls/g)?.length, 1, "the controls are not also on the page");
-  assert.doesNotMatch(html, /Exit game/, "Exit game moves to the site menu");
+  assert.doesNotMatch(html, /Abort game/, "Abort game is in Host controls in the top bar");
 });
 
 test("a private result shows only the result, without explanations", () => {

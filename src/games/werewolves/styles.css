@@ -15,12 +15,6 @@
 @property --ww-muted { syntax: "<color>"; inherits: true; initial-value: #b3c3d2; }
 @property --ww-sub { syntax: "<color>"; inherits: true; initial-value: #dbe6ee; }
 
-/* The place for the host's buttons in the site menu takes no room in other games. */
-#werewolves-host-slot:empty,
-#werewolves-bots-slot:empty {
-  display: none;
-}
-
 /* The bar in the hub: a piece of the village at night */
 .lobby-list li.hub-lobby[data-game="werewolves"] {
   --hub-surface: #1c3158;
@@ -156,6 +150,20 @@
   & :is(button, input, select):focus-visible {
     outline: 3px solid #ffd35a;
     outline-offset: 2px;
+  }
+  /* Keeps the styles of other games' lobbies out of this window */
+  & button {
+    clip-path: none;
+    filter: none !important;
+  }
+  & .stats-page h2 {
+    font-family: 'Grenze Gotisch', serif !important;
+  }
+  & .stats-table {
+    color: #eef3f5;
+  }
+  & .stats-page :is(.pill, .person-name, .muted) {
+    font-family: 'Alegreya Sans', system-ui, sans-serif !important;
   }
 
   /* The bar with the game and the close button */
@@ -310,7 +318,7 @@
   & .stats-page .stats-pagination button:disabled {
     border-color: #4a6a93 !important;
     color: #8fa3b8 !important;
-    opacity: 1 !important;
+    opacity: .5 !important;
   }
   & .stats-page .stats-table {
     width: 100%;
@@ -795,7 +803,7 @@ body[data-game="werewolves"] {
   & .topbar nav {
     gap: 0;
   }
-  & #site-topbar :is(nav a, .profile-link, .button, .ww-top-link, .burger) {
+  & #site-topbar :is(nav a, .host-menu-toggle, .profile-link, .button, .ww-top-link, .burger) {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -810,7 +818,7 @@ body[data-game="werewolves"] {
     text-shadow: none;
     cursor: pointer;
   }
-  & #site-topbar :is(nav a, .profile-link, .button, .ww-top-link):hover {
+  & #site-topbar :is(nav a, .host-menu-toggle, .profile-link, .button, .ww-top-link):hover {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
@@ -2395,52 +2403,41 @@ body[data-game="werewolves"] {
     min-height: 48px;
     font-size: 17px;
   }
-  #werewolves-host-slot {
-    display: grid;
-    width: 100%;
-    min-width: 0;
+  /* The menu is at the right of this bar. */
+  @media (min-width: 1101px) {
+    & .host-menu-panel {
+      right: 0;
+      left: auto;
+    }
   }
-  #werewolves-host-slot .ww-host-area {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 12px 10px 4px;
-  }
-  .ww-host-area {
-    display: grid;
-    gap: 14px;
-  }
-  .ww-host-area > .ww-outline {
-    background: var(--ww-panel);
-  }
-  .ww-host-area .bot-panel {
-    min-width: 0;
-    margin: 0;
-    padding: 2px 10px;
-    border: 0;
+  & .host-menu-panel {
+    border: 1px solid var(--ww-line);
     border-radius: 0;
     background: var(--ww-panel);
-    box-shadow: none;
+    color: var(--ww-text);
   }
-  .ww-host-area .bot-panel-content {
-    padding-bottom: 12px;
-  }
-  .ww-host-area :is(li, .row) {
+  .host-menu-panel :is(li, .row) {
     padding: 0;
     border: 0;
   }
-  .ww-host-area .names {
+  .host-menu-panel .names {
     max-height: 380px;
     overflow-y: auto;
   }
-  .ww-host-area li.row {
+  .host-menu-panel li.row {
     padding: 8px 0;
     border-top: 1px solid var(--ww-line);
     border-radius: 0;
   }
-  .ww-host-area .small {
+  .host-menu-panel .small {
     font-size: 15px;
     color: var(--ww-muted);
   }
-  & #root .ww-host-area .bot-panel button {
+  & #root .host-menu-panel h2 {
+    color: var(--ww-text) !important;
+    text-shadow: none !important;
+  }
+  & #root .host-menu-panel button {
     min-height: 44px;
     padding: 3px 11px;
     border: 2px solid var(--ww-muted) !important;
@@ -2452,73 +2449,22 @@ body[data-game="werewolves"] {
     text-align: left;
     text-shadow: none !important;
   }
-  & #root .ww-host-area .bot-panel button.primary {
+  & #root .host-menu-panel button.primary {
     background: var(--ww-text) !important;
     color: var(--ww-panel) !important;
   }
-  & #root .ww-host-area .bot-panel button:hover:not(:disabled, .primary) {
+  & #root .host-menu-panel button:hover:not(:disabled, .primary) {
     background: rgb(128 148 170 / .28) !important;
   }
-  & #root .ww-host-area .bot-panel .bot-panel-toggle {
-    border: 0 !important;
-    font-size: 17px;
-    font-weight: 800;
-  }
 
-  .ww-bots {
-    order: 1;
-  }
-  /* In the top bar the bots open as a list below it. */
-  @media (min-width: 701px) {
-    #werewolves-bots-slot {
-      position: relative;
-      flex: none;
-    }
-    .ww-bots .bot-panel {
-      padding: 0;
-      background: none;
-    }
-    & #root .ww-bots .bot-panel .bot-panel-toggle {
-      gap: 8px;
-      font-size: 17px;
-      font-weight: 500;
-      white-space: nowrap;
-    }
-    .ww-bots .bot-panel-content {
-      position: absolute;
-      top: calc(100% + 4px);
-      right: 0;
-      z-index: 30;
-      width: 430px;
-      max-height: calc(100dvh - 70px);
-      margin: 0;
-      padding: 14px;
-      overflow-y: auto;
-      border: 1px solid var(--ww-line);
-      background: var(--ww-panel);
-      color: var(--ww-text);
-    }
-  }
   @media (min-width: 701px) and (max-width: 800px) {
     & .topbar {
       padding-inline: 14px;
     }
-    & #site-topbar :is(nav a, .profile-link, .button, .ww-top-link) {
+    & #site-topbar :is(nav a, .host-menu-toggle, .profile-link, .button, .ww-top-link) {
       padding-inline: 6px;
     }
   }
-  @media (min-width: 701px) and (max-width: 1100px) {
-    & .topbar {
-      position: relative;
-    }
-    #werewolves-bots-slot {
-      position: static;
-    }
-    .ww-bots .bot-panel-content {
-      right: 12px;
-    }
-  }
-
   /* Lobby */
   .ww-person {
     display: flex;

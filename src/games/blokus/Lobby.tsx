@@ -179,7 +179,7 @@ function Board({ snapshot, piece, rotation, flipped, previewColor, anchor, setAn
   );
 }
 
-function Playing({ snapshot, userId, isHost, send }: GameLobbyProps<BlokusSnapshot>) {
+function Playing({ snapshot, userId, send }: GameLobbyProps<BlokusSnapshot>) {
   const player = snapshot.players.find(item => item.id === userId);
   const turn = snapshot.players.find(item => item.id === snapshot.turn);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -285,7 +285,6 @@ function Playing({ snapshot, userId, isHost, send }: GameLobbyProps<BlokusSnapsh
               </div>
             ))}
           </section>
-          {isHost && <section className="card blokus-host-controls"><button className="danger" onClick={() => send({ type: "abort" })}>Abort game</button></section>}
         </div>
         <aside className="blokus-sidebar">
           <section className="card">

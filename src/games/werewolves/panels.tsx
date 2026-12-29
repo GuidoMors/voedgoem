@@ -4,7 +4,6 @@ import { Modal } from "../../components/Modal";
 import { CARD_FOREST } from "./art";
 import { MoonCardContents, SymbolTile } from "./choice";
 import { DAY_PARTS, chronicle, dayPart, littleGirlResult, poolCounts, privateResultText, resultObserver, roleName, type DayPart } from "./logic";
-import { useHamburgerMenu } from "./Scene";
 import { RoleIcon } from "./Village";
 import type { WerewolvesFaction, WerewolvesSnapshot, WerewolvesStep } from "./types";
 
@@ -69,26 +68,6 @@ export function RulesButton({ snapshot }: { snapshot: WerewolvesSnapshot }) {
     {slot && createPortal(<button type="button" className="ww-top-link" onClick={() => setOpen(true)}>Rules</button>, slot)}
     {open && <Modal title="Werewolves rules and roles" onClose={() => setOpen(false)} wide headSlot themeGame="werewolves" className="ww-rules-modal"><Rules snapshot={snapshot} /></Modal>}
   </>;
-}
-
-function useSlot(id: string): HTMLElement | null {
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setSlot(document.getElementById(id)); }, [id]);
-  return slot;
-}
-
-/** Exit game: on the page, or inside the hamburger menu where there is one. */
-export function HostArea({ children }: { children: ReactNode }) {
-  const inMenu = useHamburgerMenu();
-  const slot = useSlot("werewolves-host-slot");
-  const area = <div className="ww-host-area">{children}</div>;
-  return !inMenu ? area : slot && createPortal(area, slot);
-}
-
-/** The shared test-bot panel: next to Rules in the top bar, or inside the hamburger menu where there is one. */
-export function TestBots({ children }: { children: ReactNode }) {
-  const slot = useSlot(useHamburgerMenu() ? "werewolves-host-slot" : "werewolves-bots-slot");
-  return slot && createPortal(<div className="ww-host-area ww-bots">{children}</div>, slot);
 }
 
 /** Who spared whom in the lynch vote, ending with whoever is spared now; the complete chain once the result is ready. */

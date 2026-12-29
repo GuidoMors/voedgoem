@@ -143,10 +143,6 @@ body[data-game="tetris"] {
     padding: 8px 64px 8px 24px;
   }
 
-  & .page:has(.tetris-stage) > .bot-panel {
-    margin: 0 24px 24px;
-  }
-
   .tetris-stage {
     position: relative;
     width: 100%;
@@ -456,10 +452,6 @@ body[data-game="tetris"] {
     & .page:has(.tetris-player) {
       height: 100dvh;
       overflow: hidden;
-    }
-
-    & .page:has(.tetris-stage) > .bot-panel {
-      margin: 0 12px 12px;
     }
 
     .tetris-watch-head .tetris-own-result {

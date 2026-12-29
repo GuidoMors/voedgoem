@@ -699,16 +699,6 @@ li:has(.lobby-person-disconnected),
   width: 100%;
   justify-content: flex-start;
 }
-.bot-panel-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0;
-  font-weight: 700;
-  text-align: left;
-}
 .bot-panel-content {
   display: grid;
   gap: 12px;
@@ -716,6 +706,90 @@ li:has(.lobby-person-disconnected),
 }
 .bot-panel-actions {
   flex-wrap: wrap;
+}
+/* Host controls in the top bar, with the test bots: components/HostMenu.tsx */
+#host-slot:empty {
+  display: none;
+}
+.topbar:has(.host-menu-panel) {
+  z-index: 50;
+}
+.host-menu {
+  position: relative;
+}
+.host-menu-toggle {
+  white-space: nowrap;
+}
+.host-menu-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 14px);
+  left: 0;
+  box-sizing: border-box;
+  display: grid;
+  gap: 18px;
+  width: 440px;
+  max-height: calc(100dvh - 100px);
+  padding: 18px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+}
+.host-menu-panel .bot-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.host-menu-panel :is(h2, .names) {
+  margin: 0;
+}
+@media (min-width: 701px) {
+  .topbar nav:has(.host-menu) {
+    align-items: center;
+  }
+}
+/* Too narrow to open below its own button: against the right edge of the bar. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .topbar:has(.host-menu),
+  .topbar:has(.host-menu) .menu {
+    gap: 8px;
+  }
+  .topbar:has(.host-menu) nav {
+    gap: 2px;
+  }
+  .topbar:has(.host-menu) nav :is(a, .host-menu-toggle) {
+    padding-inline: 8px;
+  }
+  /* Only the avatar: the name has no room beside Host controls. */
+  .topbar:has(.host-menu) .profile-link {
+    gap: 0;
+    font-size: 0;
+  }
+  .host-menu {
+    position: static;
+  }
+  .host-menu-panel {
+    top: 100%;
+    right: 12px;
+    left: auto;
+  }
+}
+@media (max-width: 700px) {
+  .host-menu-toggle {
+    width: 100%;
+  }
+  .host-menu-panel {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 8px;
+    padding: 12px;
+    box-shadow: none;
+  }
 }
 .profile-link {
   display: inline-flex;
@@ -1241,7 +1315,7 @@ li:has(.lobby-person-disconnected),
 @media (max-width: 560px) {
   .stats-player-tools {
     align-items: stretch;
-    flex-direction: column;
+    flex-flow: column nowrap;
   }
   .stats-player-tools form:first-child input {
     flex: 1;
@@ -2069,4 +2143,122 @@ html body .button[disabled] {
 .modal.stats-modal[data-game],
 .modal.stats-modal[data-game] * {
   border-radius: var(--stats-border-radius, 8px) !important;
+}
+
+/* The window looks the same wherever it opens: in the hub, or over the page of another game. The empty id makes these
+   rules win from the button, heading and disabled styles of the page behind it. For .stats-own-look, see OWN_STATS_LOOK. */
+.modal.stats-modal[data-game]:not(.stats-own-look):not(#_) {
+  & .stats-page {
+    padding: 0;
+  }
+  & .stats-page :is(.person-name, .muted) {
+    font-family: var(--font-small) !important;
+  }
+  & .stats-page .person-name,
+  & .stats-table {
+    color: var(--stats-text) !important;
+  }
+  & .stats-page :is(h2, .stat strong) {
+    color: var(--stats-accent) !important;
+  }
+  & .stats-page h2 {
+    margin: 0 0 12px;
+    font: var(--stats-heading-weight, 700) var(--stats-heading, 20px)/1.2 var(--font-big) !important;
+    letter-spacing: 0;
+  }
+  & .stats-page th {
+    font-family: var(--font-small);
+    letter-spacing: .04em;
+  }
+  & .stats-page .pill {
+    font: 400 14px/1.2 var(--font-small) !important;
+    letter-spacing: 0;
+  }
+  & .stats-table :is(th, td) {
+    border-radius: 0 !important;
+    line-height: 1.3;
+  }
+  & button,
+  & input {
+    min-height: 40px;
+    padding: 6px 14px;
+    clip-path: none;
+    font: 400 16px/1.2 var(--font-small) !important;
+    text-shadow: none !important;
+    white-space: nowrap;
+  }
+  & button {
+    border: 2px solid var(--stats-edge) !important;
+    border-radius: var(--stats-button-radius, var(--stats-border-radius, 8px)) !important;
+    background: var(--stats-surface) !important;
+    box-shadow: 0 0 6px var(--stats-glow) !important;
+    color: var(--stats-accent) !important;
+  }
+  & button:hover:not(:disabled) {
+    background: var(--stats-accent) !important;
+    color: var(--stats-surface) !important;
+  }
+  & button:disabled {
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--stats-muted) !important;
+    filter: none !important;
+    opacity: .5 !important;
+  }
+  & .stats-game-picker select {
+    font: 400 16px/1.2 var(--font-small);
+    color-scheme: var(--stats-scheme, dark);
+  }
+  /* The opened list, in the colours of the selected game. */
+  & .stats-game-picker option {
+    background: var(--stats-column, var(--stats-panel));
+    color: var(--stats-text);
+  }
+}
+
+/* Wide tables scroll sideways: the names stay in place, and a fade and a hint show that there is more. */
+.stats-table-area {
+  position: relative;
+}
+.stats-swipe {
+  margin: 0 0 6px;
+  font-size: 14px;
+  text-align: right;
+}
+.stats-table-area[data-scroll]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 36px;
+  background: linear-gradient(to right, transparent, var(--stats-column, var(--stats-panel)));
+  pointer-events: none;
+}
+.stats-table-area[data-scroll="end"]::after {
+  display: none;
+}
+.modal.stats-modal[data-game] .stats-table-area[data-scroll] .stats-table :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--stats-column, var(--stats-panel)) !important;
+}
+.modal.stats-modal[data-game] .stats-page .stats-table-area[data-scroll] .stats-table tr.me td:first-child {
+  background: linear-gradient(var(--stats-me, var(--stats-glow)) 0 0), var(--stats-column, var(--stats-panel)) !important;
+}
+@media (max-width: 700px) {
+  .modal.stats-modal[data-game]:not(.stats-own-look) .stats-table {
+    min-width: 0;
+  }
+  .modal.stats-modal[data-game]:not(.stats-own-look) .stats-table :is(th, td) {
+    padding: 5px 7px;
+  }
+  .modal.stats-modal[data-game]:not(.stats-own-look) .stats-table td:first-child .person-name {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .modal.stats-modal[data-game]:not(.stats-own-look) .stats-pagination span {
+    flex: 1 0 100%;
+    order: -1;
+  }
 }

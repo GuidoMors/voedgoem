@@ -218,6 +218,12 @@ body[data-game="pass-time"] {
     font-size: 15px;
   }
 
+  /* Tablets: against the right edge of the bar, so that it stays on the screen. */
+  @media (min-width: 701px) and (max-width: 1100px) {
+    & .pt-host { position: static; }
+    & .pt-host-menu { top: 100%; right: 12px; left: auto; }
+  }
+
   html & .pt-host-menu h2 {
     margin: 0;
     color: var(--pt-text);

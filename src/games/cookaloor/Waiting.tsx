@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Person } from "../../avatar/Avatar";
-import { KickButton } from "../../components/KickButton";
 import type { GameLobbyProps } from "../types";
 import { Balloon } from "./Balloon";
 import { CooperativeHighScore, useHighScore } from "./HighScore";
 import { KitchenPreview } from "./KitchenPreview";
+import { TEAMS, Teams } from "./Teams";
+import { ChefTicket, OpenTicket } from "./Tickets";
 import type { CookaloorMode, CookaloorSnapshot } from "./types";
 
 const MODES: { id: CookaloorMode; name: string; line: string }[] = [
@@ -12,8 +13,7 @@ const MODES: { id: CookaloorMode; name: string; line: string }[] = [
   { id: "versus", name: "Versus", line: "Red against Blue. Every dish you serve sends the other team a new order." },
   { id: "impasta", name: "Impasta", line: "Serve every order in time, but somebody in the kitchen is a fake." }
 ];
-const TEAMS = [1, 2] as const;
-const teamName = (team: 1 | 2) => team === 1 ? "Red" : "Blue";
+const ROW = 10;
 
 // Why the round cannot start yet, or null when everything is ready.
 export function startProblem(snapshot: Pick<CookaloorSnapshot, "mode" | "kitchenId" | "kitchenName" | "kitchens" | "players">) {
@@ -57,8 +57,10 @@ export function Waiting({ snapshot, userId, isHost, isAdmin, isDisplay, send }: 
     send({ type: "setImpastaDuration", seconds: value * 60 });
   };
 
-  const joinTeams: (1 | 2 | null)[] = me || isDisplay ? [] : versus ? [...TEAMS] : [null];
-  const openSpots = Math.max(0, maxPlayers - players.length);
+  const canJoin = !me && !isDisplay;
+  // One row of tickets while everybody fits, with the last one standing for all other places; otherwise two rows.
+  const seats = players.length + Number(canJoin) < ROW ? Math.min(ROW, maxPlayers) : maxPlayers;
+  const openSpots = Math.max(0, seats - players.length);
   return (
     <div className="ck-ui ck-lobby">
       <header className="ck-lobby-head">
@@ -73,32 +75,17 @@ export function Waiting({ snapshot, userId, isHost, isAdmin, isDisplay, send }: 
             </span>)}
         </section>
       </header>
-      <section className="ck-tickets" role="list" aria-label={`Chefs, ${players.length} of ${maxPlayers}`} data-seats={maxPlayers}>
-        {players.map((player, index) => {
-          const tag = [player.id === userId && "You", player.id === snapshot.host.id && "host"].filter(Boolean).join(", ");
-          return <div className="ck-slot" role="listitem" key={player.id}>
-            <div className="ck-ticket-edge"><div className={`ck-ticket${versus ? ` team-${player.team}` : ""}`}>
-              <span className="ck-ticket-number">{String(index + 1).padStart(2, "0")}</span>
-              <Person id={player.id} name={player.username} size={50} isYou={player.id === userId} disconnected={!player.connected} />
-              {versus && <span className={`cookaloor-team-name team-${player.team}`}>{teamName(player.team)}</span>}
-              {tag && <span className="ck-tag">{tag === "host" ? "Host" : tag}</span>}
-              <KickButton id={player.id} name={player.username} isHost={isHost} isAdmin={isAdmin} send={send} />
-            </div></div>
-          </div>;
-        })}
-        {Array.from({ length: openSpots }, (_, index) => {
-          const number = String(players.length + index + 1).padStart(2, "0");
-          const team = joinTeams[index];
-          return <div className="ck-slot" role="listitem" key={number}>
-            {team === undefined
-              ? <div className="ck-open-ticket"><span>{number}</span><span>Open</span></div>
-              : <button type="button" className={`ck-open-ticket join${team ? ` team-${team}` : ""}`}
-                onClick={() => send(team ? { type: "seat", team } : { type: "seat" })}>
-                <span>{number}</span><span>Join{team ? ` ${teamName(team)}` : ""}</span>
-              </button>}
-          </div>;
-        })}
-      </section>
+      {versus
+        ? <Teams {...{ snapshot, userId, isHost, isAdmin, isDisplay, send }} />
+        : <section className="ck-tickets" role="list" aria-label={`Chefs, ${players.length} of ${maxPlayers}`} data-crowded={seats > ROW || undefined}>
+          {players.map((player, index) =>
+            <ChefTicket key={player.id} {...{ snapshot, player, userId, isHost, isAdmin, send }} number={index + 1} />)}
+          {Array.from({ length: openSpots }, (_, index) => {
+            const place = players.length + index + 1;
+            const number = place === seats && seats < maxPlayers ? `${place}–${maxPlayers}` : String(place).padStart(2, "0");
+            return <OpenTicket key={place} number={number} onJoin={index === 0 && canJoin ? () => send({ type: "seat" }) : undefined} />;
+          })}
+        </section>}
       <div className="ck-counter">
         <section className="ck-modes" aria-label="Mode">
           {MODES.map(({ id, name, line }) =>
@@ -123,12 +110,8 @@ export function Waiting({ snapshot, userId, isHost, isAdmin, isDisplay, send }: 
                 ? <p role="alert">Could not load the high score: {highScore.error} <button type="button" className="ck-plain-button" onClick={retry}>Retry</button></p>
                 : <CooperativeHighScore score={highScore.score} />)}
             {versus && <>
-              <div className="ck-team-counts">
-                {TEAMS.map(team => <div key={team} className={team === 1 ? "ck-tone-red" : "ck-tone-blue"}>
-                  <Balloon text={teamName(team)} className="ck-size-team" />
-                  <Balloon text={players.filter(player => player.team === team).length} className="ck-size-count" />
-                </div>)}
-              </div>
+              <p>{players.length} of {maxPlayers} chefs</p>
+              {isHost && players.length > 0 && <p className="ck-drag-hint">Drag a chef to the other side to switch their team</p>}
               {me && <button type="button" className="ck-plain-button" onClick={() => send({ type: "setTeam", team: me.team === 1 ? 2 : 1 })}>Switch my team</button>}
             </>}
             {mode === "impasta" && <div className="ck-minutes">

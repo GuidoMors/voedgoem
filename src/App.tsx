@@ -14,8 +14,7 @@ import { LobbyPage } from "./pages/LobbyPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { StatsPage } from "./pages/StatsPage";
 import { gameFaviconUrl } from "./gameFavicon";
-import { EndButtons, type AfterGame } from "./games/tetris/EndButtons";
-import { NavIcon } from "./games/dworf/icons";
+import { OWN_STATS_LOOK } from "./games/registry";
 import { RulebookView } from "./games/kin/Rulebook";
 import { RULEBOOK_EVENT, type RulebookJump } from "./games/kin/Cards";
 import { useWakeLock } from "./useWakeLock";
@@ -36,11 +35,8 @@ export default function App() {
   const [cookaloorPlaying, setCookaloorPlaying] = useState(false);
   const [botControlOptions, setBotControlOptions] = useState<BotControlOption[]>([]);
   const [controlledBotId, setControlledBotId] = useState<string | null>(null);
-  const [endGameAction, setEndGameAction] = useState<((next?: AfterGame) => void) | null>(null);
+  const [lobbyPlaying, setLobbyPlaying] = useState(false);
   const [returnToLobbyAction, setReturnToLobbyAction] = useState<(() => void) | null>(null);
-  const [isHost, setIsHost] = useState(false);
-  const [confirmStop, setConfirmStop] = useState(false);
-  const closeConfirmStop = useCallback(() => setConfirmStop(false), []);
   const [topbarCollapsed, setTopbarCollapsed] = useState(true);
   const [statsGame, setStatsGame] = useState<string | null>(null);
   const closeModal = useCallback(() => setModal(null), []);
@@ -64,13 +60,11 @@ export default function App() {
     window.addEventListener(RULEBOOK_EVENT, onJump);
     return () => window.removeEventListener(RULEBOOK_EVENT, onJump);
   }, []);
-  const updateLobbyGame = useCallback((game: string | null, playing = false, endGame: ((next?: AfterGame) => void) | null = null, returnToLobby: (() => void) | null = null, isHost = false) => {
+  const updateLobbyGame = useCallback((game: string | null, playing = false, returnToLobby: (() => void) | null = null) => {
     setLobbyGame(game);
-    setIsHost(isHost);
+    setLobbyPlaying(playing);
     setKinStarted(game === "kin" && playing);
     setCookaloorPlaying(game === "cookaloor" && playing);
-    setEndGameAction(() => endGame);
-    if (!endGame) setConfirmStop(false);
     setReturnToLobbyAction(() => returnToLobby);
     if (game !== "cookaloor" || !playing) {
       setBotControlOptions([]);
@@ -80,7 +74,7 @@ export default function App() {
   useEffect(() => {
     setTopbarCollapsed(true);
     setMenuOpen(false);
-  }, [kinStarted, cookaloorPlaying]);
+  }, [lobbyPlaying]);
 
   useEffect(() => {
     const onHash = () => { setRoute(readHash()); setMenuOpen(false); setModal(null); };
@@ -142,14 +136,6 @@ export default function App() {
     if ((kinStarted || cookaloorPlaying) && window.matchMedia("(max-width: 700px), (pointer: coarse) and (hover: none)").matches) setTopbarCollapsed(true);
   };
 
-  const inDworf = inGame && lobbyGame === "dworf";
-  const endGameButton = endGameAction && (inDworf
-    ? <button type="button" className="dworf-quit" onClick={() => setConfirmStop(true)}>Quit</button>
-    : lobbyGame === "tetris"
-    ? <button type="button" onClick={() => { setConfirmStop(true); setMenuOpen(false); }}>Stop game</button>
-    : <button type="button" className={lobbyGame === "cookaloor" ? "cookaloor-end-game" : "droew-end-game"} onClick={() => { if (window.confirm("End this game early?")) endGameAction(); }}>End game</button>);
-  const replaceLeaveGame = inGame && endGameAction !== null &&
-    (lobbyGame === "tetris" || inDworf ? isHost : user.isAdmin && (cookaloorPlaying || lobbyGame === "droewgoem"));
   const showBotControl = inGame && lobbyGame === "cookaloor" && cookaloorPlaying && user.isAdmin && botControlOptions.length > 0;
   const topbarToggle = (kinStarted || cookaloorPlaying) && <button type="button" className={kinStarted ? "kin-topbar-toggle" : "cookaloor-topbar-toggle"} aria-label={`${topbarCollapsed ? "Show" : "Hide"} site menu`} aria-expanded={!topbarCollapsed} aria-controls="site-topbar" onClick={() => setTopbarCollapsed(value => !value)}><span className="topbar-toggle-arrow" aria-hidden="true">{topbarCollapsed ? "▼" : "▲"}</span><span className="topbar-toggle-burger" aria-hidden="true">{topbarCollapsed ? "☰" : "✕"}</span></button>;
   const topbar = (
@@ -157,16 +143,15 @@ export default function App() {
       <a className="brand" href="#/" onClick={event => inGame && event.preventDefault()}>voedgoem</a>
       <div id="wordle-theme-slot" />
       <div id="werewolves-rules-slot" />
-      <div id="werewolves-bots-slot" />
       <button type="button" className="burger" aria-label="Menu" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "✕" : "☰"}</button>
       <div id="site-menu" className={`menu ${menuOpen ? "open" : ""}`}>
       <nav>
-        {!user.isDisplay && <a href="#/stats" onClick={event => openModal(event, "stats")}>{inDworf && <NavIcon name="stats" />}Statistics</a>}
-        {hasHistory && <a href="#/history" onClick={event => openModal(event, "history")}>{inDworf && <NavIcon name="history" />}History</a>}
-        {!user.isDisplay && <a href="#/chat" onClick={event => openModal(event, "chat")}>{inDworf && <NavIcon name="chat" />}Chat</a>}
+        {!user.isDisplay && <a href="#/stats" onClick={event => openModal(event, "stats")}>Statistics</a>}
+        {hasHistory && <a href="#/history" onClick={event => openModal(event, "history")}>History</a>}
+        {!user.isDisplay && <a href="#/chat" onClick={event => openModal(event, "chat")}>Chat</a>}
         {inGame && lobbyGame === "kin" && <a href="#/rulebook" onClick={event => openModal(event, "rulebook")}>Rulebook</a>}
-        {!replaceLeaveGame && lobbyGame !== "droewgoem" && endGameButton}
-        {user.isAdmin && <a href="#/admin" onClick={event => openModal(event, "admin")}>{inDworf && <NavIcon name="admin" />}Admin</a>}
+        {user.isAdmin && <a href="#/admin" onClick={event => openModal(event, "admin")}>Admin</a>}
+        <div id="host-slot" />
         {showBotControl && <label className="topbar-bot-control">
           <span>Control bot</span>
           <select aria-label="Control bot" value={controlledBotId ?? ""} onChange={event => setControlledBotId(event.target.value || null)}>
@@ -178,21 +163,17 @@ export default function App() {
         <div id="dworf-host-slot" />
         <div id="kin-host-slot" />
         <div id="pass-time-host-slot" />
-        <div id="cookaloor-bot-slot" />
         <div id="droewgoem-host-slot" />
         <div id="plenet-language-slot" />
         <div id="wordle-name-slot" />
       </nav>
-      <div id="wordle-host-slot" />
       <div className="who">
         {user.isDisplay
           ? <span className="pill">display</span>
           : <a className={`profile-link ${onProfile ? "active" : ""}`} href="#/profile" title="Edit profile" onClick={event => openModal(event, "profile")}><Avatar avatar={user.avatar ?? defaultAvatar(user.id)} size={34} />{user.username}</a>}
-        {lobbyGame === "droewgoem" && !replaceLeaveGame && endGameButton}
         {returnToLobbyAction ? <button type="button" onClick={returnToLobbyAction}>Return to lobby</button>
-          : replaceLeaveGame ? endGameButton : inGame ? <a className="button" href="#/">Leave</a> : <button onClick={() => void logout()}>Sign out</button>}
+          : inGame ? <a className="button" href="#/">Leave</a> : <button onClick={() => void logout()}>Sign out</button>}
       </div>
-      <div id="werewolves-host-slot" />
       </div>
     </header>
   );
@@ -222,18 +203,7 @@ export default function App() {
         </HistoryContext.Provider>
       </main>
       {modal === "chat" && !inGame && !user.isDisplay && <HubChatModal onClose={closeModal} />}
-      {modal === "stats" && !user.isDisplay && <Modal title="Statistics" headSlot onClose={closeModal} gameTheme={statsGame}><StatsPage userId={user.id} defaultGame={inGame ? lobbyGame : null} onGameChange={setStatsGame} /></Modal>}
-      {confirmStop && endGameAction && inDworf && <Modal title="Quit this game?" onClose={closeConfirmStop} themeGame={lobbyGame} className="confirm-modal dworf-quit-modal">
-        <p>The game stops for everyone and all players go back to the lobby. This round won't be finished.</p>
-        <div className="dworf-quit-actions">
-          <button type="button" className="dworf-big" autoFocus onClick={closeConfirmStop}>Keep playing</button>
-          <button type="button" className="dworf-big quit" onClick={() => { endGameAction(); closeConfirmStop(); }}>Quit to lobby</button>
-        </div>
-      </Modal>}
-      {confirmStop && endGameAction && !inDworf && <Modal title="Are you sure?" onClose={closeConfirmStop} themeGame={lobbyGame} className="confirm-modal">
-        <p>This stops the game for everyone. It won't be saved.</p>
-        <EndButtons onChoose={next => { endGameAction(next); closeConfirmStop(); }} onCancel={closeConfirmStop} />
-      </Modal>}
+      {modal === "stats" && !user.isDisplay && <Modal title="Statistics" headSlot onClose={closeModal} gameTheme={statsGame} className={statsGame && OWN_STATS_LOOK.has(statsGame) ? "stats-own-look" : ""}><StatsPage userId={user.id} defaultGame={inGame ? lobbyGame : null} onGameChange={setStatsGame} /></Modal>}
       {modal === "admin" && user.isAdmin && <Modal title="Admin" onClose={closeModal} themeGame={inGame ? lobbyGame : null} className="admin-modal"><AdminPage /></Modal>}
       {modal === "rulebook" && inGame && lobbyGame === "kin" && <Modal title="❖ Kin Rulebook" onClose={closeModal} wide themeGame="kin" className="rulebook-modal"><RulebookView jump={rulebookJump} /></Modal>}
       {modal === "profile" && !user.isDisplay && <Modal title="Your profile" onClose={closeModal}><ProfilePage user={user} onSaved={setUser} /></Modal>}

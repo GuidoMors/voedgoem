@@ -26,7 +26,7 @@ frontend is deployed as a Cloudflare Workers static-assets Worker.
   depend on the account and game. The Admin modal follows the current game's
   theme, or the hub theme outside a lobby. Leave lobby returns to the hub.
   On mobile, the hamburger opens this navigation in every game, including
-  fullscreen gameplay. Dworf shows the same links as icons instead.
+  fullscreen gameplay.
 - The Statistics modal has a tab per game, personal results and a searchable,
   paginated player table. Game-specific aggregates are defined by the server;
   games without recorded results have an empty state.
@@ -153,8 +153,8 @@ avatar column was introduced in migration `0002_avatar.sql`.
 
 ## Test bots
 
-Admins can add and remove bots in a lobby's Test bots panel, control a bot and
-return to playing as themselves, or control the bot whose turn it is. **Bots
+Admins can add and remove bots under **Test bots** in the **Host controls** menu in the top bar, control a bot and
+return to playing as themselves, or control the bot whose turn it is (on your own turn that button returns you to yourself). **Bots
 join game** seats spectator bots in available positions during the lobby phase.
 Autopilot lets supported games make automated bot moves; available automation
 and behavior vary by game. During an active Cookaloor game, admins can switch
@@ -190,17 +190,18 @@ Adding a game is a cross-repository task. Complete all of the following before c
    - Theme the lobby Chat modal with `.modal.chat-modal[data-game="<id>"]`, including `--chat-surface`, `--chat-panel`, `--chat-edge`, `--chat-text` and `--chat-muted`.
    - Preserve the top-left `voedgoem` brand font: `'Press Start 2P', 'Courier New', monospace`. The game may change its color, but must not override `.topbar .brand` with another font.
    - Use the shared `Person` component for lobby player bars. Pass `isYou` for the bordered-current-player bar and `disconnected` for greyed-out disconnected names. Do not add separate lobby player pills for You, Connected, Offline or Waiting.
-6. **Use the standard lobby structure:** a newly created game starts in a pregame lobby with everyone a spectator; never auto-seat users. Players explicitly join an available team, role, or seat, and can return to spectating where the rules permit. Show the live spectator list in a right-side tab/panel. Put host actions in the bottom `HostControlsTab` (including Start game, with clear disabled/readiness guidance); do not bury them in the game board or general lobby content. Admin test-bot controls remain in the shared bottom bot panel, except in 31 Seconds, Dworf, Pass Time and Droewgoem, where that panel sits in the top bar's Host controls menu, and Cookaloor, where it opens from the top bar. Cookaloor and Droewgoem also keep their spectators and host choices in the lobby page itself. Keep these shared locations consistent across games, even when their contents and game-specific styling differ.
+6. **Use the standard lobby structure:** a newly created game starts in a pregame lobby with everyone a spectator; never auto-seat users. Players explicitly join an available team, role, or seat, and can return to spectating where the rules permit. Show the live spectator list in a right-side tab/panel. Put host actions in the bottom `HostControlsTab` (including Start game, with clear disabled/readiness guidance); do not bury them in the game board or general lobby content. Admin test-bot controls sit in the top bar's Host controls menu, after Admin; `LobbyPage.tsx` adds that menu (`components/HostMenu.tsx`) for every game that has none of its own. Cookaloor and Droewgoem also keep their spectators and host choices in the lobby page itself. Keep these shared locations consistent across games, even when their contents and game-specific styling differ.
 7. **Wire statistics end to end:** implement `takeResult` with accurate per-player `role`, `won`, and game-specific `flag`, `score`, and `extra` values; exclude bots from persisted user results. Register meaningful aggregate definitions in server `src/stats.ts`, using those fields consistently. Keep canonical IDs consistent across registry, results, and `/api/stats/:game`; routes must support hyphenated IDs.
 8. **Theme statistics in both contexts:** add the game's `.stats-tab[data-tab-game="<id>"]` variables and normal, hover, and selected states. Also supply `.stats-modal[data-game="<id>"]` variables and theme its panels, cards, text, table, inputs, pagination, and modal controls. A tab must retain its own appearance when selected while a different game's modal theme is active.
    Define `.modal.admin-modal[data-game="<id>"]` variables in the same game stylesheet so the Admin modal and all its sections match the active lobby; use a readable palette for both text and controls.
+   - The shared rules in `src/styles.css` keep the window the same over the hub and over every lobby, and make wide tables scroll sideways on phones. `--stats-heading`, `--stats-heading-weight`, `--stats-column` (solid colour behind the names and in the opened game list), `--stats-me` and `--stats-scheme: light` (for light games) adjust them. A game that designs the whole window itself goes in `OWN_STATS_LOOK` in the registry.
    - Game selection is a shared `<select>` dropdown in the Statistics modal, not one button per game.
 9. **Implement and verify every test-bot control:** the admin test-bot panel is shared UI outside `GameLobby`, but each game must support its full lifecycle:
-   - The shared test-bot panel starts collapsed and uses an accessible expand/collapse toggle. Keep this behavior in `LobbyPage.tsx` for every game; do not create game-specific bot-panel open states.
+   - The shared test-bot panel opens from Host controls in the top bar, which starts collapsed. Keep the panel in `LobbyPage.tsx` for every game. Theme `.host-menu-toggle` and `.host-menu-panel` in the game stylesheet: they are outside `.page`, so rules for the page do not reach them.
    - **Add bot / Remove:** these are handled by the shared lobby server. Ensure the game's participant, disconnect, capacity, and snapshot logic treats bot IDs like player IDs where appropriate, and removes their game state cleanly.
    - **Bots join game:** implement the server module's `openSpots(state, userId)` to return valid join messages for every available seat/team/role, or `[]` when the bot cannot join. The shared server applies those messages through the normal game handler. Respect lobby phase and capacity; do not make a bot a participant merely because it was added.
    - **Control / Play as me:** admin snapshots include a separate game snapshot for each bot. Keep per-viewer information correct for that bot, and ensure the existing lobby UI can submit normal game actions as the selected bot.
-   - **Control bot whose turn it is:** add a case to `getTurnBotId` in `src/pages/LobbyPage.tsx` that identifies the acting bot in the game's current phase/step. Return `null` when no bot needs a manual action; account for games with simultaneous or host-confirmed steps rather than guessing from a stale turn field.
+   - **Control bot whose turn it is:** add a case to `getTurnPlayerId` in `src/pages/LobbyPage.tsx` that identifies who has to act in the game's current phase/step: the admin or one of the bots. Return `null` when neither needs a manual action; account for games with simultaneous or host-confirmed steps rather than guessing from a stale turn field.
    - **Autopilot:** implement the server module's `botMove(state, botId, options)` to return a legal next game message or `null` when that bot has no automatic action to take. The shared server repeatedly applies legal bot moves while Autopilot is on. Make sure bots do not act when it is off, and that automated moves respect the same validation and phase rules as human moves. If a game has no meaningful automated move, document that limitation rather than presenting a nonfunctional control.
    - **Verify the whole flow:** add tests for available/full join spots, bot actions and removal, plus automatic moves where supported. In a lobby, add multiple bots, join them, control one manually, exercise Autopilot, use turn-based control when a bot is up, and remove bots; check snapshots and team/seat counts update.
 

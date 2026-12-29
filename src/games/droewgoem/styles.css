@@ -30,6 +30,8 @@
   --stats-muted: #c4c4c4;
   --stats-accent: #fff;
   --stats-border-radius: 4px;
+  --stats-heading-weight: 400;
+  --stats-me: #222;
   --font-big: Arial, Helvetica, sans-serif;
   --font-small: Arial, Helvetica, sans-serif;
 }
@@ -258,6 +260,11 @@ body[data-game="droewgoem"] .profile-preview {
   border-bottom: 1px solid #fff !important;
 }
 
+.modal.stats-modal[data-game="droewgoem"]:not(#_) .modal-head button {
+  border: 0 !important;
+  border-bottom: 1px solid #fff !important;
+}
+
 .modal.stats-modal[data-game="droewgoem"] .stats-page .stats-table tr.me td {
   background: #222 !important;
 }
@@ -322,7 +329,8 @@ body[data-game="droewgoem"] {
     top: calc(100% + 34px);
     left: 0;
     display: flex;
-    gap: 32px;
+    flex-wrap: wrap;
+    gap: 20px 32px;
     width: max-content;
     max-width: calc(100vw - 40px);
     max-height: calc(100dvh - 120px);
@@ -332,7 +340,14 @@ body[data-game="droewgoem"] {
     border: 1px solid #fff;
     background: #000;
   }
+  /* Tablets: against the right edge of the bar, so that it stays on the screen. */
+  @media (min-width: 701px) and (max-width: 1100px) {
+    #droewgoem-host-slot { position: static; }
+    .droew-host-menu { top: 100%; right: 20px; left: auto; }
+  }
   .droew-host-menu > section { flex: 1 1 320px; min-width: 0; width: 320px; margin: 0; padding: 0; border: 0; background: #000; box-shadow: none; }
+  /* Abort game has the first row; it does not make the menu wider. */
+  .droew-host-menu > .host-abort { flex: none; order: -1; width: 0; min-width: 100%; }
   .droew-host-menu h2 { margin: 0 0 12px; color: #fff; font: 700 20px/1.2 Arial, Helvetica, sans-serif; text-shadow: none; }
   .droew-host-menu ul { margin: 0 0 20px; padding: 0; list-style: none; }
   .droew-host-menu ul li {
@@ -760,8 +775,9 @@ body[data-game="droewgoem"] {
   }
   @media (max-width: 700px) {
     .topbar button.burger { min-height: 44px; }
-    .droew-host-menu { position: static; width: auto; max-width: none; max-height: 60dvh; flex-direction: column; margin-top: 8px; padding: 16px; }
+    .droew-host-menu { position: static; width: auto; max-width: none; max-height: 60dvh; flex-flow: column nowrap; margin-top: 8px; padding: 16px; }
     .droew-host-menu > section { flex: none; width: auto; }
+    .droew-host-menu > .host-abort { width: auto; min-width: 0; }
     .droew-host-toggle { width: 100%; }
     .droew-screen-heading { left: 8px; right: 8px; top: calc(var(--droew-top, 60px) + var(--droew-bar) + 8px); }
     .droew-hints { gap: 4px 8px; font-size: 26px; }

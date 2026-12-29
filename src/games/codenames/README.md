@@ -17,9 +17,9 @@ lobby between them, from edge to edge of the window.
 - Avatars in the panels face the middle (`frontright` and `frontleft`). Your own
   name has a frame. Teams of more than four operatives use two smaller columns.
 - At 1000px and narrower (`COMPACT_WIDTH` and the matching media query) the panels
-  sit side by side at the top; in the game the operatives move below the board.
-- The lobby name, host and test bots are drawn here instead of by `LobbyPage`;
-  the shared test-bot panel comes in through `hostControls`.
+  sit side by side at the top; in the game the operatives move below the board,
+  in two halves filled with the team colours that meet in the middle (`.cn-strip`).
+- The lobby name and host are drawn here instead of by `LobbyPage`.
 - A start button that cannot be used yet says what is missing.
 
 Each player or spectator receives one private Favored Question for the lifetime

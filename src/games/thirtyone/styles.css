@@ -30,10 +30,12 @@
 
 .modal.stats-modal[data-game="thirtyone"] {
   --stats-border-radius: 8px;
+  --stats-button-radius: 30px;
   --stats-edge: #c9a24a;
   --stats-glow: rgba(90,120,255,.3);
   --stats-surface: #050b2e;
   --stats-panel: linear-gradient(#0e1a78, #070e45);
+  --stats-column: #0a1260;
   --stats-text: #f2f5ff;
   --stats-muted: #9fb0e8;
   --stats-accent: #ffd98a;
@@ -596,10 +598,27 @@ body[data-game="thirtyone"] {
     color: #ff8080;
   }
 
-  & .ts-clock.grace span {
-    padding: 0 18%;
-    font-size: calc(var(--clock, 200px) * .12);
-    line-height: 1.2;
+  & .ts-clock .ts-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--clock, 200px) * .06);
+  }
+
+  & .ts-dots i {
+    width: calc(var(--clock, 200px) * .1);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: currentColor;
+    animation: ts-dot 1s ease-in-out infinite both;
+  }
+
+  & .ts-dots i:nth-child(2) {
+    animation-delay: .16s;
+  }
+
+  & .ts-dots i:nth-child(3) {
+    animation-delay: .32s;
   }
 
   & .ts-words {
@@ -706,6 +725,11 @@ body[data-game="thirtyone"] {
     gap: 4px;
   }
 
+  /* The spaces after 31 start on a line of their own. */
+  & .ts-track > .goal + span {
+    grid-column-start: 1;
+  }
+
   & .ts-track > span {
     --top: #0a1350;
     --bottom: #0a1350;
@@ -785,6 +809,14 @@ body[data-game="thirtyone"] {
 
   & .ts-setup-team .names li {
     flex-wrap: nowrap;
+  }
+
+  & .ts-setup-team.team-red .names li {
+    background: #7d1c35;
+  }
+
+  & .ts-setup-team.team-red .names li:not(:has(.lobby-person-you, .lobby-person-disconnected)) {
+    border-color: #d8556a;
   }
 
   & .ts-captain .person-name {
@@ -1073,12 +1105,11 @@ body[data-game="thirtyone"] {
     }
 
     & .ts-track {
-      display: flex;
+      grid-template-columns: repeat(31, minmax(0, 1fr));
       gap: 2px;
     }
 
     & .ts-track > span {
-      flex: 1;
       min-width: 0;
       height: 24px;
       border-radius: 3px;
@@ -1187,5 +1218,14 @@ body[data-game="thirtyone"] {
     & .ts-clock-left {
       transition: none;
     }
+
+    & .ts-dots i {
+      animation: none;
+    }
   }
+}
+
+@keyframes ts-dot {
+  0%, 70%, 100% { opacity: .3; transform: none; }
+  35% { opacity: 1; transform: translateY(-60%); }
 }

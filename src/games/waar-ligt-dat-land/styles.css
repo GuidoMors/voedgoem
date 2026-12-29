@@ -61,29 +61,27 @@
 }
 
 .modal.stats-modal[data-game="waar-ligt-dat-land"] {
-  --stats-accent: #1b7376;
-  --stats-accent-hover: #11565d;
+  --stats-edge: #ff806f;
+  --stats-glow: rgba(255, 126, 112, .2);
+  --stats-surface: #171735;
+  --stats-panel: #23234d;
+  --stats-text: #fff1c7;
+  --stats-muted: #bec8ea;
+  --stats-accent: #ffe1a3;
   --stats-border-radius: 12px;
+  --neon-rgb: 255, 126, 112;
+  --themeblack: #171735;
+  --font-big: 'Tilt Neon', system-ui, sans-serif;
+  --font-small: 'Tilt Neon', system-ui, sans-serif;
 }
 
 .modal.stats-modal[data-game] .stats-page .stats-tab[data-tab-game="waar-ligt-dat-land"] {
-  background: #246c73;
-  color: #f2fffc;
-}
-
-.modal.stats-modal[data-game] .stats-page .stats-tab[data-tab-game="waar-ligt-dat-land"]:hover:not(:disabled) {
-  background: #398a8d;
-}
-
-.modal.stats-modal[data-game] .stats-page .stats-tab[data-tab-game="waar-ligt-dat-land"][aria-selected="true"],
-.modal.stats-modal[data-game] .stats-page .stats-tab[data-tab-game="waar-ligt-dat-land"][aria-selected="true"]:hover {
-  background: #123f49;
-  color: #c8faf0;
+  --t-edge: #ff806f; --t-glow: rgba(255, 126, 112, .2); --t-surface: #171735; --t-panel: #23234d; --t-text: #fff1c7; --t-accent: #ffe1a3;
 }
 
 .modal.stats-modal[data-game="waar-ligt-dat-land"] .stats-page .card,
 .modal.stats-modal[data-game="waar-ligt-dat-land"] .stats-page .stat {
-  border-color: rgba(36, 108, 115, .45);
+  border-color: rgba(113, 220, 236, .38) !important;
 }
 
 body[data-game="waar-ligt-dat-land"] {
@@ -489,20 +487,20 @@ body[data-game="waar-ligt-dat-land"] {
     font-weight: 800;
   }
 
-  html & .page .bot-panel.card {
+  html & .host-menu-panel {
     border: 1px solid rgba(var(--neon-rgb), .5);
     border-radius: 12px;
     background: #142d36;
     color: #eaf8f5;
   }
 
-  html & .page .bot-panel h2,
-  html & .page .bot-panel p,
-  html & .page .bot-panel .small {
+  html & .host-menu-panel .bot-panel h2,
+  html & .host-menu-panel .bot-panel p,
+  html & .host-menu-panel .bot-panel .small {
     color: #c1eeea;
   }
 
-  html & .page .bot-panel button:disabled {
+  html & .host-menu-panel .bot-panel button:disabled {
     border-color: rgba(var(--neon-rgb), .35);
     background: #203d45;
     color: #9ab8b7;

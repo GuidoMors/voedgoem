@@ -88,9 +88,9 @@ Above 1100px there are columns beside the village. Below that, the bar sits abov
 buttons that open the cards, the Chronicle and the GM's script. The GM's bar
 (`GMBar`) holds all controls of the current step; it scrolls inside when there are
 many votes, and can be folded by its title to see the village. The explanation of a
-step is closed there until the GM opens it, and then stays open for the next steps. The test bots open from the
-top bar, next to **Rules** (`TestBots`). Where the top bar has a hamburger menu
-(700px and below), the test bots and **Exit game** (`HostArea`) are in that menu. At 760px
+step is closed there until the GM opens it, and then stays open for the next steps. The test bots and
+**Abort game** are in the shared **Host controls** menu in the top bar, which is inside
+the hamburger menu where there is one (700px and below). At 760px
 and below the village is an upright oval. There is no horizontal scrolling, buttons
 are at least 44px high and text inputs use 16px type or larger.
 

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Person } from "../../avatar/Avatar";
+import { HostMenu } from "../../components/HostMenu";
 import { KickButton } from "../../components/KickButton";
 import type { GameLobbyProps } from "../types";
-import { HostMenu } from "./HostMenu";
+import { EndGame } from "./EndGame";
 import { Match } from "./Match";
 import { Results } from "./Results";
 import { TEAM_IDS, TEAM_NAMES } from "./shared";
@@ -72,8 +73,9 @@ function LobbyView(props: LobbyProps) {
   </div>;
 }
 
-export function WordlePvpLobby(props: LobbyProps) {
+export function WordlePvpLobby({ hostControls, ...props }: LobbyProps & { /** The shared test-bot panel, for admins. */ hostControls?: ReactNode }) {
   const { snapshot, isHost, send } = props;
+  const canEnd = isHost && snapshot.options.endGame;
   const [theme, toggleTheme] = useTheme();
   const [slots, setSlots] = useState<{ theme: HTMLElement | null; name: HTMLElement | null }>({ theme: null, name: null });
   useEffect(() => {
@@ -95,7 +97,10 @@ export function WordlePvpLobby(props: LobbyProps) {
       slots.theme
     )}
     {slots.name && snapshot.phase !== "lobby" && createPortal(<span className="wp-lobby-name">{snapshot.name}</span>, slots.name)}
-    {isHost && snapshot.options.endGame && <HostMenu onEndGame={() => send({ type: "end_game" })} />}
+    {(canEnd || hostControls) && <HostMenu>
+      {canEnd && <EndGame onEndGame={() => send({ type: "end_game" })} />}
+      {hostControls}
+    </HostMenu>}
     {snapshot.phase === "lobby" ? <LobbyView {...props} />
       : snapshot.phase === "results" ? <Results snapshot={snapshot} isHost={isHost} send={send} />
       : <Match snapshot={snapshot} send={send} />}

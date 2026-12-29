@@ -5,7 +5,7 @@ Rules, permissions and hidden information live in the server's
 
 - `Lobby.tsx`: lobby and draft. `Table.tsx`: running game and results. `HostMenu.tsx`: the Host controls menu.
 - The target is always 31 points and is not a setting.
-- Teams stay in the same place from lobby to results: Red left, Blue right, with the card between them and the score track below. Red fills the top half of a track space and Blue the bottom half.
+- Teams stay in the same place from lobby to results: Red left, Blue right, with the card between them and the score track below. Red fills the top half of a track space and Blue the bottom half. When a team reaches 31 the game is in overtime and the track goes on below, up to what the leader's next card can add.
 - Hard words differ from easy words only by a thicker border: no label and no other background.
 - **Host controls** is a top-bar item after Admin (`#thirtyone-host-slot` in `App.tsx`). It holds Pass card and Abort game for the host or an admin, and the shared test-bot panel for admins. It is hidden when it would be empty. On phones it opens inside the hamburger menu.
 - On phones (up to 700px wide):

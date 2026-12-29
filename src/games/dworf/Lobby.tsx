@@ -310,7 +310,7 @@ function Table({ snapshot: latest, userId, isHost, isDisplay, send, hostControls
           {event && caption?.monster && <img src={monsterImage(caption.monster)} alt="" />}
           <div role="status">{headline && <h1>{headline}</h1>}</div>
           {event ? <button type="button" className="dworf-small" onClick={playback.skip}>Skip</button>
-            : myTurn && mode ? <button type="button" className="dworf-small" onClick={done}>{mode.kind === "gift" ? "Other card" : "Cancel"}</button>
+            : myTurn && mode ? !picking && <button type="button" className="dworf-small" onClick={done}>Cancel</button>
               : giving && <button type="button" className="dworf-small" onClick={() => { send({ type: "skipgift" }); done(); }}>Don't give a card</button>}
         </div>
         {results && <p>{reason}</p>}
@@ -382,6 +382,7 @@ function Table({ snapshot: latest, userId, isHost, isDisplay, send, hostControls
               const blocked = blockedReason(player);
               return <li key={player.id}><button type="button" className="dworf-card dwarf" disabled={!!blocked} onClick={() => onPlayer(player)}><Person id={player.id} name={player.username} size={34} />{blocked && <small>{blocked}</small>}</button></li>;
             })}
+            <li className="dworf-pick-cancel"><button type="button" className="dworf-card pass" onClick={done}>{mode?.kind === "gift" ? "Other card" : "Cancel"}</button></li>
           </ul>
         </>}
 

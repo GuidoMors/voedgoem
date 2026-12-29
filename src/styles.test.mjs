@@ -34,7 +34,8 @@ test("leave game preserves the player seat and the hub offers rejoin", async () 
   const cookaloorCss = await readFile(new URL("./games/cookaloor/styles.css", import.meta.url), "utf8");
   const hub = await readFile(new URL("./pages/HubPage.tsx", import.meta.url), "utf8");
   const shared = await readFile(new URL("./styles.css", import.meta.url), "utf8");
-  assert.ok(app.includes("End game"), "Cookaloor admins and hosts should see an end-game control");
+  const lobbyPage = await readFile(new URL("./pages/LobbyPage.tsx", import.meta.url), "utf8");
+  assert.ok(lobbyPage.includes(">Abort game</button>") && !app.includes("End game"), "Abort game must be in Host controls, not loose in the top bar");
   assert.ok(app.includes("cookaloor-topbar"), "Cookaloor should have a dedicated collapsible topbar");
   assert.ok(!cookaloorCss.includes(".topbar .brand"), "Cookaloor must inherit the shared voedgoem brand font and size");
   assert.ok(cookaloorCss.includes(".person-name"), "Cookaloor lobby player names should use a lobby-specific brown text rule");
@@ -179,7 +180,7 @@ test("31 Seconds shows private questions and scoring-only recommendation votes",
   const snapshot = {
     phase: "lobby", seats: [{ id: "p1", username: "Alice", team: "red", role: "player", connected: true }],
     spectators: [], host: { id: "host", name: "Host" }, maxPlayers: 20,
-    pointsToWin: 31, draftTurn: "red", turnSeconds: 31,
+    pointsToWin: 31, draftTurn: "red", turnSeconds: 31, wordsPerCard: 6,
     myQuestion: { category: "buildings", question: "Name a building.", preSentence: "", answer: "", answered: false },
     recommendations: [
       { id: "p1", username: "Alice", category: "buildings", word: "Red House", voteCount: 2, hasVoted: false, approved: false },
@@ -235,7 +236,7 @@ test("31 Seconds always plays to 31 and gives each player the screen for their p
   const seat = (id, team, role) => ({ id, username: id, team, role, connected: true });
   const snapshot = {
     phase: "playing", seats: [seat("Ann", "red", "captain"), seat("Ben", "red", "player"), seat("Cas", "blue", "captain"), seat("Dee", "blue", "player")],
-    spectators: [], host: { id: "Ann", name: "Ann" }, maxPlayers: 20, pointsToWin: 31, draftTurn: "red", turnSeconds: 31,
+    spectators: [], host: { id: "Ann", name: "Ann" }, maxPlayers: 20, pointsToWin: 31, draftTurn: "red", turnSeconds: 31, wordsPerCard: 6,
     myQuestion: null, recommendations: [], history: [], scores: { red: 17, blue: 14 }, turn: "red", turnPhase: "running", overtime: false,
     describer: { id: "Ann", username: "Ann" }, judge: { id: "Cas", username: "Cas" }, card, marks: [true, true, false, false, true, false],
     now, endsAt: now + 14_000, judgeAt: now + 17_000
@@ -274,7 +275,13 @@ test("31 Seconds always plays to 31 and gives each player the screen for their p
   assert.match(watcher, /Cas is scoring this card/);
   assert.doesNotMatch(watcher, /<button[^>]*ts-word|Confirm/);
 
-  assert.match(render("Ben", { ...hidden, scores: { red: 36, blue: 20 }, turn: "blue", overtime: true }), /team-blue ts-overtime"><strong>Last chance: Blue needs 16 to tie or 17 to win/);
+  const chase = (red, blue) => render("Ben", { ...hidden, scores: { red, blue }, turn: "blue", overtime: true });
+  assert.match(chase(36, 31), /team-blue ts-overtime"><strong>Last chance: Blue needs 5 to tie or 6 to win\./);
+  assert.match(chase(36, 30), /Last chance: Blue needs 6 to tie\./, "a card has six words, so seven is out of reach");
+  assert.match(describer, /Score track to 31\./);
+  assert.match(chase(36, 30), /Score track to 42\. Red has 36, Blue has 30\./);
+  assert.match(chase(36, 30), /at-red">36<small>Red/);
+  assert.match(render("Ben", { ...hidden, phase: "results", winner: "red", scores: { red: 40, blue: 36 }, overtime: false }), /Score track to 40\./);
 });
 
 test("Woerdgoem's face-off lobby lights the right team and says what the start still needs", async t => {
@@ -406,8 +413,12 @@ test("game styles are loaded globally and keep each game's themes together", asy
   assert.ok(!shared.includes("background: rgba(var(--neon-rgb), .08)"), "Player row borders must not tint the background");
   assert.ok(shared.includes("color-mix(in srgb, var(--neon) 72%, #000)"), "Your-player borders must use a darker version of the game player accent");
   const lobbyPage = await readFile(new URL("./pages/LobbyPage.tsx", import.meta.url), "utf8");
-  assert.ok(lobbyPage.includes('useState(false)'), "test bot panel must start collapsed");
-  assert.ok(lobbyPage.includes('aria-expanded={botPanelOpen}'), "test bot panel toggle must expose its state");
+  const hostMenu = await readFile(new URL("./components/HostMenu.tsx", import.meta.url), "utf8");
+  const appShell = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  assert.ok(hostMenu.includes("[open, setOpen] = useState(false)"), "Host controls, with the test bots, must start collapsed");
+  assert.ok(hostMenu.includes("aria-expanded={open}"), "the Host controls toggle must expose its state");
+  assert.ok(/openModal\(event, "admin"\)[\s\S]*id="host-slot"/.test(appShell) && hostMenu.includes('"host-slot"'), "Host controls must open from the top bar, after Admin");
+  assert.equal(lobbyPage.split("{botControls}").length - 1, 1, "the test bots must only appear inside Host controls, never on the lobby page");
 
   for (const game of games) {
     const css = await readFile(new URL(`./games/${game}/styles.css`, import.meta.url), "utf8");
@@ -457,7 +468,7 @@ test("Cookaloor preserves board input and keeps status and orders in view", asyn
   assert.ok(!css.includes("cookaloor-player.me"), "Cookaloor must not draw a square outline around the local player");
   assert.ok(!css.includes('a[href="#/chat"]'), "Cookaloor Chat must use the shared top-menu link style");
   assert.ok(waiting.includes("snapshot.spectators.map"), "The Cookaloor lobby must list spectators");
-  assert.ok(app.includes('id="cookaloor-bot-slot"') && page.includes('"cookaloor-bot-slot"'), "Cookaloor test bots must open from the top bar");
+  assert.ok(page.includes('snapshot.game !== "cookaloor" || cookaloorLobby ? botControls : user.isAdmin') && page.split("{autopilotButton}").length === 3, "Cookaloor has all test bot controls in the lobby and only Autopilot during a round");
   assert.ok(css.includes("body.cookaloor-playing .display-qr { display: none; }"), "The QR code must not cover the kitchen during the game");
   assert.ok(lobby.includes("setInterval"), "holding the board must sustain movement");
   assert.ok(lobby.includes("onPointerDown"), "the board needs touch press handling");
@@ -510,7 +521,6 @@ test("Cookaloor preserves board input and keeps status and orders in view", asyn
   assert.ok(lobby.includes("Number.isFinite(rendered.y)"), "Cookaloor player stacking must reject invalid coordinates");
   assert.ok(css.includes("display: grid; background: #000;"), "Cookaloor board must not use jump-producing transform transitions");
   assert.ok(css.includes("topbar.cookaloor-topbar.collapsed"), "Cookaloor topbar must collapse while playing");
-  assert.ok(css.includes(".cookaloor-end-game"), "Cookaloor topbar needs an end-game button theme");
   assert.ok(lobby.includes('type: "stop"'), "Released movement controls must stop continuous server movement");
   assert.ok(css.includes('text-shadow: none'), "Cookaloor must not use text glow");
   assert.ok(!css.includes("Arial Rounded MT Bold"), "Cookaloor must not use the rounded logo-style font");

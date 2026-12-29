@@ -38,8 +38,8 @@ lane each.
   shortcuts. The game keeps running while chat is open.
 - Only one next piece is shown and there is no hold piece, by choice.
 - Lines are not shown during a match, only in the results.
-- While a game runs, the host has "Stop game" in the top bar instead of "Leave".
-  Other admins have it in the menu and keep "Leave". It asks for confirmation with
+- While a game runs, the host and admins have "Abort game" in Host controls
+  in the top bar. It asks for confirmation with
   the same two buttons as the results screen (`EndButtons.tsx`), plus "Cancel".
   Nothing is recorded for a stopped game.
 - "Go again" returns to the lobby with everyone in the same place and team.

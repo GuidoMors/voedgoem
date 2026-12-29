@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { HostControlsTab } from "../../components/HostControlsTab";
 import { KickButton } from "../../components/KickButton";
 import { Person } from "../../avatar/Avatar";
 import type { GameLobbyProps } from "../types";
@@ -192,7 +191,6 @@ function SetupScreen({ snapshot, userId, isHost, send }: GameLobbyProps<KinSnaps
             note={step === "chapter" && id === leader ? "Chapter leader" : undefined} /></li>;
         })}</ol>
         {snapshot.testing && isHost && snapshot.seed !== null && <p className="k-note">Testing seed: {snapshot.seed}</p>}
-        {isHost && <HostControlsTab><Btn onClick={() => window.confirm("Return to the lobby and discard this game?") && send({ type: "abort" })}>Back to lobby</Btn></HostControlsTab>}
       </aside>
     </div>
   );

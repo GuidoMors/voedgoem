@@ -9,7 +9,6 @@ type Layout = "wide" | "tablet" | "phone";
 const WIDE = "(min-width: 1101px)";
 const PHONE = "(max-width: 760px)";
 /** Where the top bar becomes a hamburger menu, in the shared stylesheet. */
-const MENU = "(max-width: 700px)";
 const matches = (query: string) => typeof window !== "undefined" && !!window.matchMedia?.(query).matches;
 const currentLayout = (): Layout => matches(PHONE) ? "phone" : matches(WIDE) || typeof window === "undefined" || !window.matchMedia ? "wide" : "tablet";
 
@@ -23,18 +22,6 @@ export function useLayout(): Layout {
     return () => queries.forEach(query => query.removeEventListener("change", update));
   }, []);
   return layout;
-}
-
-/** Whether the site menu is behind the hamburger button. */
-export function useHamburgerMenu(): boolean {
-  const [on, setOn] = useState(() => matches(MENU));
-  useLayoutEffect(() => {
-    const query = window.matchMedia(MENU);
-    const update = () => setOn(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return on;
 }
 
 interface Sky { time: TimeOfDay; word: string; /** The word on the disc that is going down. */ oldWord: string; turn: number; moving: boolean; risen: boolean }

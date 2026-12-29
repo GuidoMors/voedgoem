@@ -64,7 +64,7 @@ export function Results({ snapshot, userId, isHost, send }: GameLobbyProps<Cooka
         <div className="ck-results-foot">{back}</div>
       </>}
       {mode === "impasta" && <>
-        <section className="ck-tickets" role="list" aria-label="Chefs" data-seats={snapshot.players.length > 8 ? 12 : 8}>
+        <section className="ck-tickets" role="list" aria-label="Chefs" data-crowded={snapshot.players.length > 10 || undefined}>
           {snapshot.players.map(player => <div className="ck-slot" role="listitem" key={player.id}>
             <div className="ck-ticket-edge"><div className={`ck-ticket role-${player.isImposter ? "imposter" : "regular"}`}>
               <span className="ck-ticket-number">{player.isImposter ? "Impasta" : "Good Chef"}</span>

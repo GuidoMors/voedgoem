@@ -1,5 +1,4 @@
-#wordle-name-slot:empty,
-#wordle-host-slot:empty {
+#wordle-name-slot:empty {
   display: none;
 }
 
@@ -40,11 +39,12 @@
   --stats-glow: rgba(0, 0, 0, 0);
   --stats-surface: #fff;
   --stats-panel: #f3f3f3;
+  --stats-scheme: light;
   --stats-text: #171717;
   --stats-muted: #666;
   --stats-accent: #222;
-  --font-big: Inter, ui-sans-serif, system-ui, sans-serif;
-  --font-small: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-big: Archivo, ui-sans-serif, system-ui, sans-serif;
+  --font-small: Archivo, ui-sans-serif, system-ui, sans-serif;
 }
 
 .modal.stats-modal[data-game] .stats-page .stats-tab[data-tab-game="wordle-pvp"] {
@@ -240,24 +240,31 @@ body[data-game="wordle-pvp"] {
     color: var(--wp-app-bg) !important;
   }
 
-  html & .page .bot-panel.card {
-    border: 1px solid var(--wp-app-border) !important;
-    border-radius: 5px !important;
-    background: var(--wp-app-bg) !important;
+  html & .host-menu-panel {
+    border: 1px solid var(--wp-app-border);
+    border-radius: 5px;
+    background: var(--wp-app-bg);
+    box-shadow: none;
+    color: var(--wp-app-text);
+  }
+
+  html & .host-menu-panel .bot-panel.card {
+    border: 0 !important;
+    background: none !important;
     box-shadow: none !important;
     color: var(--wp-app-text) !important;
     font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
   }
 
-  html & .page .bot-panel h2,
-  html & .page .bot-panel p,
-  html & .page .bot-panel .small {
+  html & .host-menu-panel .bot-panel h2,
+  html & .host-menu-panel .bot-panel p,
+  html & .host-menu-panel .bot-panel .small {
     color: var(--wp-app-text) !important;
     font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
     text-shadow: none !important;
   }
 
-  html & .page .bot-panel button:disabled:disabled:disabled:disabled:disabled:disabled:disabled {
+  html & .host-menu-panel .bot-panel button:disabled:disabled:disabled:disabled:disabled:disabled:disabled {
     border-color: var(--wp-app-border) !important;
     background: var(--wp-app-soft) !important;
     color: var(--wp-app-muted) !important;
@@ -265,7 +272,7 @@ body[data-game="wordle-pvp"] {
     opacity: .6 !important;
   }
 
-  html & .page button:not(.cn-card):not(.dworf-card):not(.dworf-cell):not(.ts-word):not(.swatch):disabled:disabled:disabled:disabled:disabled:disabled:disabled {
+  html & :is(.page, .host-menu-panel) button:not(.cn-card):not(.dworf-card):not(.dworf-cell):not(.ts-word):not(.swatch):disabled:disabled:disabled:disabled:disabled:disabled:disabled {
     border-color: var(--wp-app-border) !important;
     background: var(--wp-app-soft) !important;
     color: var(--wp-app-muted) !important;
@@ -274,7 +281,7 @@ body[data-game="wordle-pvp"] {
     box-shadow: none !important;
   }
 
-  html & .page .bot-panel button.primary {
+  html & .host-menu-panel .bot-panel button.primary {
     border-color: var(--wp-app-text) !important;
     background: var(--wp-app-text) !important;
     color: var(--wp-app-bg) !important;
@@ -314,34 +321,12 @@ body[data-game="wordle-pvp"] {
     margin: 12px auto 0;
   }
 
-  & .page > .bot-panel {
-    width: calc(100% - 24px);
-    max-width: 1120px;
-    margin: 24px auto 0;
-  }
-
   .wp-lobby-name { padding: 6px 12px; color: var(--wp-app-muted); }
 
   & #wordle-name-slot { display: flex; align-items: center; min-width: 0; }
 
-  .wp-host { position: relative; }
-
-  .wp-host-menu {
-    position: absolute;
-    z-index: 20;
-    top: calc(100% + 8px);
-    right: 0;
-    display: grid;
-    gap: 8px;
-    width: 230px;
-    padding: 12px;
-    border: 1px solid var(--wp-app-border);
-    border-radius: 5px;
-    background: var(--wp-app-bg);
-    color: var(--wp-app-text);
-  }
-
-  .wp-host-menu p { margin: 0; font-weight: 600; }
+  .wp-end-game { display: grid; gap: 8px; }
+  .wp-end-game p { margin: 0; font-weight: 600; }
 
   .wordle-pvp {
     color-scheme: light;
@@ -814,7 +799,6 @@ body[data-game="wordle-pvp"] {
     & .wp-lobby-name { display: none; }
     & .topbar, & .menu, & .menu nav { gap: 6px; }
     & .topbar .who .person-name { display: none; }
-    & .wp-host > button { white-space: nowrap; }
   }
 
   /* Laptops: keep the keyboard in view. */
@@ -843,8 +827,6 @@ body[data-game="wordle-pvp"] {
 
   @media (max-width: 760px) {
     .wordle-pvp { padding: 12px 12px 16px; }
-    .wp-host-menu { position: static; width: auto; margin-top: 8px; }
-    .wp-host > button { width: 100%; }
 
     .wp-lobby { margin-top: 0; }
     .wp-lobby h1 { margin-bottom: 12px; font-size: 24px; }

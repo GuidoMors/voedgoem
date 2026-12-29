@@ -117,9 +117,8 @@
 
 .ck-tickets {
   --ck-gap: 10px; --ck-rail: 26px; --ck-rail-drop: 17px;
-  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 18px var(--ck-gap); padding: 0 33px 26px;
+  isolation: isolate; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 18px var(--ck-gap); padding: 0 33px 26px;
 }
-.ck-tickets[data-seats="12"] { grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .ck-ticket {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; box-sizing: border-box; min-height: 264px;
   padding: 22px 8px 50px; background: var(--ck-paper); text-align: center; font-family: var(--ck-display); -webkit-text-stroke: .6px currentColor;
@@ -130,11 +129,8 @@
 .ck-ticket .person { flex-direction: column; gap: 4px; max-width: 100%; }
 .ck-ticket .person .avatar { margin-top: 2px; }
 #root .ck-ticket .person-name { max-width: 100%; font-size: 27px; line-height: 1.1; }
-[data-seats="12"] .ck-ticket { padding-inline: 4px; }
-#root [data-seats="12"] .ck-ticket .person-name { font-size: 21px; }
 .cookaloor-team-name.team-1 { color: #b42424; }
 .cookaloor-team-name.team-2 { color: #2255b0; }
-.ck-ticket > .cookaloor-team-name { font-size: 20px; line-height: 1; }
 .ck-tag { padding: 1px 7px; background: var(--ck-yellow); font-family: var(--ck-display); font-size: 20px; line-height: 1.2; white-space: nowrap; }
 #root .ck-ticket button.kick {
   position: absolute; right: 0; bottom: 8px; width: 44px; height: 44px; min-width: 0; padding: 0; border: 0 !important; border-radius: 8px;
@@ -146,10 +142,36 @@
   border: 3px dashed var(--ck-brown); border-top: 0; border-radius: 0; background: rgba(255, 253, 244, .8); box-shadow: none; color: var(--ck-brown);
   font-family: var(--ck-display); font-size: 23px; line-height: 1.35; -webkit-text-stroke: .6px currentColor;
 }
+/* More than one row of chefs: smaller tickets, with the kick button beside the avatar. */
+.ck-tickets[data-crowded] { row-gap: 12px; }
+[data-crowded] .ck-ticket { min-height: 176px; gap: 2px; padding: 20px 4px 14px; }
+[data-crowded] .ck-ticket-number { font-size: 17px; line-height: 20px; }
+[data-crowded] .ck-ticket .person { gap: 1px; }
+[data-crowded] .ck-ticket .person .avatar { width: 38px !important; height: 57px !important; }
+#root [data-crowded] .ck-ticket .person-name { font-size: 21px; }
+[data-crowded] .ck-tag { font-size: 16px; }
+#root [data-crowded] .ck-ticket button.kick { top: 42px; bottom: auto; width: 36px; height: 44px; }
+#root [data-crowded] .ck-open-ticket { height: 150px; font-size: 20px; }
 #root .ck-open-ticket.join { border-style: solid; background: var(--ck-yellow); font-size: 28px; }
 #root .ck-open-ticket.join.team-1 { background: #b42424; color: #fff; }
 #root .ck-open-ticket.join.team-2 { background: #2255b0; color: #fff; }
 #root .ck-open-ticket.join:hover { filter: brightness(1.1); }
+
+/* Versus: a rail for each team, side by side. */
+.ck-teams { isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 0 33px 22px; }
+.ck-team { min-width: 0; padding: 8px 14px 14px; border: 3px solid transparent; border-radius: 12px; }
+.ck-team.team-1 { background: rgba(180, 36, 36, .3); }
+.ck-team.team-2 { background: rgba(34, 85, 176, .3); }
+.ck-team.drop { border-color: var(--ck-brown); border-style: dashed; }
+.ck-team.team-1.drop { background: rgba(180, 36, 36, .55); }
+.ck-team.team-2.drop { background: rgba(34, 85, 176, .55); }
+#root .ck-ui .ck-team-head { display: flex; justify-content: center; gap: 12px; margin: 0 0 8px; line-height: 1; }
+.ck-team .ck-tickets { isolation: auto; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0; }
+/* Up and down still scrolls the page; sideways drags the ticket. */
+.ck-slot.movable .ck-ticket-edge, .ck-slot.dragged .ck-ticket-edge { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ck-slot.dragged { z-index: 5; }
+.ck-slot.dragged .ck-ticket-edge { cursor: grabbing; }
+.ck-ticket-edge:focus-visible { outline: 3px solid #2255b0; outline-offset: 2px; }
 
 .ck-counter {
   flex: 1; display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 1.75fr) minmax(290px, 1fr); align-content: start; gap: 24px; padding: 26px 40px 34px;
@@ -197,8 +219,7 @@
 #root .ck-people.many .person-name { font-size: 18px; }
 .ck-people.many { gap: 0 10px; }
 .ck-high-score .ck-people.many .avatar { width: 22px !important; height: 33px !important; }
-.ck-team-counts { display: flex; justify-content: space-evenly; }
-.ck-team-counts > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ck-slip .ck-drag-hint { font-size: 20px; }
 .ck-minutes > div { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 4px; }
 .ck-minutes > div > span { min-width: 92px; }
 #root .ck-minutes .ck-plain-button { width: 50px; height: 50px; padding: 0; font-size: 30px; line-height: 1; }
@@ -241,8 +262,10 @@ html body #root .ck-plain-button:disabled { filter: none !important; border-colo
 .ck-results-foot .ck-wait { margin: 0; padding: 12px; border: 3px solid var(--ck-brown); border-radius: 12px; background: var(--ck-paper); }
 .ck-results .ck-tickets { display: flex; flex-wrap: wrap; justify-content: center; overflow: hidden; }
 .ck-results .ck-tickets .ck-slot { width: 144px; }
+.ck-results .ck-tickets[data-crowded] .ck-slot { width: 118px; }
 .ck-results .ck-tickets .ck-slot::before { left: -100vw; right: -100vw; }
 .ck-results .ck-ticket { min-height: 220px; padding-bottom: 24px; }
+.ck-results [data-crowded] .ck-ticket { min-height: 170px; }
 .ck-ticket.role-regular .ck-ticket-number { background: #2f6b3c; }
 .ck-ticket.role-imposter .ck-ticket-number { background: #b42424; }
 .ck-banned-by { font-size: 17px; line-height: 1.1; overflow-wrap: anywhere; }
@@ -327,14 +350,16 @@ html body #root .ck-plain-button:disabled { filter: none !important; border-colo
 #root .cookaloor-ban-targets button[aria-pressed="true"] { background: var(--ck-yellow); }
 .cookaloor-ban-targets .avatar { margin: 0; }
 .cookaloor-ban-targets button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.cookaloor-ban-actions { display: flex; gap: 10px; }
+/* Stays in view while a long list of chefs scrolls behind it. */
+.cookaloor-ban-actions { position: sticky; z-index: 1; bottom: -24px; display: flex; gap: 10px; margin: 0 -24px -24px; padding: 14px 24px 24px; background: var(--ck-paper); }
 #root .cookaloor-ban-actions button { flex: 1; min-width: 0; min-height: 56px; font-size: 25px; overflow-wrap: anywhere; }
 /* Players join from the lobby; during the game the whole screen is for the kitchen. */
 body.cookaloor-playing .display-qr { display: none; }
 
 @media (max-width: 1100px) {
-  .ck-tickets, .ck-tickets[data-seats="12"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .ck-tickets[data-seats="8"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ck-tickets { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ck-team .ck-tickets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ck-team .spare { display: none; }
   .ck-counter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 22px 24px 28px; }
   .ck-kitchens { grid-column: 1 / -1; grid-row: 1; }
 }
@@ -401,15 +426,21 @@ body.cookaloor-playing .display-qr { display: none; }
   #root .ck-ui h1 { max-width: 100%; font-size: 36px; }
   .ck-watching { justify-content: center; min-height: 48px; margin: 8px 0 0; padding: 3px 14px; border-width: 2px; font-size: 14px; }
   #root .ck-watching .person-name { font-size: 20px; }
-  .ck-tickets, .ck-tickets[data-seats] { --ck-gap: 8px; --ck-rail: 18px; --ck-rail-drop: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px var(--ck-gap); padding: 0 12px 16px; }
-  .ck-ticket { min-height: 176px; gap: 3px; padding: 10px 4px 40px; }
+  .ck-tickets { --ck-gap: 8px; --ck-rail: 18px; --ck-rail-drop: 14px; gap: 14px var(--ck-gap); padding: 0 12px 16px; }
+  .ck-teams { gap: 8px; padding: 0 8px 14px; }
+  .ck-team { padding: 6px 6px 10px; border-width: 2px; }
+  .ck-team .ck-tickets { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
+  .ck-ticket { min-height: 176px; gap: 3px; padding: 10px 4px 45px; }
   .ck-ticket-number { font-size: 17px; line-height: 20px; }
   .ck-ticket .person .avatar { width: 46px !important; height: 69px !important; }
   #root .ck-ticket .person-name { font-size: 21px; }
-  .ck-ticket > .cookaloor-team-name { font-size: 17px; }
-  .ck-tag { padding: 0 5px; font-size: 16px; }
+  .ck-tag, [data-crowded] .ck-tag { padding: 0 3px; font-size: 15px; }
   #root .ck-ticket button.kick { right: 50%; bottom: 0; transform: translateX(50%); }
-  #root .ck-open-ticket { height: 104px; border-width: 2px; border-top: 0; font-size: 19px; line-height: 1.2; }
+  [data-crowded] .ck-ticket { min-height: 140px; padding: 10px 2px 41px; }
+  [data-crowded] .ck-ticket .person .avatar { width: 34px !important; height: 51px !important; }
+  #root [data-crowded] .ck-ticket .person-name { font-size: 18px; }
+  #root [data-crowded] .ck-ticket button.kick { top: auto; bottom: 0; width: 44px; height: 40px; }
+  #root .ck-ui .ck-open-ticket { height: 100px; padding-top: 10px; border-width: 2px; border-top: 0; font-size: 19px; line-height: 1.2; }
   #root .ck-open-ticket.join { font-size: 21px; }
   .ck-counter { display: flex; flex-direction: column; gap: 14px; padding: 16px 12px 104px; border-top-width: 7px; }
   .ck-modes { flex-direction: row; flex-wrap: wrap; gap: 8px 8px; }
@@ -439,7 +470,7 @@ body.cookaloor-playing .display-qr { display: none; }
   .ck-result-ticket .ck-size-number { font-size: 88px; }
   .ck-numbers > div { font-size: 19px; }
   #root .ck-ui .ck-numbers strong { font-size: 40px; }
-  .ck-results .ck-tickets .ck-slot { width: calc(25% - 6px); }
+  .ck-results .ck-tickets .ck-slot, .ck-results .ck-tickets[data-crowded] .ck-slot { width: calc(25% - 6px); }
   .ck-results .ck-ticket { min-height: 150px; padding-bottom: 18px; }
   .ck-results .ck-ticket-number { font-size: 15px; }
   .ck-impasta-slip { padding: 14px 14px 30px; }
@@ -516,10 +547,13 @@ body.cookaloor-playing .display-qr { display: none; }
   --stats-glow: transparent;
   --stats-surface: #fff7df;
   --stats-panel: #f1dfad;
+  --stats-scheme: light;
   --stats-text: #402919;
   --stats-muted: #70533a;
-  --stats-accent: #c94e32;
+  --stats-accent: #a63a20;
+  --stats-column: #fff7df;
   --stats-border-radius: 14px;
+  --stats-button-radius: 10px;
   --font-big: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-small: system-ui, -apple-system, "Segoe UI", sans-serif;
   border: 5px solid #7a3a20 !important;
@@ -640,48 +674,18 @@ body[data-game="cookaloor"] {
     background: #f3d34e;
   }
 
-  & #cookaloor-bot-slot .bot-panel {
-    position: relative;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  & #root .topbar :is(.bot-panel-toggle, .burger) {
+  & #root .topbar :is(.host-menu-toggle, .burger) {
     border-color: transparent;
+    background: transparent;
     box-shadow: none;
     color: #fff8dd;
   }
 
-  & #cookaloor-bot-slot .bot-panel-toggle {
-    width: auto;
-    padding: 6px 12px;
-    border: 2px solid transparent;
-    border-radius: 12px;
-    background: transparent;
-    box-shadow: none;
-    font-weight: 400;
-  }
-
-  & #root #cookaloor-bot-slot .bot-panel-toggle:is(:hover, [aria-expanded="true"]) {
+  & #root .host-menu-toggle:is(:hover, [aria-expanded="true"]) {
     border-color: #fff8dd;
   }
 
-  & #cookaloor-bot-slot .bot-panel-content {
-    position: absolute;
-    z-index: 30;
-    top: calc(100% + 16px);
-    left: 0;
-    width: min(560px, calc(100vw - 32px));
-    max-height: calc(100dvh - 110px);
-    margin: 0;
-    padding: 16px;
-    overflow-y: auto;
-  }
-
-  & #cookaloor-bot-slot .bot-panel-content button:not(.primary) {
+  & #root .host-menu-panel button:not(.primary) {
     border: 2px solid #7a3a20;
     border-radius: 10px;
     background: #fffaf0;
@@ -689,18 +693,22 @@ body[data-game="cookaloor"] {
     color: #402919;
   }
 
-  @media (max-width: 700px) {
-    & #cookaloor-bot-slot .bot-panel-toggle {
-      width: 100%;
-      padding: 12px;
-      font-size: 18px;
-    }
+  & #root .host-menu-panel button.danger {
+    border-color: #b8321f !important;
+    box-shadow: none !important;
+    color: #b8321f !important;
+    text-shadow: none !important;
+  }
 
-    & #cookaloor-bot-slot .bot-panel-content {
-      position: static;
-      width: 100%;
-      max-height: 55dvh;
-    }
+  & #root .host-menu-panel button.danger:hover {
+    color: #fff8dd !important;
+  }
+
+  html & .host-menu-panel button:not(.cn-card):not(.dworf-card):not(.dworf-cell):not(.ts-word):not(.swatch):disabled:disabled:disabled:disabled:disabled:disabled:disabled {
+    border-color: #c9ab84 !important;
+    background: #f3e6c8 !important;
+    color: #7d6a55 !important;
+    filter: none !important;
   }
 
   & main:has(.ck-ui) {
@@ -739,7 +747,7 @@ body[data-game="cookaloor"] {
   }
 
   & .page:not(:has(.cookaloor-game)) .card,
-  & .bot-panel-content {
+  & .host-menu-panel {
     border: 3px solid #7a3a20;
     border-radius: 14px;
     background: #fff7df;
@@ -851,8 +859,7 @@ body[data-game="cookaloor"] :is(.topbar-bot-control, .profile-parts) :is(input, 
   color-scheme: light;
 }
 
-body[data-game="cookaloor"] .topbar-bot-control :is(select, option),
-.modal.stats-modal[data-game="cookaloor"] .stats-page option {
+body[data-game="cookaloor"] .topbar-bot-control :is(select, option) {
   background: #fff7df;
 }
 
@@ -891,6 +898,10 @@ body.cookaloor-playing .topbar.cookaloor-topbar {
   overflow-y: auto;
   transition: opacity .15s ease-out, visibility 0s;
 }
+/* On a computer Host controls opens below the bar, so the bar must not cut it off. */
+@media (min-width: 701px) {
+  body.cookaloor-playing :is(.cookaloor-topbar-panel, .topbar.cookaloor-topbar):has(.host-menu-panel) { overflow: visible; }
+}
 body.cookaloor-playing .topbar.cookaloor-topbar.collapsed {
   opacity: 0;
   visibility: hidden;
@@ -921,15 +932,6 @@ body.cookaloor-playing .cookaloor-topbar-toggle {
 }
 body.cookaloor-playing .cookaloor-topbar-toggle .topbar-toggle-arrow { display: none; }
 body.cookaloor-playing .cookaloor-topbar-toggle .topbar-toggle-burger { display: inline; }
-body.cookaloor-playing .cookaloor-end-game {
-  border: 3px solid #7a3a20 !important;
-  border-radius: 10px !important;
-  background: #c94e32 !important;
-  color: #fff8dd !important;
-  box-shadow: none !important;
-  text-transform: none;
-}
 body.cookaloor-playing main { height: 100vh; max-width: none; padding: 0; }
 body.cookaloor-playing main > .page { width: 100%; height: 100dvh; max-width: none; margin: 0; padding: 0; }
-body.cookaloor-playing .page > .row.between,
-body.cookaloor-playing .page > .bot-panel { display: none; }
+body.cookaloor-playing .page > .row.between { display: none; }

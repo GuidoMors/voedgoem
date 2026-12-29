@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import type { AbilityType } from "./types";
 
 // Line icons on a 24px grid. Labels belong to the element around them.
-function Line({ children, width = 2, className }: { children: ReactNode; width?: number; className?: string }) {
-  return <svg className={`dworf-icon ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
+function Line({ children, width = 2 }: { children: ReactNode; width?: number }) {
+  return <svg className="dworf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
 }
 
 const eye = <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /></>;
@@ -51,14 +51,3 @@ export const AbilityCardIcon = () => (
     <path d="M12 6.5l1.6 3.9L17.5 12l-3.9 1.6L12 17.5l-1.6-3.9L6.5 12l3.9-1.6z" fill="#9bd3e6" />
   </svg>
 );
-
-const NAV_ART = {
-  stats: <path d="M5 20v-7M12 20V4M19 20v-11" strokeWidth="2.6" />,
-  history: <path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4M4.5 3.5v4.5H9M12 8v4.5l3 2" />,
-  chat: <path d="M4 5h16v11h-9l-4.5 4v-4H4z" />,
-  host: <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />,
-  admin: <><path d="M4 7h9M18 7h2M4 17h2M11 17h9" /><circle cx="15.5" cy="7" r="2.5" /><circle cx="8.5" cy="17" r="2.5" /></>
-};
-
-// On phones the Dworf top bar shows these instead of the words.
-export const NavIcon = ({ name }: { name: keyof typeof NAV_ART }) => <Line className="dworf-nav-icon">{NAV_ART[name]}</Line>;

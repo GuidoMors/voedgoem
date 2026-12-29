@@ -5,7 +5,7 @@ import { SeenIt, useStepChoice } from "./choice";
 import { GMBar, GMPanel, Script, useGameMaster } from "./GameMaster";
 import { villageHouses } from "./houses";
 import { PRIVATE_RESULT_STEPS, isRecord, isSecretStep, listNames, roleName, skyWord, stepTexts, timeOfDay, villageCount, winnerTitle } from "./logic";
-import { Chronicle, HostArea, MoonCardInPlay, Panel, PrivateResult, RevealButton, SecretCard, SpareChain, TestBots, TownHeader } from "./panels";
+import { Chronicle, MoonCardInPlay, Panel, PrivateResult, RevealButton, SecretCard, SpareChain, TownHeader } from "./panels";
 import { Scene, useLayout } from "./Scene";
 import { Village } from "./Village";
 import type { WerewolvesSnapshot, WerewolvesStep } from "./types";
@@ -50,7 +50,7 @@ function watchBar(bar: HTMLDivElement | null) {
   return () => { observer.disconnect(); window.removeEventListener("resize", update); };
 }
 
-export function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay = false, send, hostControls }: GameLobbyProps<WerewolvesSnapshot> & { hostControls?: ReactNode }) {
+export function ActiveGame({ snapshot, userId, isAdmin, isDisplay = false, send }: GameLobbyProps<WerewolvesSnapshot>) {
   const layout = useLayout();
   const compact = layout !== "wide";
   const [secrets, setSecrets] = useState(false);
@@ -166,14 +166,6 @@ export function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay = fals
 
   const moonName = snapshot.publicActions.moonCardName;
   const log = <Panel title="Chronicle"><Chronicle snapshot={snapshot} /></Panel>;
-  const exit = isHost && !isDisplay && !results && <button type="button" className="ww-outline" onClick={() =>
-    {
-    if (!window.confirm("Exit this game and return everyone to the lobby? The current game will be discarded.")) return;
-    send({ type: "abort" });
-    // On phones this button is inside the site menu, which has no further use now.
-    document.querySelector<HTMLElement>('.burger[aria-expanded="true"]')?.click();
-  }}>Exit game</button>;
-  const hostArea = exit && <HostArea>{exit}</HostArea>;
   const tab = (id: Sheet, content: ReactNode, label?: string) =>
     <button type="button" className="ww-nav" aria-label={label} aria-expanded={sheet === id} onClick={() => setSheet(open => open === id ? null : id)}>{content}</button>;
 
@@ -196,11 +188,9 @@ export function ActiveGame({ snapshot, userId, isHost, isAdmin, isDisplay = fals
         </div>
         {!compact && <aside className="ww-side">
           {gm && <><GMPanel snapshot={snapshot} gm={gm} /><MoonCardInPlay snapshot={snapshot} /></>}
-          {log}{hostArea}
+          {log}
         </aside>}
       </div>
-      {compact && hostArea && <div className="ww-below">{hostArea}</div>}
-      {hostControls && <TestBots>{hostControls}</TestBots>}
       {!compact ? bar : <div className="ww-bottom" ref={watchBar}>
         {sheet && <div className="ww-sheet">
           {sheet === "cards" && <>

@@ -155,10 +155,13 @@
   --stats-glow: rgba(240, 200, 80, .28);
   --stats-surface: #f6ecd0;
   --stats-panel: #fffaf0;
+  --stats-scheme: light;
   --stats-text: #2a1f14;
   --stats-muted: #6f5d3d;
   --stats-accent: #96372f;
   --stats-border-radius: 4px;
+  --stats-heading: 28px;
+  --stats-heading-weight: 400;
   --font-big: "Germania One", Georgia, serif;
   --font-small: "Fira Sans", system-ui, sans-serif;
 }
@@ -800,7 +803,7 @@ body[data-game="kin"] {
   & .topbar button.kin-host-link:hover { background: #322d5c; }
   & .topbar button.kin-host-link { padding: 8px 12px; border: 0; clip-path: none; background: none; color: #f0e6c8; font-size: 17px; }
   & #kin-host-slot:empty { display: none; }
-  & .k-host h2 { display: none; }
+  & .k-host .host-controls-panel h2 { display: none; }
   & .topbar nav a.active { background: var(--kin-red); color: #fff; border-color: transparent; box-shadow: none; text-shadow: none; }
   & .topbar button.burger { background: none; border: 0; color: #f0e6c8; clip-path: none; }
   & .topbar.kin-topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 40; min-height: 98px; padding-left: 100px; transition: transform .15s ease-out, opacity .15s ease-out, visibility 0s; }
@@ -827,10 +830,8 @@ body[data-game="kin"] {
   & .card { border: 0; border-radius: 0; background: var(--kin-paper); color: var(--kin-ink); box-shadow: none; }
   & .page:has(.kin-waiting, .kin-setup) > .row.between { color: var(--kin-white); }
   & .page:has(.kin-waiting) > .row.between { max-width: 1240px; margin: 0 auto 18px; }
-  & .page:has(.kin-waiting) > .bot-panel { max-width: 1240px; margin: 26px auto 0; }
-  & .page:has(.kin-setup) > .bot-panel { margin-top: 26px; }
-  & .bot-panel-toggle { border: 0; font-size: 18px; }
   & .bot-panel { font-size: 16px; }
+  html & .bot-panel button.danger { color: #fff !important; text-shadow: none !important; }
   & .bot-panel .names { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
   & .bot-panel .names li { padding: 6px 10px; border: 0; background: #eadcb4; }
 
