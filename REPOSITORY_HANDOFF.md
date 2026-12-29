@@ -1,5 +1,13 @@
 # Repository Handoff
 
+## Session close: Host controls, statistics and 20 chefs
+
+- Server `a671063` and frontend `9872501`, from `feature/bots-top-bar`. Deploy the server before the frontend. No migrations.
+- Test bots and Abort game live in Host controls (`components/HostMenu.tsx`, or a game's own menu). `getTurnPlayerId` in `LobbyPage.tsx` can also return the admin.
+- Statistics share one look; games set colours with `--stats-…` variables.
+- Also: the Cookaloor versus lobby (`Teams.tsx`), Dworf's hamburger menu, the 31 Seconds score track past 31 and counts in Favored Words.
+- Validation: 1,006 server tests, 183 frontend tests, both typechecks, the frontend build, and each change in a browser at computer and phone sizes. Cookaloor was not tested with 20 real people.
+
 ## Session close: Kin hub bar
 
 - Frontend `399b785`, from `feature/kin-hub-bar`. No server changes.
