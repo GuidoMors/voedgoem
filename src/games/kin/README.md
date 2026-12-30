@@ -171,9 +171,19 @@ Each phase is one strip with its cards. The active phase has its full color; the
 
 The World and Ark boards are 3D: `useBoard3D.ts` puts a three.js canvas behind the board's SVG. The SVG stays the only thing that is clicked, focused or read out; with 3D on (`.is-3d`) its tiles, rivers, buildings and blocks are invisible but still clickable, while the numbers on the army banners, dedications and selection highlights are drawn by it on top. Hovering or focusing a building shows its blueprint icon on it. Armies are 3D banners (`BANNER` in `geometry.ts` places both the cloth and its number); several on one tile stand side by side, tired ones are darker, and embarked ones stand in a boat. Without WebGL the SVG draws the flat board. `TILT` in `geometry.ts` flattens the SVG by the same factor as the camera angle, so both always line up; change the angle only there.
 
-Ruins, treasure and relic blocks stand in a front corner of their tile (`blockSpots` in `geometry.ts`, used by the SVG and the models). They never change how the tile is drawn: scenery in the same place is left out, all the rest stays. The models live in `world3d/`: `tiles.ts` (terrain, rivers), `buildings.ts` (one function per building, with roofs and rims in the owner's Kin color), `describe.ts` (turns the snapshot into what to draw), `scene.ts` (camera, light, shadows). There are no model files: everything is built from simple shapes. A new building in the rulebook needs a model in `buildings.ts`; `models.test.ts` fails until it has one, and players see a plain house. three.js is loaded on demand, and a frame is drawn only when the board or the view changes.
+Ruins, treasure and relic blocks stand in a front corner of their tile (`blockSpots` in `geometry.ts`, used by the SVG and the models). They never change how the tile is drawn: scenery in the same place is left out, all the rest stays. The models live in `world3d/`: `tiles.ts` (terrain, rivers), `buildings.ts` (one function per building, with roofs and rims in the owner's Kin color), `describe.ts` (turns the snapshot into what to draw), `scene.ts` (camera, light, shadows). There are no model files: everything is built from simple shapes. A new building in the rulebook needs a model in `buildings.ts`; `models.test.ts` fails until it has one, and players see a plain house. three.js is loaded on demand, and a frame is drawn only when the board or the view changes, or while something moves.
 
 Each card board has its own backdrop color with a hexagon pattern; the area around the world board is a slightly darker ocean color.
+
+### Animations
+
+Animations never hold up the game: the screen already is in its new state, and an animation only shows how it got there. Any click or key finishes everything that is moving and also does what it was meant to do. `motion.ts` keeps the list of what moves (`track`), moves elements of the page (`play`) and holds the setting of the player: Full, Quick (twice as fast) or Off, changed with "Animations" in the top bar and saved in the browser. Without a choice it is Off for who asks their system for less motion.
+
+- Armies and buildings: `BoardScene.update` compares the new board with the previous one (`world3d/moves.ts`). An army on another tile hops there, or sails when it stays at sea, and a new building rises; both have a mesh of their own until then. The number on a banner belongs to the SVG layer and follows through `shifts()`. The first board, another map and more than six changes at once are shown without animation. The flat board without WebGL does not animate.
+- Your turn: `TurnBanner.tsx`, when the turn comes to you or a new phase begins with you.
+- Dice: `Battle.tsx`. Every roll tumbles once; dice that are rolled again tumble again. The totals count up and end on those of the server.
+
+A new animation has to use `track` or `play`, so that a click can skip it.
 
 Board navigation order is World, Phase, Building, Technology. Each tab has its own color; the open board has a white border and sticks out.
 

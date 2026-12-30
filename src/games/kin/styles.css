@@ -420,6 +420,15 @@ body[data-game="kin"] {
   & .k-dice { display: flex; flex-wrap: wrap; gap: 6px; }
   & .k-die { --die: #6e6e78; display: grid; place-items: center; width: 34px; height: 34px; border: 3px solid var(--die); background: #fff; color: var(--kin-ink); font-size: 19px; font-weight: 700; }
   & .k-die.big { width: 42px; height: 42px; font-size: 22px; }
+  & .k-die.face { width: 42px; height: 42px; padding: 0; }
+  & .k-die.face:not(:has(.k-cube)), & .k-cube > i { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 1px; box-sizing: border-box; }
+  & .k-die.face:has(.k-cube) { display: block; border: 0; background: none; }
+  & .k-die.face { position: relative; box-sizing: border-box; }
+  & .k-die.face > small { position: absolute; left: 2px; top: 0; color: var(--die); font-size: 11px; line-height: 1.1; }
+  & .k-cube { position: relative; display: block; width: 42px; height: 42px; transform-style: preserve-3d; }
+  & .k-cube > i { position: absolute; inset: 0; border: 3px solid var(--die); background: #fff; backface-visibility: hidden; }
+  & .k-roll { overflow-x: clip; }
+  & .k-popup-body:has(.k-cube) .k-outcome { opacity: 0; }
   & .k-die.die-aggressive { --die: #c2322a; }
   & .k-die.die-ambush { --die: #7f45aa; }
   & .k-die.die-defensive { --die: #2f6fc4; }
@@ -546,6 +555,12 @@ body[data-game="kin"] {
   & .page:has(.kin-main) > .cn-status { position: absolute; z-index: 9; left: 50%; bottom: 100px; margin: 0; transform: translateX(-50%); padding: 7px 16px; border: 0; background: var(--kin-indigo); color: var(--kin-gold); pointer-events: none; }
   & .lobby-notice { position: fixed; top: 100px; left: 50%; z-index: 1100; transform: translateX(-50%); max-width: min(600px, calc(100vw - 24px)); margin: 0; padding: 12px 18px; border: 3px solid var(--kin-red); background: var(--kin-white); color: #8e1b1b; font-size: 17px; font-weight: 600; text-shadow: none; box-shadow: none; }
 
+  /* The turn banner. */
+  & .k-sweep { position: absolute; inset: 0; z-index: 50; display: grid; align-items: center; overflow: clip; pointer-events: none; }
+  & .k-sweep > div { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 22px; height: 132px; color: var(--ink); }
+  & .k-sweep > div::before { content: ""; position: absolute; inset: 0 -12%; z-index: -1; background: var(--kin); border-block: 6px solid var(--kin-gold); transform: skewY(-2deg); box-shadow: 0 12px 30px rgba(10, 30, 34, .4); }
+  & .k-sweep p { display: grid; margin: 0; font-size: 20px; }
+  & .k-sweep strong { font: 400 clamp(34px, 7vw, 62px)/1.05 var(--kin-head); }
   & .kin-main { --hud: 1; position: relative; flex: 1; min-height: 0; overflow: clip; }
   & .kin-main-middle { position: absolute; inset: 0; background: var(--kin-water); }
   & .kin-main-middle:not([data-board="world"]) { --board: #a48db8; background-color: color-mix(in srgb, var(--board) 93%, #fff); }

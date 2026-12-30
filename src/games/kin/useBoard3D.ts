@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KinWorld } from "./types";
 import type { BoardScene } from "./world3d/scene";
 
@@ -13,7 +13,8 @@ export function useBoard3D(id: "world" | "ark", world: KinWorld) {
   const [ready, setReady] = useState(false);
   latest.current = world;
 
-  useEffect(() => { refresh.current?.(); }, [world]);
+  // Before the browser paints, so that a number never shows at the end of a move that still has to be shown.
+  useLayoutEffect(() => { refresh.current?.(); }, [world]);
 
   useEffect(() => {
     let stopped = false;
@@ -23,14 +24,23 @@ export function useBoard3D(id: "world" | "ark", world: KinWorld) {
       if (stopped || !host.current) return;
       const scene = takeScene(id);
       release = () => { scene.canvas.remove(); leaveScene(id, scene); };
-      refresh.current = () => scene.update((id === "ark" ? describeArk : describeWorld)(latest.current));
+      let shifted = new Set<string>();
+      // The numbers on the banners belong to the SVG layer and move along with them.
+      const carry = () => {
+        const shifts = scene.shifts();
+        if (shifts.size === 0 && shifted.size === 0) return;
+        for (const [army, [x, y]] of shifts) banner(svg.current, army)?.style.setProperty("translate", `${x}px ${y}px`);
+        for (const army of shifted) if (!shifts.has(army)) banner(svg.current, army)?.style.removeProperty("translate");
+        shifted = new Set(shifts.keys());
+      };
+      refresh.current = () => { scene.update((id === "ark" ? describeArk : describeWorld)(latest.current)); carry(); };
       refresh.current();
       scene.canvas.className = "kin-canvas-3d";
       scene.canvas.setAttribute("aria-hidden", "true");
       host.current.prepend(scene.canvas);
       const follow = () => {
         if (scene.lost) { setReady(false); release(); return; }
-        if (host.current && svg.current) fit(scene, host.current, svg.current);
+        if (host.current && svg.current) { fit(scene, host.current, svg.current); carry(); }
         frame = requestAnimationFrame(follow);
       };
       follow();
@@ -46,6 +56,8 @@ export function useBoard3D(id: "world" | "ark", world: KinWorld) {
 
   return { host, svg, ready };
 }
+
+const banner = (svg: SVGSVGElement | null, army: string) => svg?.querySelector<SVGGElement>(`[data-army="${CSS.escape(army)}"]`);
 
 // Lays the canvas over the part of the board that is on screen, at screen resolution for every zoom level.
 function fit(scene: BoardScene, host: HTMLElement, svg: SVGSVGElement) {

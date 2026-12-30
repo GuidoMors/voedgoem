@@ -255,7 +255,7 @@ export function BuildingLayer({ world, spots, onSetupTile, onSetupSide, pickable
         const [x, y] = tileCenter(army.tile);
         const pickable = !!onArmy && !!pickableArmies?.includes(army.id);
         return (
-          <g key={army.id} transform={`translate(${x + (offsets[army.id] ?? 0)} ${y})`} className={`${pickable ? "kin-army-pickable" : ""} ${movingArmy === army.id ? "kin-army-moving" : ""}`} onClick={pickable ? () => onArmy(army.id) : undefined}>
+          <g key={army.id} data-army={army.id} transform={`translate(${x + (offsets[army.id] ?? 0)} ${y})`} className={`${pickable ? "kin-army-pickable" : ""} ${movingArmy === army.id ? "kin-army-moving" : ""}`} onClick={pickable ? () => onArmy(army.id) : undefined}>
             <ArmyToken army={army} color={colorOf(world, army.owner)} banner={banners} />
           </g>
         );

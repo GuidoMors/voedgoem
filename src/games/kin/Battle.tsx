@@ -1,5 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cardDef } from "./Cards";
+import { faceIcons, ICON_NAMES, rollingFaces, type DiceIcon } from "./dice";
+import { motionRate, play } from "./motion";
 import { CITY_STATES, CITY_STATES_COLOR, kinColor, kinInk } from "./colors";
 import { characterName, kinOfPlayer, tileLabel } from "./labels";
 import { NumberInput } from "./NumberInput";
@@ -67,27 +69,86 @@ export function AttackPanel({ sub, general, army, kinds, smite, predict, onConfi
   );
 }
 
-function Dice({ side }: { side: KinBattleSide }) {
-  return <p className="k-dice">{side.dice.map((die, index) => <span key={index} className={`k-die die-${die.kind}`} title={`${DICE_NAMES[die.kind]} die`}>{die.face}</span>)}{side.dice.length === 0 && <span className="k-note">No dice</span>}</p>;
+type Die = KinBattleSide["dice"][number];
+const FaceIcons = ({ kind, face }: Die) => <>{faceIcons(kind, face).map((icon, index) => <Icon key={index} id={icon} size={17} />)}</>;
+
+// The six sides of a rolling die: front, back, right, left, top and bottom.
+const SIDES = ["", "rotateY(180deg)", "rotateY(90deg)", "rotateY(-90deg)", "rotateX(90deg)", "rotateX(-90deg)"];
+
+function Dice({ dice, rolling }: { dice: Die[]; rolling: number[] }) {
+  return <p className="k-dice">
+    {dice.map((die, index) => {
+      const icons = faceIcons(die.kind, die.face);
+      const text = `${DICE_NAMES[die.kind]} die, face ${die.face}: ${icons.length > 0 ? icons.map(icon => ICON_NAMES[icon]).join(", ") : "blank"}`;
+      return <span key={index} className={`k-die face die-${die.kind}`} role="img" aria-label={text} title={text}>
+        {rolling.includes(index)
+          ? <span className="k-cube" data-die={index}>{rollingFaces(die.face).map((face, side) => <i key={side} style={{ transform: `${SIDES[side]} translateZ(21px)` }}><FaceIcons kind={die.kind} face={face} /></i>)}</span>
+          : <><small aria-hidden="true">{die.face}</small><FaceIcons {...die} /></>}
+      </span>;
+    })}
+    {dice.length === 0 && <span className="k-note">No dice</span>}
+  </p>;
 }
 
-function Side({ label, side, names, world, done }: { label: string; side: KinBattleSide; names: Names; world: KinWorld; done?: boolean }) {
+// The way of a die over the table, thrown from `from` pixels to the side. It grows instead of fading in: fading would make the cube flat.
+function tumble(from: number): Keyframe[] {
+  const spin = [500 + Math.random() * 500, 600 + Math.random() * 400];
+  return Array.from({ length: 25 }, (_, step) => {
+    const t = step / 24, left = (1 - t) ** 3, size = Math.min(1, t * 6);
+    return {
+      transform: `translate(${from * left}px, ${-Math.abs(Math.sin(t * Math.PI * 2.5)) * 46 * (1 - t)}px) rotateX(${left * spin[0]}deg) rotateY(${left * spin[1]}deg) rotateZ(${left * 120}deg) scale3d(${size}, ${size}, ${size})`
+    };
+  });
+}
+
+// The dice of the last battle that this page has shown rolling, so that they are thrown only once. Dice that were rolled again are thrown again.
+const thrown = { attacker: { battle: "", dice: [] as string[] }, defender: { battle: "", dice: [] as string[] } };
+const TUMBLE_MS = 760, THROW_MS = 700;
+
+// Which dice are still rolling, for the side whose element is `host`.
+function useRoll(role: keyof typeof thrown, battle: string, dice: Die[]) {
+  const host = useRef<HTMLElement>(null);
+  const faces = dice.map(die => `${die.kind}-${die.face}`);
+  const key = `${battle} ${faces.join()}`;
+  const fresh = () => !motionRate() ? [] : faces.flatMap((face, index) => thrown[role].battle === battle && thrown[role].dice[index] === face ? [] : [index]);
+  const [roll, setRoll] = useState(() => ({ key, left: fresh() }));
+  // Other dice than in the last render: decide at once what rolls, so that the result never shows first.
+  if (roll.key !== key) setRoll({ key, left: fresh() });
+  useLayoutEffect(() => {
+    const shown = () => { thrown[role] = { battle, dice: faces }; };
+    const cubes = [...host.current?.querySelectorAll("[data-die]") ?? []];
+    const late = role === "defender" ? 420 : 0;
+    return play(cubes.map((element, order) => ({
+      element, ms: TUMBLE_MS, delay: late + order * Math.min(90, THROW_MS / cubes.length), frames: tumble(role === "attacker" ? -220 : 220),
+      then: () => setRoll(current => current.key === key ? { key, left: current.left.filter(index => index !== Number(element.getAttribute("data-die"))) } : current)
+    })), shown);
+  }, [key]);
+  return { host, rolling: roll.left };
+}
+
+function Side({ role, battle, side, names, world, done }: { role: "attacker" | "defender"; battle: string; side: KinBattleSide; names: Names; world: KinWorld; done?: boolean }) {
   const kin = kinOfPlayer(world, side.player);
+  const { host, rolling } = useRoll(role, battle, side.dice);
+  // While dice roll the totals count up; at the end they are those of the game, which also know cards and characters.
+  const landed = side.dice.filter((_, index) => !rolling.includes(index)).flatMap(die => faceIcons(die.kind, die.face));
+  const total = (icon: DiceIcon, end: number) => rolling.length === 0 ? end : Math.min(end, landed.filter(entry => entry === icon).length);
   return (
-    <section className="k-side">
-      <header style={cssVars({ "--face": side.player === CITY_STATES ? CITY_STATES_COLOR : kinColor(kin), "--ink": kinInk(kin) })}><h3>{label}</h3><span>{names[side.player] ?? side.player}</span></header>
+    <section className="k-side k-roll" ref={host}>
+      <header style={cssVars({ "--face": side.player === CITY_STATES ? CITY_STATES_COLOR : kinColor(kin), "--ink": kinInk(kin) })}><h3>{role === "attacker" ? "Attacker" : "Defender"}</h3><span>{names[side.player] ?? side.player}</span></header>
       <p className="k-note">General: {side.general ? characterName(side.general) : "none"} ({side.pool.general}) · army {side.pool.army}{side.pool.garrison ? ` · garrison ${side.pool.garrison}` : ""}</p>
-      <Dice side={side} />
+      <Dice dice={side.dice} rolling={rolling} />
       <p className="k-sum">
-        <span title="Hits"><Icon id="hit" size={26} label="Hits" /><b>{side.hits}</b></span>
-        <span title="Blocks"><Icon id="block" size={26} label="Blocks" /><b>{side.blocks}</b></span>
-        <span title="Self hits"><Icon id="self-hit" size={26} label="Self hits" /><b>{side.selfHits}</b></span>
-        <span title="Ambush"><Icon id="ambush" size={26} label="Ambush" /><b>{side.ambush}</b></span>
+        <span title="Hits"><Icon id="hit" size={26} label="Hits" /><b>{total("hit", side.hits)}</b></span>
+        <span title="Blocks"><Icon id="block" size={26} label="Blocks" /><b>{total("block", side.blocks)}</b></span>
+        <span title="Self hits"><Icon id="self-hit" size={26} label="Self hits" /><b>{total("self-hit", side.selfHits)}</b></span>
+        <span title="Ambush"><Icon id="ambush" size={26} label="Ambush" /><b>{total("ambush", side.ambush)}</b></span>
       </p>
-      {done && <p><strong>{side.unblocked}</strong> unblocked hit{side.unblocked === 1 ? "" : "s"} taken</p>}
+      {done && <p className="k-outcome"><strong>{side.unblocked}</strong> unblocked hit{side.unblocked === 1 ? "" : "s"} taken</p>}
     </section>
   );
 }
+
+const battleKey = (report: KinBattleReport) => [report.id, report.tile, report.attacker.player, report.defender.player].join();
 
 // One popup for every pending battle decision. Only the owner can answer; the dice rolled so far are shown to all.
 export function ReactionPanel({ reaction, round, world, userId, names, onAnswer }: { reaction: KinReaction; round?: KinBattle["round"]; world: KinWorld; userId: string; names: Names; onAnswer: (choices: string[]) => void }) {
@@ -103,7 +164,7 @@ export function ReactionPanel({ reaction, round, world, userId, names, onAnswer 
   return (
     <Popup title={reaction.title} sub={mine ? "Your decision" : reaction.owner ? waiting : undefined} tone="control" attention={mine} aside={mine ? "Choose" : reaction.owner ? waiting : "Please wait"} width={round ? 860 : 680}
       footer={mine && <Btn primary off={picked.length < reaction.min && `Choose ${reaction.min} first`} disabled={picked.length > reaction.max} onClick={() => { onAnswer(picked); setPicked([]); }}>{picked.length === 0 && reaction.min === 0 ? "Decline" : "Confirm"}</Btn>}>
-      {round && <div className="k-sides"><Side label="Attacker" side={round.report.attacker} names={names} world={world} /><Side label="Defender" side={round.report.defender} names={names} world={world} /></div>}
+      {round && <div className="k-sides"><Side role="attacker" battle={battleKey(round.report)} side={round.report.attacker} names={names} world={world} /><Side role="defender" battle={battleKey(round.report)} side={round.report.defender} names={names} world={world} /></div>}
       <p>{reaction.owner ? reaction.text : "The game goes on in a moment."}</p>
       {mine && amounts && <>
         <PickedSlots picked={Object.fromEntries(reaction.options.map(option => [option.id, count(option.id)]))} needed={reaction.max} />
@@ -160,8 +221,8 @@ export function BattleReport({ report, world, names, userId, onClose }: { report
     <Popup title="Battle result" sub={`${names[report.attacker.player] ?? "?"} attacked ${names[report.defender.player] ?? "?"}`} tone="control" width={860} onClose={onClose} footer={<Btn primary onClick={onClose}>{[report.attacker.player, report.defender.player].includes(userId) ? "Continue" : "Close"}</Btn>}>
       {report.immediate
         ? <p>{names[report.attacker.player]} destroyed an undefended building: no dice were needed.</p>
-        : <div className="k-sides"><Side label="Attacker" side={report.attacker} names={names} world={world} done /><Side label="Defender" side={report.defender} names={names} world={world} done /></div>}
-      {lines.length > 0 && <ul className="k-list">{lines.map(line => <li key={line}>{line}</li>)}</ul>}
+        : <div className="k-sides"><Side role="attacker" battle={battleKey(report)} side={report.attacker} names={names} world={world} done /><Side role="defender" battle={battleKey(report)} side={report.defender} names={names} world={world} done /></div>}
+      {lines.length > 0 && <ul className="k-list k-outcome">{lines.map(line => <li key={line}>{line}</li>)}</ul>}
     </Popup>
   );
 }

@@ -1,5 +1,12 @@
 # Repository Handoff
 
+## Session close: the first Kin animations
+
+- Frontend only: no server deploy, no migrations.
+- Your turn, marching and sailing armies, rising buildings and rolling dice, with a setting Full, Quick or Off in the top bar. They never hold up the game and any click or key skips them. See "Animations" in the Kin README.
+- Not built yet: waving banners and the other animations of the mock. Not tested in a browser: dice that are rolled again, and slow computers.
+- Validation: 209 frontend tests, the typecheck and the build. The animations were played in a browser with two players.
+
 ## Session close: faster Kin updates
 
 - Merged from `feature/kin-speed`. The server and the frontend have to be live together: with only one of them new, saving a Kin game fails. No migrations.

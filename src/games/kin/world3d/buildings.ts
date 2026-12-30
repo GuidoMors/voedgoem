@@ -555,6 +555,7 @@ export type Worksite = keyof typeof WORKSITES;
 const fallback: Model = ({ b }, color) => house(b, 0, 0, 7, 5, 4, color);
 
 export interface BuildingSpec {
+  id: string;
   def: string;
   kind: "tile" | "center" | "slice" | "cross" | "edge";
   x: number;
@@ -572,7 +573,7 @@ export interface BuildingSpec {
   crossing?: boolean;
 }
 
-const road = ({ b }: Pen, { x, z, to, crossing }: BuildingSpec) => {
+const road = ({ b }: Pen, { x, z, to, crossing }: Omit<BuildingSpec, "id">) => {
   const [tx, tz] = to!;
   const length = Math.hypot(tx - x, tz - z);
   const path = Array.from({ length: 9 }, (_, i): Point => [x + (tx - x) * (i / 8), z + (tz - z) * (i / 8)]);
@@ -591,7 +592,7 @@ const road = ({ b }: Pen, { x, z, to, crossing }: BuildingSpec) => {
   });
 };
 
-const wall = ({ b }: Pen, { side, color, crossing }: BuildingSpec) => {
+const wall = ({ b }: Pen, { side, color, crossing }: Omit<BuildingSpec, "id">) => {
   const angle = sideAngle(side);
   b.at(Math.cos(angle) * INNER, -0.6, Math.sin(angle) * INNER, Math.PI / 2 - angle, () => {
     const part = (x: number, w: number) => {
@@ -614,7 +615,7 @@ const wall = ({ b }: Pen, { side, color, crossing }: BuildingSpec) => {
   });
 };
 
-export function drawBuilding(pen: Pen, spec: BuildingSpec) {
+export function drawBuilding(pen: Pen, spec: Omit<BuildingSpec, "id">) {
   const { b } = pen;
   if (spec.kind === "cross") return road(pen, spec);
   both(pen, spec.x, 0, spec.z, 0, () => {
@@ -702,6 +703,7 @@ export function drawBlock(pen: Pen, { kind, terrain, x, z, turn }: BlockSpec) {
 }
 
 export interface ArmySpec {
+  id: string;
   // The middle of the tile, and how far to the side the banner stands.
   x: number;
   z: number;
@@ -712,7 +714,7 @@ export interface ArmySpec {
 }
 
 // The banner of an army. Its number is drawn by the SVG layer, so it stays sharp and upright.
-export function drawArmy({ b }: Pen, { x, z, offset, color, tired, afloat }: ArmySpec) {
+export function drawArmy({ b }: Pen, { x, z, offset, color, tired, afloat }: Omit<ArmySpec, "id">) {
   const { foot, half, tails, bottom, top } = BANNER;
   const cloth = tired ? shade(color, -0.35) : color;
   b.at(x + offset, 0, z + foot / TILT, 0, () => {

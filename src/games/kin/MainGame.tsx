@@ -11,6 +11,8 @@ import { AbilityForm, DIRECT_ABILITIES } from "./Neutrals";
 import { AREAS, VictoryPanel } from "./Victory";
 import { CommonwealthDecision } from "./Commonwealth";
 import { useMessages } from "./messages";
+import { MOTION_LEVELS, setMotionLevel, useMotionLevel } from "./motion";
+import { TurnBanner } from "./TurnBanner";
 import { foundText, ReclaimPanel, SalvagePanel } from "./Archeology";
 import { councilText, CouncilPanel, LAW_TRACKS, LawCard, QuantumPanel } from "./Council";
 import { AuctionPanel, auctionText, TacticsPanel } from "./Tactics";
@@ -671,6 +673,9 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const botForcePass = controlledBot && controlledBot.forcePass !== false;
   const topPlain = (label: string, props: ButtonHTMLAttributes<HTMLButtonElement>) => <TopButton ref={passButton} label={label} {...props} />;
   const deciding = !!play && (!!play.barter || !!play.battle || !!play.council || !!play.auction || !!play.quantum || !!play.consent || !!play.reaction);
+  const animations = useMotionLevel();
+  const level = MOTION_LEVELS.findIndex(entry => entry.id === animations);
+  const turnIsMine = !!play && !snapshot.victory?.result && play.turn === userId && !play.autoEventPass && snapshot.seats.some(seat => seat.id === userId);
   const passing = !myTurn && !!play?.forcePass?.includes(userId);
   const passLabel = controlledBot ? botForcePass ? "Turn off force pass" : "Force pass" : play?.autoEventPass ? "Auto pass" : myTurn ? "Pass" : passing ? "Stop passing" : "Force pass";
   const topButton = chapterDecision ? topPlain(explorationPlacing ? "Placing ruins" : empirePlacing ? "Placing villages" : "Decision pending", { disabled: true })
@@ -775,10 +780,12 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
       <aside className={`kin-main-right ${collapsed.right ? "collapsed" : ""}`} aria-label="Players">
         <ol>{snapshot.order.map(id => {
           const seat = snapshot.seats.find(entry => entry.id === id);
-          return seat && <li key={id}><PlayerBar id={id} name={seat.username} kin={kinOf(id)} isYou={id === userId} connected={seat.connected} onTurn={activePlayer === id} selected={selected?.id === id} onClick={() => setSelectedId(id)} /></li>;
+          return seat && <li key={id} className={id === userId ? "mine" : undefined}><PlayerBar id={id} name={seat.username} kin={kinOf(id)} isYou={id === userId} connected={seat.connected} onTurn={activePlayer === id} selected={selected?.id === id} onClick={() => setSelectedId(id)} /></li>;
         })}</ol>
         <HexButton arrow={collapsed.right ? "left" : "right"} label={collapsed.right ? "Show the players" : "Fold the players"} open={!collapsed.right} onClick={() => fold("right")} />
       </aside>
+
+      <TurnBanner turn={turnIsMine ? `${snapshot.round} ${play.phase}` : null} ready={myTurn} id={userId} name={names[userId] ?? ""} kin={kinOf(userId)} phase={`${PHASES.find(entry => entry.id === play?.phase)?.name ?? ""} phase`} />
 
       {standingsOpen && victory && <section id="kin-standings" className={`k-standings-panel k-slab ${victory.chapter === "new-dawn" ? "" : "wide"}`} aria-label="Standings">
         <header><h2>{chapterName(victory.chapter)}</h2><button type="button" className="k-x" aria-label="Close the standings" onClick={() => setStandingsOpen(false)}>✕</button></header>
@@ -927,6 +934,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
         <section><h4 className="k-caps">Relics to tap</h4><NumberInput aria-label="Relics to tap" min={1} max={freeRelics} value={relicAmount} onValueChange={value => setRelicAmount(Number(value))} /></section>
         <Choices label="You gain" options={resourceOptions(BASIC)} value={relicResource} onChange={setRelicResource} />
       </Popup>}
+      {hostSlot && createPortal(<button type="button" className="kin-host-link" title="Change how fast animations go. A click or key always skips what is moving" onClick={() => setMotionLevel(MOTION_LEVELS[(level + 1) % MOTION_LEVELS.length].id)}>Animations: {MOTION_LEVELS[level].label}</button>, hostSlot)}
       {hostControls && hostSlot && createPortal(<button type="button" className="kin-host-link" aria-haspopup="dialog" onClick={() => setHostOpen(true)}>Host controls</button>, hostSlot)}
       {hostOpen && <Popup title="Host controls" sub="For the host and for testing" onClose={() => setHostOpen(false)} width={900}>
         <div className="k-host">{hostControls}</div>

@@ -94,7 +94,7 @@ export function describeWorld(world: KinWorld): BoardSpec {
       const side = building.side ?? 0;
       const road = kind === "cross" ? sideTowards(building.tile, building.to ?? -1) : undefined;
       return {
-        def: building.def, kind, x, z, side,
+        id: building.id, def: building.def, kind, x, z, side,
         color: colorOf(world, building.owner),
         to: kind === "cross" ? ground(building.to ?? building.tile) : undefined,
         worksite: building.def === "worksite" ? worksiteOf(world, building) : undefined,
@@ -111,7 +111,7 @@ export function describeWorld(world: KinWorld): BoardSpec {
     }),
     armies: world.armies.map((army): ArmySpec => {
       const [x, z] = ground(army.tile);
-      return { x, z, offset: offsets[army.id], color: colorOf(world, army.owner), tired: !!army.status, afloat: !!army.embarked };
+      return { id: army.id, x, z, offset: offsets[army.id], color: colorOf(world, army.owner), tired: !!army.status, afloat: !!army.embarked };
     })
   };
 }
@@ -129,7 +129,7 @@ export function describeArk(world: KinWorld): BoardSpec {
     blocks: [],
     armies: [],
     buildings: mine.map((building): BuildingSpec => ({
-      def: building.def, kind: buildingById(building.def)!.kind, x: spotOf(building).tile * 52, z: 0, side: spotOf(building).side,
+      id: building.id, def: building.def, kind: buildingById(building.def)!.kind, x: spotOf(building).tile * 52, z: 0, side: spotOf(building).side,
       color: colorOf(world, building.owner), worksite: building.def === "worksite" ? worksiteOf(world, building) : undefined
     }))
   };
