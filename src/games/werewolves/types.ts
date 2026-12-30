@@ -23,6 +23,7 @@ export interface WerewolvesRole {
 export interface WerewolvesSeat {
   id: string;
   username: string;
+  /** In the lobby this is the place around the village; free places can lie in between. */
   order: number;
   alive: boolean;
   inactive?: boolean;
@@ -77,6 +78,7 @@ export interface WerewolvesSnapshot extends BaseSnapshot {
   isGM: boolean;
   viewer: { id: string; role: WerewolvesRoleId | null; alive: boolean; faction: WerewolvesFaction | null } | null;
   seats: WerewolvesSeat[];
+  /** How many players can have a seat; the role pool can be larger. */
   villageCapacity: number;
   villageCount: number;
   townName: string;

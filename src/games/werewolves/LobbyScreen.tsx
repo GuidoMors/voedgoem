@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Person } from "../../avatar/Avatar";
 import type { GameLobbyProps } from "../types";
-import { CRESCENT, DESKTOP_VILLAGE, houseShapes, phoneVillage } from "./art";
-import { PLAIN_ROLES, isWolfRole, saveProblem, setupProblem, type LobbySetup } from "./logic";
+import { CRESCENT, houseShapes } from "./art";
+import { Modal } from "../../components/Modal";
+import { MAX_ROLE_POOL, PLAIN_ROLES, isWolfRole, lobbyPlaces, saveProblem, setupProblem, type LobbySetup } from "./logic";
 import { Panel } from "./panels";
-import { Scene, useLayout } from "./Scene";
+import { Scene, useLayout, watchBar } from "./Scene";
 import { RoleIcon, Village, type HouseView } from "./Village";
 import type { WerewolvesRole, WerewolvesRoleId, WerewolvesSnapshot } from "./types";
 
@@ -23,12 +24,11 @@ function Switch({ name, note, on, onChange }: { name: string; note: string; on: 
 }
 
 /** The roles, Moon cards and rules of the next game. Nothing counts before it is saved. */
-function GameSetup({ snapshot, setup, onChange }: { snapshot: WerewolvesSnapshot; setup: LobbySetup; onChange: (change: Partial<LobbySetup>) => void }) {
+export function GameSetup({ snapshot, setup, onChange }: { snapshot: WerewolvesSnapshot; setup: LobbySetup; onChange: (change: Partial<LobbySetup>) => void }) {
   const { rolePool, wolfCount, moonPool, hideRolesOnDeath } = setup;
   const wolvesIn = (pool: WerewolvesRoleId[]) => pool.filter(role => isWolfRole(snapshot, role)).length;
   const wolves = wolvesIn(rolePool);
-  // The GM takes one of the places in the lobby, so the pool cannot use them all.
-  const full = rolePool.length + (snapshot.gm ? 1 : 0) >= snapshot.maxPlayers;
+  const full = rolePool.length >= MAX_ROLE_POOL;
   const setCount = (role: WerewolvesRoleId, count: number) => {
     const pool = [...rolePool.filter(item => item !== role), ...Array.from({ length: Math.max(0, count) }, () => role)];
     onChange({ rolePool: pool, wolfCount: Math.min(wolfCount, wolvesIn(pool)) });
@@ -43,7 +43,7 @@ function GameSetup({ snapshot, setup, onChange }: { snapshot: WerewolvesSnapshot
   };
   return <section className="ww-setup" aria-label="Game setup">
     <h2>Game setup</h2>
-    <p>Every role in the pool is one seat in the village. Villagers and Werewolves can be added more than once.</p>
+    <p>Every role in the pool makes a seat, up to {snapshot.maxPlayers - (snapshot.gm ? 1 : 0)} players. With more roles than players, some stay out of the game. Villagers and Werewolves can be added more than once.</p>
     <div className="ww-setup-columns">
       <div className="ww-settings">
         <div className="ww-setting"><span><strong>Werewolves to deal</strong><small>Drawn from the {wolves} in the pool</small></span>
@@ -81,13 +81,18 @@ const TurnArrow = ({ back = false }: { back?: boolean }) => <svg viewBox="0 0 24
   <path fill="none" stroke="currentColor" strokeWidth="2.6" d="M5 17 A8.5 8.5 0 1 1 19 17 M19.5 10.5 L19 17.5 L12.5 16" />
 </svg>;
 
-export function LobbyScreen({ snapshot, userId, isAdmin, isDisplay = false, send, opening = false }: GameLobbyProps<WerewolvesSnapshot> & { opening?: boolean }) {
+export function LobbyScreen({ snapshot, userId, isHost, isAdmin, isDisplay = false, send, opening = false }: GameLobbyProps<WerewolvesSnapshot> & { opening?: boolean }) {
   const layout = useLayout();
   const { seats, settings, gm, spectators } = snapshot;
   const admin = isAdmin && !isDisplay;
   const isGM = gm?.id === userId && !isDisplay;
-  const canPick = admin || isGM;
+  // The host and the GM can move everyone; every player can move themselves.
+  const canMove = isGM || isHost && !isDisplay;
+  const canPick = admin || canMove;
   const [pickedId, setPickedId] = useState<string | null>(null);
+  const [settingUp, setSettingUp] = useState(false);
+  const closeSetup = useCallback(() => setSettingUp(false), []);
+  const [sheet, setSheet] = useState<"people" | "facts" | null>(null);
   // Changes are kept until they are saved, or until someone else saves another setup.
   const savedKey = JSON.stringify(settings);
   const [draft, setDraft] = useState<{ saved: string; setup: LobbySetup } | null>(null);
@@ -95,27 +100,32 @@ export function LobbyScreen({ snapshot, userId, isAdmin, isDisplay = false, send
   const changed = admin && JSON.stringify(setup) !== savedKey;
 
   const count = seats.length;
-  const capacity = settings.rolePool.length;
+  const pool = settings.rolePool.length;
+  const capacity = snapshot.villageCapacity;
   const free = Math.max(0, capacity - count);
   const watching = spectators.filter(person => person.id !== gm?.id);
   const people = [...seats.map(seat => ({ id: seat.id, username: seat.username, connected: seat.connected })), ...spectators.map(person => ({ ...person, connected: true })),
     ...gm ? [gm] : []];
   const picked = canPick ? people.find(person => person.id === pickedId) : undefined;
   const at = seats.findIndex(seat => seat.id === picked?.id);
-  const pick = (id: string) => setPickedId(current => current === id ? null : id);
-  const move = (by: number) => {
-    const userIds = seats.map(seat => seat.id);
-    const to = (at + by + count) % count;
-    [userIds[at], userIds[to]] = [userIds[to], userIds[at]];
-    send({ type: "set_order", userIds });
-  };
+  const pick = (id: string) => { setPickedId(current => current === id ? null : id); setSheet(null); };
+  const total = Math.max(capacity, count);
+  const places = lobbyPlaces(seats, total);
+  const seated = !isDisplay && seats.some(seat => seat.id === userId);
+  const canJoin = snapshot.options.join && !isDisplay;
+  const moveTo = (id: string, place: number) => send({ type: "move_seat", userId: id, place });
+  const move = (by: number) => moveTo(seats[at].id, (places[at] + by + total) % total);
+  const settle = seated ? (place: number) => moveTo(userId, place) : canJoin ? (place: number) => send({ type: "join", place }) : undefined;
   const act = (message: Record<string, unknown>) => { send(message); setPickedId(null); };
 
   const shapes = houseShapes(seats.map(seat => seat.id));
   const houses: HouseView[] = seats.map((seat, index) => ({
     id: seat.id, name: seat.username, shape: shapes[seat.id], alive: true, marks: [], isYou: seat.id === userId, disconnected: !seat.connected,
     windows: seat.connected ? undefined : "dark", status: seat.connected ? undefined : { text: "Offline", tone: "plain" },
-    facts: [`seat ${index + 1}`], verb: "Select", glow: seat.id === picked?.id ? "can" : undefined, pressed: seat.id === picked?.id, onPick: canPick ? () => pick(seat.id) : undefined
+    facts: [`seat ${places[index] + 1}`], place: places[index], glow: seat.id === picked?.id ? "on" : undefined, pressed: seat.id === picked?.id,
+    // Whoever has a seat moves to the house they click, and then the name selects its player; without a seat the whole house does.
+    ...canPick && (!seated || seat.id === userId) ? { verb: "Select", onPick: () => pick(seat.id) }
+      : settle && seat.id !== userId ? { verb: seated ? "Take the place of" : "Join at the place of", onPick: () => settle(places[index]), onName: canPick ? () => pick(seat.id) : undefined } : {}
   }));
   const person = (who: { id: string; username: string; connected?: boolean }) => {
     const content = <Person id={who.id} name={who.username} size={22} isYou={who.id === userId} disconnected={who.connected === false} />;
@@ -124,17 +134,22 @@ export function LobbyScreen({ snapshot, userId, isAdmin, isDisplay = false, send
 
   const problem = setupProblem(snapshot, setup);
   const unsaveable = changed ? saveProblem(snapshot, setup) : "";
+  const saveButtons = changed && <>
+    <button type="button" className="ww-ghost-button" onClick={() => setDraft(null)}>Undo</button>
+    <button type="button" className="ww-solid" disabled={!!unsaveable} onClick={() => { send({ type: "configure", ...setup }); setSettingUp(false); }}>Save setup</button>
+  </>;
   const band: { act?: boolean; title: string; note: string; buttons?: ReactNode } = (() => {
     const join = snapshot.options.join && !isDisplay && <button type="button" className="ww-solid" onClick={() => send({ type: "join" })}>Join the village</button>;
+    const moving = `Click any house to move there.${canPick ? ` Click a name to select that player${canMove ? ", or drag a house to move them" : ""}.` : ""}`;
     if (picked) {
       const isTheGM = picked.id === gm?.id;
       const neighbours = count > 2 ? `Between ${seats[(at - 1 + count) % count]?.username} and ${seats[(at + 1) % count]?.username}. ` : "";
       return {
-        title: isTheGM ? `${picked.username} is the Game Master` : at >= 0 ? `${picked.username} has seat ${at + 1}` : `${picked.username} is watching`,
+        title: isTheGM ? `${picked.username} is the Game Master` : at >= 0 ? `${picked.username} has seat ${places[at] + 1}` : `${picked.username} is watching`,
         note: isTheGM ? admin ? "Pick someone else to hand it over." : "" : at >= 0 ? `${neighbours}Neighbours matter for the Guard and the Bearman.`
-          : free ? "They can take a free seat themselves." : "The village is full. Add roles to make more seats.",
+          : free ? "They can take a free seat themselves." : pool > capacity ? "The village is full." : "The village is full. Add roles to make more seats.",
         buttons: <>
-          {isGM && at >= 0 && count > 1 && <>
+          {canMove && at >= 0 && total > 1 && <>
             <button type="button" className="ww-ghost-button" onClick={() => move(-1)}><TurnArrow back />One seat back</button>
             <button type="button" className="ww-ghost-button" onClick={() => move(1)}><TurnArrow />One seat on</button>
           </>}
@@ -146,54 +161,60 @@ export function LobbyScreen({ snapshot, userId, isAdmin, isDisplay = false, send
     }
     if (changed) return {
       title: unsaveable ? "This setup does not work yet" : "Setup changed", note: unsaveable || problem || "Players see the new setup after you save it.",
-      buttons: <>
-        <button type="button" className="ww-ghost-button" onClick={() => setDraft(null)}>Undo</button>
-        <button type="button" className="ww-solid" disabled={!!unsaveable} onClick={() => send({ type: "configure", ...setup })}>Save setup</button>
-      </>
+      buttons: saveButtons
     };
     if (isGM) {
       const ready = snapshot.options.start && !problem;
       return {
-        act: true, title: ready ? "Ready when you are" : "Not ready yet", note: ready ? `${count} players have a seat. Starting deals the roles.` : problem || "The village is not complete yet.",
+        act: true, title: ready ? "Ready when you are" : "Not ready yet", note: ready ? `${count} players have a seat. Drag houses to change the order. Starting deals the roles.` : problem || "The village is not complete yet.",
         buttons: <button type="button" className="ww-solid" disabled={!ready} onClick={() => send({ type: "start" })}>Start the game</button>
       };
     }
-    if (!gm) return { title: admin ? "Choose a Game Master" : "Waiting for a Game Master", note: admin ? "Pick someone on this page, then make them Game Master." : "An admin chooses who leads the game.", buttons: join };
-    if (seats.some(seat => seat.id === userId)) return { title: "You have a seat", note: `${gm.username} starts the game.` };
-    if (isDisplay || admin && !join) return { title: `${gm.username} is the Game Master`, note: "They set the seat order and start the game." };
-    return join ? { act: true, title: "There is room for you", note: `${free} free ${free === 1 ? "seat" : "seats"}.`, buttons: join } : { title: "The village is full", note: "You can watch this game." };
+    if (!gm) return { title: admin ? "Choose a Game Master" : "Waiting for a Game Master", note: `${admin ? "Pick someone on this page, then make them Game Master." : "An admin chooses who leads the game."}${seated ? ` ${moving}` : ""}`, buttons: join };
+    if (seated) return { title: "You have a seat", note: `${moving} ${gm.username} starts the game.` };
+    if (isDisplay || admin && !join) return { title: `${gm.username} is the Game Master`, note: "They start the game." };
+    return join ? { act: true, title: "There is room for you", note: `${free} free ${free === 1 ? "seat" : "seats"}. Click a house to choose your place.`, buttons: join } : { title: "The village is full", note: "You can watch this game." };
   })();
 
   const title = <div className="ww-lobby-name"><p>{snapshot.name}</p><span>Hosted by {snapshot.host.name}</span></div>;
   const master = <Panel title="Game Master">{gm ? person(gm) : <p>Nobody yet.</p>}
     {admin && !people.some(one => one.id === userId) && <button type="button" className="ww-outline" onClick={() => send({ type: "set_gm", userId })}>Be the Game Master</button>}</Panel>;
   const facts = <Panel title="This game"><ul className="ww-facts">
-    <li>{capacity} roles in the pool</li>
+    <li>{pool} roles in the pool</li>
     <li>{settings.wolfCount} {settings.wolfCount === 1 ? "werewolf is" : "werewolves are"} dealt</li>
     <li>{settings.moonCards ? `Moon cards: ${settings.moonPool.length}` : "No Moon cards"}</li>
     <li>{settings.hideRolesOnDeath ? "Roles stay hidden on death" : "Roles are shown on death"}</li>
     <li>{settings.skipLynch ? "The village can skip a lynch" : "No skipping the lynch"}</li>
-  </ul></Panel>;
+  </ul>{admin && <button type="button" className="ww-outline" onClick={() => { setPickedId(null); setSheet(null); setSettingUp(true); }}>Change setup</button>}</Panel>;
   const watchers = <Panel title="Watching">{watching.length ? <ul className="ww-people">{watching.map(one => <li key={one.id}>{person(one)}</li>)}</ul> : <p>Nobody is watching.</p>}</Panel>;
-  const phone = layout === "phone";
-  const village = <Village snapshot={snapshot} houses={houses} freePlots={free} size={phone ? phoneVillage(Math.max(capacity, count)) : DESKTOP_VILLAGE}>
+  const village = <Village snapshot={snapshot} houses={houses} freePlots={free} onPlot={settle} plotVerb={seated ? "Move to" : "Join at"} onMove={canMove ? moveTo : undefined}>
     {layout !== "wide" && title}
-    <p className="ww-count">{count} of {Math.max(capacity, count)} seats taken</p>
+    <p className="ww-count">{count} of {total} seats taken</p>
   </Village>;
 
-  return <Scene time="night" word="Lobby" sunset opening={opening} className={`ww-lobby ${layout}`}>
+  const bar = <section className={`ww-band${band.act ? " act" : ""}`} aria-live="polite" aria-label="What to do">
+    <div className="ww-band-text"><p className="ww-title">{band.title}</p>{band.note && <p className="ww-note">{band.note}</p>}</div>
+    {band.buttons && <div className="ww-band-extra">{band.buttons}</div>}
+  </section>;
+  const tab = (id: "people" | "facts", text: string) =>
+    <button type="button" className="ww-nav" aria-expanded={sheet === id} onClick={() => setSheet(open => open === id ? null : id)}>{text}</button>;
+
+  return <><Scene time="night" word="Lobby" sunset opening={opening} className={`ww-lobby ${layout}`}>
     {disc => <>
       <div className="ww-columns">
         {layout === "wide" && <div className="ww-side">{title}{master}{facts}</div>}
         <div className="ww-middle">{disc}{village}</div>
         {layout === "wide" && <aside className="ww-side">{watchers}</aside>}
       </div>
-      {layout !== "wide" && <div className="ww-below">{master}{watchers}{facts}</div>}
-      {admin && <GameSetup snapshot={snapshot} setup={setup} onChange={change => { setPickedId(null); setDraft({ saved: savedKey, setup: { ...setup, ...change } }); }} />}
-      <section className={`ww-band${band.act ? " act" : ""}`} aria-live="polite" aria-label="What to do">
-        <div className="ww-band-text"><p className="ww-title">{band.title}</p>{band.note && <p className="ww-note">{band.note}</p>}</div>
-        {band.buttons && <div className="ww-band-extra">{band.buttons}</div>}
-      </section>
+      {layout === "wide" ? bar : <div className="ww-bottom" ref={watchBar}>
+        {sheet && <div className="ww-sheet">{sheet === "people" ? <>{master}{watchers}</> : facts}</div>}
+        {bar}
+        <nav className="ww-nav-bar" aria-label="Panels">{tab("people", "People")}{tab("facts", "This game")}</nav>
+      </div>}
     </>}
-  </Scene>;
+  </Scene>
+  {admin && settingUp && <Modal title="Game setup" onClose={closeSetup} wide headSlot themeGame="werewolves" className={`ww-rules-modal ww-setup-modal ${layout}`}>
+    <GameSetup snapshot={snapshot} setup={setup} onChange={change => setDraft({ saved: savedKey, setup: { ...setup, ...change } })} />
+    {changed && <div className="ww-setup-save"><p>{unsaveable || problem || "Players see the new setup after you save it."}</p>{saveButtons}</div>}
+  </Modal>}</>;
 }

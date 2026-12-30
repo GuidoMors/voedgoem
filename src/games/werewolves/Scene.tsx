@@ -24,6 +24,31 @@ export function useLayout(): Layout {
   return layout;
 }
 
+/** On a phone or a low window the sun and the moon are smaller, to leave room for the village. */
+const LOW = "(max-width: 760px), (max-height: 760px)";
+function useLowSky(): boolean {
+  const [low, setLow] = useState(() => matches(LOW));
+  useLayoutEffect(() => {
+    const query = window.matchMedia(LOW);
+    const update = () => setLow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return low;
+}
+
+/** The bar lies over the bottom of the page. The village makes room for it, but keeps half of the screen; the GM can fold a taller bar. */
+export function watchBar(bar: HTMLDivElement | null) {
+  const scene = bar?.closest<HTMLElement>(".ww-scene");
+  if (!bar || !scene) return;
+  const update = () => scene.style.setProperty("--ww-bar", `${Math.round(Math.min(bar.offsetHeight, scene.offsetHeight * .6))}px`);
+  const observer = new ResizeObserver(update);
+  observer.observe(bar);
+  observer.observe(scene);
+  return () => observer.disconnect();
+}
+
 interface Sky { time: TimeOfDay; word: string; /** The word on the disc that is going down. */ oldWord: string; turn: number; moving: boolean; risen: boolean }
 
 /** Follows the time of day; when it changes, the sun and the moon turn around the village and the colours follow. */
@@ -76,6 +101,7 @@ export function Scene({ time, word, className = "", sunset = false, opening = fa
   children: (disc: ReactNode) => ReactNode;
 }) {
   const sky = useSky(time, word);
+  const low = useLowSky();
   const sun = sunset || sky.time === "day";
   const wordClass = (text: string) => text.length > 7 || text === "The end" ? "long" : "";
   const disc = <div className={`ww-disc ww-disc-front ${sun ? "sun" : "moon"}${sky.risen ? " risen" : ""}`}><h1 className={wordClass(sky.word)}>{sky.word}</h1></div>;
@@ -86,7 +112,7 @@ export function Scene({ time, word, className = "", sunset = false, opening = fa
       <div className={`ww-disc ${kind}`} style={{ transform: `rotate(${-turn}deg)` }}><span className={wordClass(text)}>{text}</span></div>
     </div>;
   };
-  return <div className={`ww-scene ${className}${opening ? " opening" : ""}`} style={{ "--ww-turn": `${TURN_SECONDS}s` } as CSSProperties}>
+  return <div className={`ww-scene ${className}${low ? " low-sky" : ""}${opening ? " opening" : ""}`} style={{ "--ww-turn": `${TURN_SECONDS}s` } as CSSProperties}>
     <div className={`ww-sky${sunset ? " evening" : ""}`} aria-hidden="true">
       {sunset ? <Glow className="sunset" /> : (sky.moving || opening) && <><Glow className="sunset" /><Glow className="sunrise" /></>}
       {!sunset && <>{wheel("sun", sky.turn)}{wheel("moon", sky.turn + 180)}</>}

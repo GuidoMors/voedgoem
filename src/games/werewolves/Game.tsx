@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { GameLobbyProps } from "../types";
-import { CRESCENT, DESKTOP_VILLAGE, phoneVillage } from "./art";
+import { CRESCENT } from "./art";
 import { SeenIt, useStepChoice } from "./choice";
 import { GMBar, GMPanel, Script, useGameMaster } from "./GameMaster";
 import { villageHouses } from "./houses";
 import { PRIVATE_RESULT_STEPS, isRecord, isSecretStep, listNames, roleName, skyWord, stepTexts, timeOfDay, villageCount, winnerTitle } from "./logic";
 import { Chronicle, MoonCardInPlay, Panel, PrivateResult, RevealButton, SecretCard, SpareChain, TownHeader } from "./panels";
-import { Scene, useLayout } from "./Scene";
+import { Scene, useLayout, watchBar } from "./Scene";
 import { Village } from "./Village";
 import type { WerewolvesSnapshot, WerewolvesStep } from "./types";
 
@@ -29,26 +29,6 @@ const CardsIcon = () => <svg className="ww-cards-icon" aria-hidden="true" viewBo
 </svg>;
 
 type Sheet = "cards" | "log" | "script";
-
-/**
- * The bar at the bottom stays in view, unless it is too tall for the screen, such as with long Moon cards.
- * Then it becomes a normal part of the page, so that all of it can be reached by scrolling, and is scrolled to once.
- */
-function watchBar(bar: HTMLDivElement | null) {
-  if (!bar) return;
-  const update = () => {
-    // Without its styles, which can load later, the height says nothing.
-    if (getComputedStyle(bar).position === "static") return;
-    const tall = bar.offsetHeight > window.innerHeight * .92;
-    if (tall === bar.classList.contains("tall")) return;
-    bar.classList.toggle("tall", tall);
-    if (tall) bar.scrollIntoView({ block: "start" });
-  };
-  const observer = new ResizeObserver(update);
-  observer.observe(bar);
-  window.addEventListener("resize", update);
-  return () => { observer.disconnect(); window.removeEventListener("resize", update); };
-}
 
 export function ActiveGame({ snapshot, userId, isAdmin, isDisplay = false, send, opening = false }: GameLobbyProps<WerewolvesSnapshot> & { opening?: boolean }) {
   const layout = useLayout();
@@ -84,7 +64,6 @@ export function ActiveGame({ snapshot, userId, isAdmin, isDisplay = false, send,
     snapshot, userId, secrets: snapshot.isGM || secrets, isDisplay, choice,
     decoys: masked ? snapshot.seats.filter(seat => seat.alive && !seat.absent && seat.id !== userId).map(seat => seat.id) : [],
     verb: sparing ? "Spare" : "Choose",
-    pickedText: gm ? "Chosen" : tipping ? "Your tip" : sparing ? "Spared by you" : "Your choice",
     onPick: id => {
       const allowed = choice?.options.some(option => option.id === id);
       setRefused(allowed || !step ? null : { step: step.id, name: name(id) });
@@ -181,7 +160,7 @@ export function ActiveGame({ snapshot, userId, isAdmin, isDisplay = false, send,
         </div>}
         <div className="ww-middle">
           {disc}
-          <Village snapshot={snapshot} houses={houses} size={layout === "phone" ? phoneVillage(snapshot.seats.length) : DESKTOP_VILLAGE}>
+          <Village snapshot={snapshot} houses={houses} tags>
             {compact && moonName && <button type="button" className="ww-moon-chip" onClick={() => setSheet("cards")}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d={CRESCENT} /></svg>{moonName}</button>}
             <p className="ww-count">{villageCount(snapshot)}</p>
           </Village>

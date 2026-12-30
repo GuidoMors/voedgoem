@@ -1,8 +1,9 @@
-import { memo, useId, useMemo, type CSSProperties, type ReactNode } from "react";
+import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Person } from "../../avatar/Avatar";
-import { HOUSES, SNOWFIELD_DEEP, seatRing, type VillageSize } from "./art";
+import { HOUSES, SNOWFIELD_DEEP, fitVillage, houseLabel, seatRing, type VillageSize } from "./art";
 import { iconUrl, roleName } from "./logic";
 import { FLAT_COLORS, MARK_COLORS, markPaths, signSpot, type Mark, type MarkColor } from "./marks";
+import { useSeatDrag, type SeatDrag } from "./seating";
 import type { WerewolvesFaction, WerewolvesRoleId, WerewolvesSnapshot } from "./types";
 
 /** A role's symbol in the colour of the text around it. */
@@ -28,8 +29,13 @@ export interface HouseView {
   role?: WerewolvesRoleId | null;
   faction?: WerewolvesFaction;
   status?: { text: string; tone: "red" | "orange" | "green" | "gold" | "plain" };
-  /** can: you can choose this; other: someone else chose it; on: chosen by you. */
-  glow?: "can" | "other" | "on" | "tip";
+  /**
+   * From soft yellow to a strong glow that runs from yellow to orange.
+   * can: you can choose this; suspect: on trial; other-1 to other-3: the more of the pack chose it, the stronger;
+   * turn: this player acts now; on: chosen by you, which also pops out.
+   * Apart from that scale: lynch is red, won is gold, tip is blue and spared is a faint green.
+   */
+  glow?: "can" | "suspect" | "other-1" | "other-2" | "other-3" | "turn" | "on" | "lynch" | "won" | "tip" | "spared";
   size?: "big" | "small";
   victim?: boolean;
   /** Whether it counts as pressed; by default when chosen by you. */
@@ -39,6 +45,10 @@ export interface HouseView {
   onPick?: () => void;
   /** Started by a verb when the house can be chosen, e.g. "Spare". */
   verb?: string;
+  /** The place around the village, when some places are free; by default the houses follow each other. */
+  place?: number;
+  /** Makes the name a button of its own, beside what the house does. */
+  onName?: () => void;
 }
 
 const HouseArt = memo(function HouseArt({ shape, marks, signUrl, lightDelay }: { shape: number; marks: string; signUrl?: string; lightDelay: number }) {
@@ -61,23 +71,34 @@ const HouseArt = memo(function HouseArt({ shape, marks, signUrl, lightDelay }: {
   </svg>;
 });
 
-function House({ snapshot, house, index, seat, x, y }: { snapshot: WerewolvesSnapshot; house: HouseView; index: number; /** Place along the ring, from 0 to 1. */ seat: number; x: number; y: number }) {
+function House({ snapshot, house, index, seat, x, y, drag, target, onPointerDown }: { snapshot: WerewolvesSnapshot; house: HouseView; index: number; /** Place along the ring, from 0 to 1. */ seat: number; x: number; y: number;
+  /** While this house is being dragged. */
+  drag?: SeatDrag;
+  /** Another house is held over this one. */
+  target?: boolean;
+  onPointerDown?: (event: PointerEvent<HTMLElement>) => void;
+}) {
   const { alive, glow, role, faction, status } = house;
   const className = ["ww-house", alive ? "" : "dead", glow ? `glow-${glow}` : "", house.size ?? "", house.windows ? `windows-${house.windows}` : "",
-    house.isYou ? "you" : "", house.victim ? "victim" : ""].filter(Boolean).join(" ");
+    house.isYou ? "you" : "", house.victim ? "victim" : "", onPointerDown ? "draggable" : "", drag && !drag.dropped ? "dragging" : "", target ? "target" : ""].filter(Boolean).join(" ");
   const signInfo = house.sign && snapshot.roleCatalog.find(item => item.id === house.sign);
-  const style = { left: `${x}%`, top: `${y}%`, "--seat": seat } as CSSProperties;
+  const style = { left: `${x}%`, top: `${y}%`, "--seat": seat, ...drag && !drag.dropped ? { translate: `${drag.dx}px ${drag.dy}px` } : {} } as CSSProperties;
   const facts = [...house.facts, role ? roleName(snapshot, role) : "", status?.text ?? ""].filter(Boolean);
   const label = `${house.onPick && house.verb ? `${house.verb} ` : ""}${house.isYou ? `${house.name} (you)` : house.name}${facts.length ? `, ${facts.join(", ")}` : ""}`;
   const content = <>
     <HouseArt shape={house.shape} marks={house.marks.join(" ")} signUrl={signInfo ? iconUrl(signInfo.icon) : undefined} lightDelay={(index * 7) % 18} />
     <Person id={house.id} name={house.name} size={26} isYou={house.isYou} disconnected={house.disconnected} />
-    {role && <span className={`ww-role-bar ${faction ?? ""}`}><RoleIcon snapshot={snapshot} role={role} size={15} />{roleName(snapshot, role)}</span>}
+    {role && <span className={`ww-role-bar ${faction ?? ""}`}><RoleIcon snapshot={snapshot} role={role} size={15} /><span>{roleName(snapshot, role)}</span></span>}
     {status && (!role || status.tone !== "plain") && <span className={`ww-status ${status.tone}`}>{status.text}</span>}
   </>;
+  if (house.onPick && house.onName) return <div role="group" className={`${className} split`} style={style} aria-label={house.name} onPointerDown={onPointerDown}>
+    {content}
+    <button type="button" className="ww-house-hit" aria-label={label} onClick={house.onPick} />
+    <button type="button" className="ww-name-hit" aria-label={`Select ${house.name}`} title={`Select ${house.name}`} aria-pressed={!!house.pressed} onClick={house.onName} />
+  </div>;
   return house.onPick
-    ? <button type="button" className={className} style={style} aria-label={label} aria-pressed={house.pressed ?? glow === "on"} onClick={house.onPick}>{content}</button>
-    : <div role="group" className={className} style={style} aria-label={label}>{content}</div>;
+    ? <button type="button" className={className} style={style} aria-label={label} aria-pressed={house.pressed ?? glow === "on"} onClick={house.onPick} onPointerDown={onPointerDown}>{content}</button>
+    : <div role="group" className={className} style={style} aria-label={label} onPointerDown={onPointerDown}>{content}</div>;
 }
 
 const RINGS = 9;
@@ -125,30 +146,67 @@ const Bell = () => <svg className="ww-bell" aria-hidden="true" viewBox="0 0 80 9
 </svg>;
 
 /** The houses around the campfire (at night) or the town bell (by day, and in the lobby). */
-export function Village({ snapshot, houses, size, freePlots = 0, children }: {
+export function Village({ snapshot, houses, tags = false, freePlots = 0, onPlot, plotVerb, onMove, children }: {
   snapshot: WerewolvesSnapshot;
   houses: HouseView[];
-  size: VillageSize;
+  /** Whether roles and statuses can stand below the names. */
+  tags?: boolean;
   /** Seats nobody has taken yet. */
   freePlots?: number;
+  onPlot?: (place: number) => void;
+  /** What picking a free place does, e.g. "Move to". */
+  plotVerb?: string;
+  /** Lets the viewer drag houses to another place. */
+  onMove?: (id: string, place: number) => void;
   children?: ReactNode;
 }) {
-  const { width, height } = size;
   const count = houses.length + freePlots;
+  const yard = useRef<HTMLDivElement>(null);
+  const [space, setSpace] = useState({ width: 852, height: 700 });
+  useLayoutEffect(() => {
+    const element = yard.current!;
+    const measure = () => {
+      const next = { width: element.clientWidth, height: element.clientHeight };
+      if (next.width && next.height) setSpace(now => now.width === next.width && now.height === next.height ? now : next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const size = useMemo(() => fitVillage(count, space, tags), [count, space, tags]);
+  const { width, height, house: houseSize } = size;
   const spots = useMemo(() => seatRing(count, size).map(({ x, y }) => ({ x: (x + width / 2) / width * 100, y: (y + height / 2) / height * 100 })), [count, size, width, height]);
-  return <section className="ww-village" aria-label="Village" style={{ maxWidth: width, height }}>
+  const places = houses.map((house, index) => house.place ?? index);
+  const free = Array.from({ length: count }, (_, place) => place).filter(place => !places.includes(place));
+  const { drag, start, swallowClick } = useSeatDrag(spots, houses.map((house, index) => `${places[index]}:${house.id}`).join(" "), onMove);
+  const over = drag && !drag.dropped ? drag.place : null;
+  return <div className="ww-yard" ref={yard}><section className={`ww-village${drag && !drag.dropped ? " moving" : ""}${houseSize < 48 ? " tight" : ""}`} aria-label="Village" style={{ maxWidth: width, height, "--house": `${houseSize}px`, "--name": `${houseLabel(houseSize, tags).name}px` } as CSSProperties} onClickCapture={swallowClick}>
     <Rings size={size} />
-    <div className="ww-center">
+    <div className="ww-center" style={{ zoom: Math.min(1, Math.max(.6, Math.min(height / 460, width / 340))) }}>
       <div className="ww-hearth">
         <div className="ww-bell-only ww-grows"><Bell /></div>
         <div className="ww-fire-only ww-grows"><Fire /></div>
       </div>
       {children}
     </div>
-    {houses.map((house, index) => <House key={house.id} snapshot={snapshot} house={house} index={index} seat={index / count} x={spots[index].x} y={spots[index].y} />)}
-    {spots.slice(houses.length).map((spot, index) => <div key={`free-${index}`} className="ww-house ww-plot" style={{ left: `${spot.x}%`, top: `${spot.y}%`, "--seat": (houses.length + index) / count } as CSSProperties}>
-      <svg className="ww-house-art" aria-hidden="true" viewBox="0 0 120 104"><path d="M26 100 V58 L12 60 L60 14 L108 60 L94 58 V100Z" /></svg>
-      <span>Free</span>
-    </div>)}
-  </section>;
+    {houses.map((house, index) => {
+      const held = drag?.id === house.id ? drag : undefined;
+      // A dropped house already stands at its new place while the server moves the others.
+      const place = held?.dropped && held.place !== null ? held.place : places[index];
+      return <House key={house.id} snapshot={snapshot} house={house} index={index} seat={place / count} x={spots[place].x} y={spots[place].y}
+        drag={held} target={!held && over === places[index]} onPointerDown={onMove && (event => start(event, house.id, places[index]))} />;
+    })}
+    {free.map(place => {
+      const style = { left: `${spots[place].x}%`, top: `${spots[place].y}%`, "--seat": place / count } as CSSProperties;
+      const className = `ww-house ww-plot${over === place ? " target" : ""}`;
+      const content = <>
+        <svg className="ww-house-art" aria-hidden="true" viewBox="0 0 120 104"><path d="M26 100 V58 L12 60 L60 14 L108 60 L94 58 V100Z" /></svg>
+        <span>Free</span>
+      </>;
+      return onPlot
+        ? <button key={`free-${place}`} type="button" className={className} style={style} aria-label={`${plotVerb ?? "Choose"} free seat ${place + 1}`} onClick={() => onPlot(place)}>{content}</button>
+        : <div key={`free-${place}`} className={className} style={style}>{content}</div>;
+    })}
+  </section></div>;
 }

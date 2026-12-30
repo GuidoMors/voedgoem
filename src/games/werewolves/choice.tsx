@@ -135,8 +135,10 @@ export function useStepChoice({ snapshot, step, actorId, action, onChange }: {
     const recorded = draftFromAction(action, kind).selectedIds.length > 0;
     if (!pair || ids.length === limit) return update(patch);
     // Half a pair is not a choice yet; take back what was recorded before.
-    update(patch, false);
-    if (recorded) onChange({});
+    if (!recorded) return update(patch, false);
+    // Kept for when the server has taken it back, so that the other pick stays.
+    setState({ key: `${step.id}|null`, draft: { ...draft, ...patch } });
+    onChange({});
   };
 
   const picked = kind === "alchemist-actions" ? draft.usePoison && poisonTarget ? [poisonTarget] : []

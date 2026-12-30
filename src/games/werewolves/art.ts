@@ -99,7 +99,7 @@ export interface VillageSize { width: number; height: number; rx: number; ry: nu
 
 /** Seats around the fire, evenly spaced along the ring, clockwise from the top. Offsets from the centre. */
 export function seatRing(count: number, { rx, ry, shape, vertical }: VillageSize): { x: number; y: number }[] {
-  const steps = 4000;
+  const steps = 1200;
   const bend = (value: number) => Math.sign(value) * Math.abs(value) ** (2 / shape);
   const points: { x: number; y: number }[] = [];
   const lengths = [0];
@@ -108,13 +108,33 @@ export function seatRing(count: number, { rx, ry, shape, vertical }: VillageSize
     points.push({ x: bend(Math.cos(angle)) * rx, y: bend(Math.sin(angle)) * ry });
     if (i) lengths.push(lengths[i - 1] + Math.hypot(points[i].x - points[i - 1].x, (points[i].y - points[i - 1].y) * vertical));
   }
-  return Array.from({ length: count }, (_, seat) => points[lengths.findIndex(length => length >= lengths[steps] * seat / count)]);
+  let at = 0;
+  return Array.from({ length: count }, (_, seat) => {
+    while (lengths[at] < lengths[steps] * seat / count) at++;
+    return points[at];
+  });
 }
 
-/** The village on a desktop: up to 18 houses fit in the same space. */
-export const DESKTOP_VILLAGE: VillageSize = { width: 852, height: 700, rx: 376, ry: 292, shape: 2.4, vertical: .78 };
-/** The village on a phone is an upright oval that grows with the number of houses. */
-export function phoneVillage(seats: number): VillageSize {
-  const height = Math.max(540, Math.min(860, 210 + seats * 33));
-  return { width: 390, height, rx: 146, ry: height / 2 - 50, shape: 2.6, vertical: .9 };
+/** Below a house: its name, and in a game also a role and a status. */
+export const houseLabel = (house: number, tags: boolean) => {
+  const name = Math.min(16, Math.max(11, house * .23));
+  return { name, height: name * 1.3 + 4 + (tags ? name + 5 : 0) };
+};
+
+/** The village that fits in this space: an oval of any shape, with the largest houses that stay clear of each other. */
+export function fitVillage(count: number, space: { width: number; height: number }, tags: boolean): VillageSize & { house: number } {
+  const width = Math.min(space.width, 912);
+  const height = Math.min(space.height, 760);
+  let size = { width, height, rx: 0, ry: 0, shape: 2.4, vertical: .78, house: 80 };
+  for (let house = 80; house >= 30; house -= 2) {
+    const wide = house * 1.16, tall = house * .87 + houseLabel(house, tags).height;
+    // A rounder ring looks best; a squarer one has more room.
+    for (const shape of [2.4, 3, 4, 6]) for (const vertical of [.78, 1, 1.25]) {
+      size = { width, height, house, shape, vertical, rx: Math.max(0, width / 2 - house * .72), ry: Math.max(0, height / 2 - tall / 2 - 2) };
+      const spots = seatRing(count, size);
+      if (spots.every((spot, index) => spots.slice(index + 1).every(other => Math.abs(spot.x - other.x) >= wide || Math.abs(spot.y - other.y) >= tall))) return size;
+    }
+  }
+  // Too many for a very small screen: they touch here and there.
+  return { ...size, shape: 3, vertical: 1 };
 }

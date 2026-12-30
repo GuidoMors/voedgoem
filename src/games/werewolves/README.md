@@ -18,6 +18,7 @@ comes from the viewer's own snapshot.
 | `houses.ts` | What each house shows; decides what is public and what is secret |
 | `Village.tsx`, `marks.ts`, `art.ts` | Drawing the houses, their marks and the landscape |
 | `opening.ts` | When the sunset or sunrise plays that opens the page |
+| `seating.ts` | Dragging houses to another place in the lobby |
 | `Scene.tsx` | Sky, sun and moon, nightfall and daybreak, layout widths |
 | `panels.tsx` | Rules, Chronicle, role card, Moon card, private results |
 | `logic.ts` | Texts and rules of the screen, without React |
@@ -32,10 +33,19 @@ check) show only to the GM, or to a player who revealed their secrets. The role 
 has the colour of the role's faction: yellow for villagers, red for werewolves,
 moon white for neutral. It stays, muted, when the player is dead.
 
-Glow of a house: yellow can be chosen, orange can be chosen and someone else in the
-pack chose it, red is your own choice (green by day). During the lynch vote, spared
-houses are smaller and a faded green, and the others bigger, and the bar shows
-who spared whom (`SpareChain`).
+The glow of a house runs from soft yellow to a strong yellow and orange: it can be
+chosen, it is a suspect in court, someone in the pack chose it (stronger with every
+vote), and strongest for the player who votes now and for your own choice, which also
+pops out. What no longer matters goes the other way: during the lynch vote spared
+houses are smaller, a faded green and glow faintly, and the others are bigger. Red is
+about to be lynched, gold has won and blue is a tip. A house only gets a text below it
+when the glow and the marks do not say enough. The bar shows who spared whom
+(`SpareChain`).
+
+The top bar starts folded away, in the lobby and in a game. The pennant at the top
+right opens and closes it (`foldingGame` in `App.tsx`, shared with Kin and Cookaloor).
+On a wide screen the page moves down for it; on a phone the whole menu opens over the
+page. It folds again when a game starts or ends.
 
 ## Choices and secrets
 
@@ -63,7 +73,7 @@ undone and played again. The GM sees who voted for what, can record a choice for
 each player, or decide for the step.
 Up to three possible answers are buttons beside each other; more become a dropdown
 (`StepAnswers` in `choice.tsx`). The GM cannot continue while a required private
-result has not been acknowledged.
+result has not been acknowledged, or before Cupido's two lovers are chosen.
 
 The Big Bad Wolf passes unless an attack is chosen. The lynch result shows exactly
 what confirming does: the target and role reveal, a Fool's victory, a possible Judge
@@ -72,8 +82,20 @@ pretend step.
 
 ## Lobby
 
-Admins and the GM pick a house or a name to select that person; the bar then offers
-the actions: move a seat, make Game Master, remove. Changes to the game setup count
+Every house around the village is a place, and free places can lie between players.
+A player clicks any house to move there: a free one, or a taken one, whose player and
+neighbours then make room. Someone without a seat joins at the place they click. The
+server decides who makes room (`move_seat` and `join` with a `place`).
+
+There is one place per role in the pool, up to 20 participants including the GM
+(`villageCapacity`). The pool itself can be larger; the roles that are left over stay
+out of the game.
+
+The host and the GM also drag houses, with the mouse or after holding a finger on one
+(`useSeatDrag`); Escape or letting go outside the village cancels. Admins, the host and
+the GM select a person to get the actions in the bar: move a seat, make Game Master,
+remove. They click the whole house, or only the name when they have a seat themselves,
+because the house then moves them. Changes to the game setup count
 only after **Save setup**. After **Return to lobby** the seats and their order remain.
 
 Opening the lobby or a running game plays a sunset of `OPENING_SECONDS`, or a sunrise
@@ -91,14 +113,23 @@ change is immediate. The results are at night when the werewolves win.
 
 ## Layouts
 
+The page itself never scrolls: it is as high as the window. `Village` measures the
+space that is left and `fitVillage` picks the largest houses, and the shape of the ring,
+that fit without touching, also while the top menu is open. Below 48px the role under a
+house is only its icon. Long panels beside the village scroll by themselves. On a tablet
+or phone the bar lies over the bottom of the page; `watchBar` reserves its height. Only
+in a window under 480px high, such as a phone on its side, does the village scroll
+inside its own area. The game setup is a window, opened with **Change setup** under
+**This game**.
+
 Above 1100px there are columns beside the village. Below that, the bar sits above
-buttons that open the cards, the Chronicle and the GM's script. The GM's bar
+buttons that open the cards, the Chronicle and the GM's script (in the lobby: the people
+and the settings). The GM's bar
 (`GMBar`) holds all controls of the current step; it scrolls inside when there are
-many votes, and can be folded by its title to see the village. The explanation of a
+many votes, takes at most half of the screen, and can be folded by its title to see the village. The explanation of a
 step is closed there until the GM opens it, and then stays open for the next steps. The test bots and
 **Abort game** are in the shared **Host controls** menu in the top bar, which is inside
-the hamburger menu where there is one (700px and below). At 760px
-and below the village is an upright oval. There is no horizontal scrolling, buttons
+the hamburger menu where there is one (700px and below). There is no horizontal scrolling, buttons
 are at least 44px high and text inputs use 16px type or larger.
 
 The statistics window is the shared `StatsPage`, styled near the top of `styles.css`.

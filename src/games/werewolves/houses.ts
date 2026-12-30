@@ -25,15 +25,13 @@ interface HouseOptions {
   decoys?: string[];
   onPick?: (id: string) => void;
   verb?: string;
-  /** What the chosen house says. */
-  pickedText?: string;
 }
 
 /**
  * What each house in the village shows. Public facts always show; private ones only with secrets.
  * Everything comes from the viewer's own snapshot, so nothing here can reveal more than the server sent.
  */
-export function villageHouses({ snapshot, userId, secrets, isDisplay = false, choice, decoys = [], onPick, verb = "Choose", pickedText = "Your choice" }: HouseOptions): HouseView[] {
+export function villageHouses({ snapshot, userId, secrets, isDisplay = false, choice, decoys = [], onPick, verb = "Choose" }: HouseOptions): HouseView[] {
   const { publicStep, court } = snapshot;
   const shapes = houseShapes(snapshot.seats.map(seat => seat.id));
   const results = snapshot.phase === "results";
@@ -81,7 +79,7 @@ export function villageHouses({ snapshot, userId, secrets, isDisplay = false, ch
     };
 
     if (!seat.alive && !seat.inactive) add("dead", "dead");
-    if (seat.inactive || winners.has(seat.id)) { add("won", "won"); view.status = { text: results ? "Winner" : "Won, out of play", tone: "gold" }; }
+    if (seat.inactive || winners.has(seat.id)) { add("won", "won"); if (results) view.glow = "won"; else view.status = { text: "Won, out of play", tone: "gold" }; }
     if (seat.mayor) add("mayor", "mayor");
     if (publicStep?.phase === "before-first-night" && !snapshot.mayorId && snapshot.mayorCandidates.includes(seat.id)) add("candidate", "runs for mayor");
     if (seat.smelly) add("smelly", "smelly");
@@ -91,14 +89,14 @@ export function villageHouses({ snapshot, userId, secrets, isDisplay = false, ch
     if (snapshot.guardianSpirit?.id === seat.id) { add("spirit", "Guardian Spirit"); view.windows = "ghost"; }
 
     if (sparing && seat.alive) {
-      if (publicStep.voterId === seat.id) { add("voting", "votes now"); view.size = "big"; view.status = { text: "Voting now", tone: "gold" }; }
-      else if (spared.has(seat.id)) { add("spared", ""); view.size = "small"; view.status = { text: "Spared", tone: "green" }; }
-      else if (!seat.absent) { add("risk", ""); view.size = "big"; view.status = { text: "Not spared", tone: "plain" }; }
+      if (publicStep.voterId === seat.id) { add("voting", "votes now"); view.size = "big"; view.glow = "turn"; view.status = { text: "Voting now", tone: "gold" }; }
+      else if (spared.has(seat.id)) { add("spared", ""); view.size = "small"; view.glow = "spared"; view.status = { text: "Spared", tone: "green" }; }
+      else if (!seat.absent) { add("risk", "not spared"); view.size = "big"; }
     }
-    if (court?.suspects.includes(seat.id)) { add("suspect", ""); view.size = "big"; view.status = { text: "Suspect", tone: "gold" }; }
+    if (court?.suspects.includes(seat.id)) { add("suspect", ""); view.size = "big"; view.glow = "suspect"; view.status = { text: "Suspect", tone: "gold" }; }
     const clients = court?.suspects.filter(id => court.advocates[id] === seat.id) ?? [];
     if (clients.length) { add("advocate", ""); view.status = { text: `Advocate of ${snapshot.seats.find(item => item.id === clients[0])?.username}`, tone: "plain" }; }
-    if (publicStep?.lynchTargetId === seat.id) { add("lynch", ""); view.size = "big"; view.status = { text: "About to be lynched", tone: "red" }; }
+    if (publicStep?.lynchTargetId === seat.id) { add("lynch", ""); view.size = "big"; view.glow = "lynch"; view.status = { text: "About to be lynched", tone: "red" }; }
 
     if (isPrivate && snapshot.lovers?.includes(seat.id)) add("love", "in love");
     if (isPrivate && snapshot.wolfchildTarget === seat.id) add("imitated", "imitated by a Wolfchild");
@@ -123,7 +121,7 @@ export function villageHouses({ snapshot, userId, secrets, isDisplay = false, ch
   function applyPack(view: HouseView, seat: WerewolvesSeat) {
     const votes = pack.filter(item => item.targetId === seat.id).length;
     if (!votes) return;
-    view.glow = "other";
+    view.glow = votes >= packSize ? "other-3" : votes > 1 ? "other-2" : "other-1";
     view.status = { text: `${votes} of ${packSize} chose`, tone: "orange" };
     if (snapshot.wolfWarning || snapshot.currentStep?.wiseWolfWarning) { view.marks.push("warned"); view.facts.push("risky target, warns the Wise Wolf"); }
   }
@@ -135,12 +133,11 @@ export function villageHouses({ snapshot, userId, secrets, isDisplay = false, ch
     const on = choice.picked.includes(seat.id);
     const can = choice.options.some(option => option.id === seat.id);
     if (!on && !can && !decoys.includes(seat.id)) return;
-    view.glow = on ? "on" : view.glow === "other" ? "other" : "can";
+    view.glow = on ? "on" : view.glow ?? "can";
     view.verb = verb;
     view.onPick = () => onPick?.(seat.id);
     if (!on) return;
     if (view.status?.tone === "orange") view.status = { ...view.status, tone: "red" };
-    else view.status = { text: pickedText, tone: publicStep?.phase === "night" ? "red" : "green" };
     if (isPrivate && step === "wolf-target") { view.marks.push("victim"); view.victim = true; }
   }
 }

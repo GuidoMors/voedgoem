@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pick, SeenIt, isDropdown, StepAnswers, useStepChoice, type StepChoice } from "./choice";
 import {
-  GM_CHOICE_STEPS, PRIVATE_RESULT_STEPS, confirmationSummary, gmInitialAction, isRecord, roleName, stepTexts, wolfTargetBlocker
+  GM_CHOICE_STEPS, PRIVATE_RESULT_STEPS, confirmationSummary, gmInitialAction, isRecord, loversBlocker, roleName, stepTexts, wolfTargetBlocker
 } from "./logic";
 import { PrivateResult, SpareChain } from "./panels";
 import { RoleIcon } from "./Village";
@@ -54,7 +54,7 @@ export function useGameMaster(snapshot: WerewolvesSnapshot, userId: string, send
   return {
     step, title: stepLabel(snapshot, step), choice, voters, send, viewed, setViewed,
     summary: confirmationSummary(snapshot, step),
-    blocked: PRIVATE_RESULT_STEPS.has(step.kind) && !acknowledged || wolfTargetBlocker(snapshot, step) !== null || step.kind === "lovers-meet" && !loversReady,
+    blocked: PRIVATE_RESULT_STEPS.has(step.kind) && !acknowledged || wolfTargetBlocker(snapshot, step) !== null || loversBlocker(snapshot, step) !== null || step.kind === "lovers-meet" && !loversReady,
     confirm: () => send({ type: "confirm_step" })
   };
 }

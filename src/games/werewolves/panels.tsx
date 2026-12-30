@@ -189,9 +189,13 @@ export function PrivateResult({ snapshot, step }: { snapshot: WerewolvesSnapshot
       default: return role ? `${target} is the ${role.name}` : `${target}: thumbs-down`;
     }
   })();
+  const note = step.kind === "feeling-watched" && !snapshot.isGM ? "You feel like the Wolfchild is watching you, but you do not know who it is." : null;
   return <div className="ww-result">
     {role && <span className={`ww-result-role ww-faction ${role.faction}`}><RoleIcon snapshot={snapshot} role={role.id} size={40} /></span>}
-    <p className={step.kind === "little-girl-result" ? undefined : "ww-title"}>{title}</p>
+    <div>
+      <p className={step.kind === "little-girl-result" ? undefined : "ww-title"}>{title}</p>
+      {note && <p className="ww-note">{note}</p>}
+    </div>
   </div>;
 }
 export { resultObserver, roleName };

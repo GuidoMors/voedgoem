@@ -233,6 +233,13 @@ export function wolfTargetBlocker(snapshot: WerewolvesSnapshot, step: Werewolves
   return null;
 }
 
+/** Why the GM cannot confirm Cupido's step yet, or null when they can: only a complete pair is ever recorded. */
+export function loversBlocker(snapshot: WerewolvesSnapshot, step: WerewolvesStep): string | null {
+  if (step.kind !== "lovers") return null;
+  const ids = gmInitialAction(snapshot, step)?.targetIds;
+  return Array.isArray(ids) && new Set(ids).size === 2 ? null : "Cannot confirm yet: two players must be chosen as lovers";
+}
+
 export function confirmationSummary(snapshot: WerewolvesSnapshot, step: WerewolvesStep): string {
   const playerName = (id: unknown) => snapshot.seats.find(player => player.id === id)?.username ?? String(id);
   if (step.kind === "lynch-result") {
@@ -276,6 +283,8 @@ export function confirmationSummary(snapshot: WerewolvesSnapshot, step: Werewolv
         ? snapshot.moonCatalog.find(card => card.id === value)?.name ?? String(value)
         : key === "name" ? String(value) : formatValue(value)}`).join("; ") || "No choice recorded";
   };
+  const waitingForLovers = loversBlocker(snapshot, step);
+  if (waitingForLovers) return waitingForLovers;
   const submissions = step.submissions ?? {};
   const participants = snapshot.seats.filter(player => player.alive && !player.absent
     && (step.kind !== "wolf-target" || player.faction === "werewolf"));
@@ -517,6 +526,9 @@ export type LobbySetup = WerewolvesSnapshot["settings"];
 export const isWolfRole = (snapshot: Pick<WerewolvesSnapshot, "roleCatalog">, role: WerewolvesRoleId) =>
   snapshot.roleCatalog.find(item => item.id === role)?.faction === "werewolf";
 
+/** A safety limit that the server has too; the pool may hold more roles than there are players. */
+export const MAX_ROLE_POOL = 100;
+
 /** Why a game cannot start with this setup, or "" when it can. The server checks the same rules. */
 export function setupProblem(snapshot: WerewolvesSnapshot, setup: LobbySetup): string {
   const players = snapshot.seats.length;
@@ -535,7 +547,7 @@ export function setupProblem(snapshot: WerewolvesSnapshot, setup: LobbySetup): s
 /** Problems that also stop the setup from being saved; a village can still fill up after saving. */
 export function saveProblem(snapshot: WerewolvesSnapshot, setup: LobbySetup): string {
   const problem = setupProblem(snapshot, setup);
-  if (setup.rolePool.length + (snapshot.gm ? 1 : 0) > snapshot.maxPlayers) return "The role pool is larger than the village can be.";
+  if (setup.rolePool.length > MAX_ROLE_POOL) return `The role pool can hold at most ${MAX_ROLE_POOL} roles.`;
   return setup.rolePool.length < snapshot.seats.length || setup.moonCards && !setup.moonPool.length ? problem : "";
 }
 
@@ -554,4 +566,10 @@ export function villageCount(snapshot: Pick<WerewolvesSnapshot, "seats" | "phase
     return `${alive.filter(seat => !seat.absent && !snapshot.sparedPlayerIds.includes(seat.id)).length} not spared`;
   }
   return `${alive.length} of ${snapshot.seats.length} alive`;
+}
+
+/** Where each lobby seat stands around the village. An older server numbers seats without looking at places; then they follow each other. */
+export function lobbyPlaces(seats: { order: number }[], total: number): number[] {
+  const places = seats.map(seat => seat.order);
+  return new Set(places).size === places.length && places.every(place => Number.isInteger(place) && place >= 0 && place < total) ? places : seats.map((_, index) => index);
 }

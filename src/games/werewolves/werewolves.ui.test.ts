@@ -3,10 +3,13 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { WerewolvesLobby } from "./Lobby";
-import { DESKTOP_VILLAGE, HOUSES, houseShapes, phoneVillage, seatRing } from "./art";
+import { HOUSES, fitVillage, houseLabel, houseShapes, seatRing } from "./art";
+import { GameSetup } from "./LobbyScreen";
 import { villageHouses } from "./houses";
 import { playsOpening } from "./opening";
-import { actionFromDraft, chronicle, confirmationSummary, draftFromAction, listNames, setupProblem, skyWord, timeOfDay, villageCount } from "./logic";
+import { PrivateResult } from "./panels";
+import { nearestSpot } from "./seating";
+import { actionFromDraft, chronicle, confirmationSummary, draftFromAction, listNames, lobbyPlaces, saveProblem, setupProblem, skyWord, timeOfDay, villageCount } from "./logic";
 import type { WerewolvesRole, WerewolvesSeat, WerewolvesSnapshot, WerewolvesStep } from "./types";
 
 const role = (id: WerewolvesRole["id"], name: string, faction: WerewolvesRole["faction"]): WerewolvesRole =>
@@ -229,13 +232,77 @@ test("the results show every role and only an admin can return to the lobby", ()
   assert.match(render(snapshot, "gm", true), /Return to lobby/);
 });
 
+const setupHtml = (snapshot: WerewolvesSnapshot) => renderToStaticMarkup(createElement(GameSetup, { snapshot, setup: snapshot.settings, onChange: () => {} }));
+
 test("the lobby offers a seat to a visitor, and the setup only to an admin", () => {
   const snapshot = snapshotWith({ phase: "lobby", publicStep: null, viewer: null, seats: [seat("anna"), seat("bob")], options: { ...snapshotWith().options, join: true } });
   const visitor = render(snapshot, "visitor");
   assert.match(visitor, /There is room for you.*2 free seats/);
   assert.match(visitor, /Join the village/);
   assert.doesNotMatch(visitor, /Game setup/);
-  assert.match(render(snapshot, "admin", true), /Game setup.*Werewolves to deal/);
+  assert.doesNotMatch(visitor, /Change setup/);
+  assert.match(render(snapshot, "admin", true), /Change setup/);
+  assert.match(setupHtml(snapshot), /Game setup.*Werewolves to deal/);
+});
+
+test("players click any house in the lobby to move, and only the host and the GM can drag", () => {
+  const seats = [seat("anna", { order: 0 }), seat("bob", { order: 2 })];
+  const snapshot = snapshotWith({ phase: "lobby", publicStep: null, viewer: null, seats });
+  const player = render(snapshot, "anna");
+  assert.match(player, /<button[^>]*aria-label="Take the place of Bob, seat 3"/);
+  assert.match(player, /<button[^>]*aria-label="Move to free seat 2"/, "the free place between them");
+  assert.match(player, /<button[^>]*aria-label="Move to free seat 4"/);
+  assert.doesNotMatch(player, /draggable|Select Bob/);
+  const admin = render(snapshot, "anna", true);
+  assert.match(admin, /Take the place of Bob/);
+  assert.match(admin, /<button[^>]*aria-label="Select Bob"/, "the name still selects the player");
+  assert.match(admin, /draggable/);
+  const gm = render(snapshot, "gm");
+  assert.match(gm, /<button[^>]*draggable[^>]*aria-label="Select Bob, seat 3"/);
+  assert.doesNotMatch(gm, /aria-label="(Move to|Join at)/);
+  const visitor = render({ ...snapshot, options: { ...snapshot.options, join: true } }, "visitor");
+  assert.match(visitor, /<button[^>]*aria-label="Join at free seat 2"/);
+  assert.match(visitor, /<button[^>]*aria-label="Join at the place of Bob, seat 3"/);
+  assert.doesNotMatch(render(snapshot, "visitor"), /aria-label="(Move to|Join at|Take)/, "no seat to be had");
+});
+
+test("lobby places keep the free ones, and a drop needs a house nearby", () => {
+  assert.deepEqual(lobbyPlaces([{ order: 1 }, { order: 3 }], 4), [1, 3]);
+  assert.deepEqual(lobbyPlaces([{ order: 1 }, { order: 7 }], 4), [0, 1], "an older server");
+  assert.deepEqual(lobbyPlaces([{ order: 0 }, { order: 0 }], 4), [0, 1]);
+  const spots = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
+  assert.equal(nearestSpot(spots, 70, 10, 80), 1);
+  assert.equal(nearestSpot(spots, 50, 300, 80), null);
+});
+
+test("the GM can only confirm Cupido's step once two lovers are chosen", () => {
+  const gmSees = (change: Partial<WerewolvesStep>, width?: number) => {
+    const current = step("lovers", { actorId: "anna", role: "cupido", required: true, data: { targets: 2 }, ...change });
+    return render(snapshotWith({ isGM: true, viewer: null, publicStep: current, currentStep: current }), "gm", false, width);
+  };
+  const blocked = /class="ww-confirm" disabled=""/;
+  for (const width of [1400, 390]) {
+    assert.match(gmSees({}, width), blocked, "nobody chosen");
+    assert.match(gmSees({ submissions: { anna: { targetIds: ["bob"] } } }, width), blocked, "one chosen");
+    assert.doesNotMatch(gmSees({ submissions: { anna: { targetIds: ["bob", "carl"] } } }, width), blocked, "chosen by Cupido");
+    assert.doesNotMatch(gmSees({ override: { targetIds: ["bob", "carl"] } }, width), blocked, "recorded by the GM");
+  }
+  assert.match(gmSees({}), /two players must be chosen as lovers/);
+});
+
+test("the role pool can grow past the number of seats", () => {
+  const big = { ...snapshotWith().settings, rolePool: ["werewolf", ...Array(39).fill("villager")] as WerewolvesRole["id"][] };
+  const snapshot = snapshotWith({ phase: "lobby", publicStep: null, viewer: null, settings: big, villageCapacity: 19 });
+  const html = render(snapshot, "admin", true);
+  assert.match(html, /4 of 19 seats taken/);
+  assert.match(html, /40 roles in the pool/);
+  const setup = setupHtml(snapshot);
+  assert.match(setup, /up to 19 players/);
+  assert.doesNotMatch(setup, /aria-label="Add a (Villager|Werewolf)" disabled/);
+  assert.equal(saveProblem(snapshot, big), "");
+  const full = { ...big, rolePool: Array(100).fill("villager") as WerewolvesRole["id"][] };
+  assert.match(setupHtml({ ...snapshot, settings: full }), /aria-label="Add a Villager" disabled/);
+  assert.match(saveProblem(snapshot, { ...full, rolePool: [...full.rolePool, "villager"] }), /at most 100/);
 });
 
 test("houses show private facts only with secrets", () => {
@@ -259,7 +326,7 @@ test("houses show private facts only with secrets", () => {
   assert.equal(display[0].role, undefined, "a display never shows private facts");
 });
 
-test("houses glow yellow when they can be chosen, orange when the pack chose them and red when you did", () => {
+test("houses glow yellow when they can be chosen, orange when the pack chose them and brighter when you did", () => {
   const current = step("wolf-target", { actorMode: "wolves" });
   const snapshot = snapshotWith({
     ...turn("wolf-target"), currentStep: current, seats: [seat("anna", { faction: "werewolf" }), seat("bob", { faction: "werewolf" }), seat("carl"), seat("dora")],
@@ -267,17 +334,41 @@ test("houses glow yellow when they can be chosen, orange when the pack chose the
   });
   const choice = (picked: string[]) => ({ options: snapshot.seats.slice(2), picked, limit: 1, clear: null, controls: null, toggle: () => {} });
   const glows = (picked: string[]) => villageHouses({ snapshot, userId: "anna", secrets: true, choice: choice(picked) }).map(house => house.glow);
-  assert.deepEqual(glows([]), [undefined, undefined, "other", "can"]);
+  assert.deepEqual(glows([]), [undefined, undefined, "other-1", "can"]);
   assert.deepEqual(glows(["carl"]), [undefined, undefined, "on", "can"]);
+  const agreed = { ...snapshot, wolfSubmissions: ["anna", "bob"].map(userId => ({ userId, targetId: "carl" })) };
+  assert.equal(villageHouses({ snapshot: agreed, userId: "anna", secrets: true })[2].glow, "other-3", "the whole pack agrees");
   const hidden = villageHouses({ snapshot, userId: "anna", secrets: false, choice: choice([]), decoys: ["bob", "carl", "dora"] });
   assert.deepEqual(hidden.map(house => house.glow), [undefined, "can", "can", "can"], "a hidden screen must not show who cannot be chosen");
 });
 
+test("the brighter glow says who is chosen, without a text below the house", () => {
+  const current = step("seer-check", { actorId: "anna", role: "seer", submissions: { anna: { targetId: "bob" } } });
+  const html = render(snapshotWith({ isGM: true, viewer: null, publicStep: current, currentStep: current }), "gm");
+  assert.match(html, /<button[^>]*class="ww-house glow-on[^>]*aria-label="Choose Bob[^>]*aria-pressed="true"/);
+  assert.match(html, /<button[^>]*class="ww-house glow-can[^>]*aria-label="Choose Carl/);
+  assert.doesNotMatch(html, /class="ww-status[^>]*>(Chosen|Your choice)</);
+});
+
 test("during the lynch vote spared houses are smaller and the others bigger", () => {
   const snapshot = snapshotWith({ publicStep: { phase: "day", day: 1, kind: "lynch-spare", prompt: "", voterId: "bob" }, sparedPlayerIds: ["anna", "bob"] });
-  assert.deepEqual(villageHouses({ snapshot, userId: "anna", secrets: false }).map(house => [house.size, house.status?.text]),
-    [["small", "Spared"], ["big", "Voting now"], ["big", "Not spared"], ["big", "Not spared"]]);
+  assert.deepEqual(villageHouses({ snapshot, userId: "anna", secrets: false }).map(house => [house.size, house.glow, house.status?.text]),
+    [["small", "spared", "Spared"], ["big", "turn", "Voting now"], ["big", undefined, undefined], ["big", undefined, undefined]]);
   assert.equal(villageCount(snapshot), "2 not spared");
+});
+
+test("the imitated player reads that they do not know the Wolfchild", () => {
+  const current = step("feeling-watched", { actorId: "anna", data: { targetId: "anna" } });
+  const html = (isGM: boolean) => renderToStaticMarkup(createElement(PrivateResult, { snapshot: snapshotWith({ isGM }), step: current }));
+  assert.match(html(false), /A Wolfchild imitates you<\/p><p class="ww-note">You feel like the Wolfchild is watching you, but you do not know who it is\.<\/p>/);
+  assert.doesNotMatch(html(true), /You feel/);
+});
+
+test("houses glow for the lynch, the court and the winners", () => {
+  const glows = (change: Partial<WerewolvesSnapshot>) => villageHouses({ snapshot: snapshotWith(change), userId: "anna", secrets: false }).map(house => [house.glow, house.status?.text]);
+  assert.deepEqual(glows({ publicStep: { phase: "day", day: 1, kind: "lynch-result", prompt: "", lynchTargetId: "bob" } })[1], ["lynch", "About to be lynched"]);
+  assert.deepEqual(glows({ court: { suspects: ["bob", "carl"], advocates: {} } })[1], ["suspect", "Suspect"]);
+  assert.deepEqual(glows({ phase: "results", result: { winner: "villagers", winners: ["bob"] } })[1], ["won", undefined]);
 });
 
 test("the lynch vote shows who spared whom", () => {
@@ -305,11 +396,16 @@ test("every player gets one of the six houses and keeps it, up to a full village
 });
 
 test("houses stay inside the village and apart from each other", () => {
-  for (const count of [1, 2, 5, 14, 18, 20]) for (const size of [DESKTOP_VILLAGE, phoneVillage(count)]) {
+  // From a large screen to a small laptop, a tablet and a phone.
+  for (const [width, height] of [[912, 760], [852, 700], [800, 480], [720, 620], [390, 560], [390, 450]]) for (const count of [1, 2, 5, 14, 18, 20]) for (const tags of [false, true]) {
+    const size = fitVillage(count, { width, height }, tags);
+    const { house } = size;
+    const tall = house * .87 + houseLabel(house, tags).height;
     const spots = seatRing(count, size);
+    const what = `${count} houses of ${house} in ${width} x ${height}`;
     assert.equal(spots.length, count);
-    for (const spot of spots) assert.ok(Math.abs(spot.x) <= size.width / 2 && Math.abs(spot.y) <= size.height / 2, `${count} houses fit`);
-    for (const [index, a] of spots.entries()) for (const b of spots.slice(index + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 60, `${count} houses do not overlap`);
+    for (const spot of spots) assert.ok(Math.abs(spot.x) + house / 2 <= width / 2 && Math.abs(spot.y) + tall / 2 <= height / 2, `${what} fit`);
+    for (const [index, a] of spots.entries()) for (const b of spots.slice(index + 1)) assert.ok(Math.abs(a.x - b.x) >= house || Math.abs(a.y - b.y) >= tall, `${what} do not overlap`);
   }
 });
 
