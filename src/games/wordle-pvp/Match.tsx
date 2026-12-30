@@ -1,10 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Person } from "../../avatar/Avatar";
 import type { Send } from "../types";
-import { FEEDBACK_NAMES, formatTime, guessCount, MiniTiles, shownTeams, TEAM_NAMES, TeamScore } from "./shared";
-import type { WordleFeedback, WordlePuzzleSnapshot, WordlePvpSnapshot, WordleTeamId } from "./types";
+import { capitals, FEEDBACK_NAMES, formatTime, guessCount, MiniTiles, shownTeams, TEAM_NAMES, TeamScore } from "./shared";
+import type { WordleFeedback, WordleLanguage, WordlePuzzleSnapshot, WordlePvpSnapshot, WordleTeamId } from "./types";
 
-const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+const KEY_ROWS: Record<WordleLanguage, string[]> = {
+  en: ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
+  de: ["qwertzuiopü", "asdfghjklöä", "yxcvbnmß"]
+};
+const OTHER_CHARACTERS: Record<WordleLanguage, RegExp> = { en: /[^a-z]/g, de: /[^a-zäöüß]/g };
 const keyPriority: Record<WordleFeedback, number> = { absent: 1, present: 2, correct: 3 };
 
 function useGameNow(snapshot: WordlePvpSnapshot) {
@@ -69,7 +73,10 @@ function WaitDots() {
 function GuessBoard({ snapshot, send }: { snapshot: WordlePvpSnapshot; send: Send }) {
   const [guess, setGuess] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const current = snapshot.current;
+  const language = snapshot.language ?? "en";
+  const clean = (value: string) => value.toLowerCase().normalize("NFC").replace(OTHER_CHARACTERS[language], "").slice(0, 5);
   const team = snapshot.viewer ? snapshot.teams[snapshot.viewer.team] : null;
   const feedback = current?.feedback;
   const waiting = current?.waiting ?? false;
@@ -79,11 +86,23 @@ function GuessBoard({ snapshot, send }: { snapshot: WordlePvpSnapshot; send: Sen
   useLayoutEffect(() => {
     if (canGuess) inputRef.current?.focus({ preventScroll: true });
   }, [canGuess, current?.puzzleId]);
+  // With many guesses the board scrolls: a new guess, another Wordle or typing brings the last row back in view.
+  useLayoutEffect(() => {
+    if (boardRef.current) boardRef.current.scrollTop = boardRef.current.scrollHeight;
+  }, [current?.puzzleId, current?.history.length, canGuess, waiting, guess]);
+  // The same when the board changes size, for example when a phone is turned.
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    const observer = new ResizeObserver(() => { board.scrollTop = board.scrollHeight; });
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, [current?.puzzleId, canGuess, waiting]);
   // The input is invisible, so a player cannot see that it lost focus: typing anywhere goes to the guess.
   useLayoutEffect(() => {
     if (!canGuess) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || !/^([a-z]|Backspace)$/i.test(event.key)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || !/^([a-zäöüß]|Backspace)$/i.test(event.key)) return;
       const target = event.target as HTMLElement;
       if (target.closest("input, textarea, select, [contenteditable], .modal")) return;
       inputRef.current?.focus({ preventScroll: true });
@@ -109,7 +128,7 @@ function GuessBoard({ snapshot, send }: { snapshot: WordlePvpSnapshot; send: Sen
   }
   const addLetter = (letter: string) => {
     if (!canGuess || guess.length >= 5) return;
-    setGuess(value => `${value}${letter.toLowerCase()}`);
+    setGuess(value => `${value}${letter}`);
     inputRef.current?.focus({ preventScroll: true });
   };
   const sendGuess = () => {
@@ -128,25 +147,29 @@ function GuessBoard({ snapshot, send }: { snapshot: WordlePvpSnapshot; send: Sen
     <div className="wp-current">
       {snapshot.matchOver && <h2 className="wp-waiting-status" role="status">Wordling is over</h2>}
       {waiting && <h2 className="wp-waiting-status" role="status">Waiting for this Wordle<WaitDots /></h2>}
-      <div className={`wp-board ${rows > 5 ? "wp-board-many" : ""}`} aria-label="Wordle guesses">
+      <div className={`wp-board ${rows > 5 ? "wp-board-many" : ""}`} ref={boardRef} aria-label="Wordle guesses">
         {current.history.map((item, row) => <div className="wp-board-row" key={`${row}-${item.guess}`} title={item.username ? `Guessed by ${item.username}` : undefined}>
           {item.guess.split("").map((letter, index) => <span className={`wp-tile wp-tile-${item.result[index]}`} key={index} role="img" aria-label={`${letter}, ${FEEDBACK_NAMES[item.result[index]]}`}>
-            {letter.toUpperCase()}
+            {capitals(letter)}
           </span>)}
         </div>)}
         {canGuess && <form className="wp-board-row wp-entry" onSubmit={submitGuess} onClick={() => inputRef.current?.focus({ preventScroll: true })}>
-          {Array.from({ length: 5 }, (_, index) => <span className={`wp-tile ${guess[index] ? "wp-tile-filled" : ""}`} key={index} aria-hidden="true">{guess[index]?.toUpperCase() ?? ""}</span>)}
+          {Array.from({ length: 5 }, (_, index) => <span className={`wp-tile ${guess[index] ? "wp-tile-filled" : ""}`} key={index} aria-hidden="true">{capitals(guess[index] ?? "")}</span>)}
           <input ref={inputRef} inputMode="none" aria-label="Enter a five-letter guess" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={5} value={guess}
-            onChange={event => setGuess(event.target.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, 5))} />
+            onChange={event => {
+              // While an accent key waits for its letter, the browser needs the half-typed text back unchanged.
+              setGuess((event.nativeEvent as InputEvent).isComposing ? event.target.value : clean(event.target.value));
+            }}
+            onCompositionEnd={event => setGuess(clean(event.currentTarget.value))} />
         </form>}
       </div>
     </div>
     <div className={`wp-keyboard ${waiting ? "wp-keyboard-off" : ""}`} role="group" aria-label="On-screen keyboard">
-      {KEY_ROWS.map((row, index) => <div className="wp-key-row" key={row}>
+      {KEY_ROWS[language].map((row, index) => <div className="wp-key-row" key={row}>
         {index === 2 && <button className={`wp-key wp-key-wide ${canGuess && guess.length === 5 ? "wp-key-ready" : ""}`} type="button" aria-disabled={!canGuess || guess.length !== 5} onClick={sendGuess}>Enter</button>}
         {[...row].map(letter => {
-          const state = keyboard.get(letter.toLowerCase());
-          return <button className={`wp-key ${state ? `wp-key-${state}` : ""}`} key={letter} type="button" aria-disabled={!canGuess} aria-label={state ? `${letter}, ${FEEDBACK_NAMES[state]}` : letter} onClick={() => addLetter(letter)}>{letter}</button>;
+          const state = keyboard.get(letter);
+          return <button className={`wp-key ${state ? `wp-key-${state}` : ""}`} key={letter} type="button" aria-disabled={!canGuess} aria-label={state ? `${capitals(letter)}, ${FEEDBACK_NAMES[state]}` : capitals(letter)} onClick={() => addLetter(letter)}>{capitals(letter)}</button>;
         })}
         {index === 2 && <button className="wp-key wp-key-wide" type="button" aria-disabled={!canGuess} onClick={() => { setGuess(value => value.slice(0, -1)); inputRef.current?.focus({ preventScroll: true }); }} aria-label="Delete letter">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12v14H9l-6-7zM13 9l5 6m0-6-5 6" /></svg>

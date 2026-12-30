@@ -1,9 +1,16 @@
-import type { ReactNode } from "react";
-import type { WordleFeedback, WordleGuess, WordlePvpSnapshot, WordleTeamId } from "./types";
+import type { CSSProperties, ReactNode } from "react";
+import type { WordleFeedback, WordleGuess, WordleLanguage, WordlePvpSnapshot, WordleTeamId } from "./types";
 
 export const TEAM_IDS: WordleTeamId[] = ["red", "blue"];
 export const TEAM_NAMES: Record<WordleTeamId, string> = { red: "Red", blue: "Blue" };
 export const FEEDBACK_NAMES: Record<WordleFeedback, string> = { correct: "right spot", present: "wrong spot", absent: "not in the word" };
+
+export const LANGUAGE_NAMES: Record<WordleLanguage, string> = { en: "English", de: "German" };
+
+/** Capitals of a word. A plain toUpperCase() turns ß into two letters. */
+export function capitals(word: string) {
+  return word.replace(/ß/g, "ẞ").toUpperCase();
+}
 
 export function guessCount(count: number) {
   return `${count} ${count === 1 ? "guess" : "guesses"}`;
@@ -27,10 +34,12 @@ export function shownTeams(snapshot: WordlePvpSnapshot) {
   return snapshot.singleTeam && snapshot.singleTeamId ? [snapshot.singleTeamId] : TEAM_IDS;
 }
 
-/** The colours of a puzzle's last three guesses, without letters. */
+/** The colours of all a puzzle's guesses, without letters. The styles use the counts to fit them in a fixed space. */
 export function MiniTiles({ history }: { history: WordleGuess[] }) {
-  return <div className="wp-mini" aria-hidden="true">
-    {history.slice(-3).map((guess, row) => <div className="wp-mini-row" key={row}>
+  // On phones the guesses fill columns of at least three, and never more than four columns.
+  const style = { "--wp-count": Math.max(1, history.length), "--wp-stack": Math.max(3, Math.ceil(history.length / 4)) } as CSSProperties;
+  return <div className="wp-mini" style={style} aria-hidden="true">
+    {history.map((guess, row) => <div className="wp-mini-row" key={row}>
       {guess.result.map((result, index) => <i className={`wp-tile-${result}`} key={index} />)}
     </div>)}
   </div>;

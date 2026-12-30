@@ -7,8 +7,8 @@ import type { GameLobbyProps } from "../types";
 import { EndGame } from "./EndGame";
 import { Match } from "./Match";
 import { Results } from "./Results";
-import { TEAM_IDS, TEAM_NAMES } from "./shared";
-import type { WordlePvpSnapshot, WordleTeamId } from "./types";
+import { LANGUAGE_NAMES, TEAM_IDS, TEAM_NAMES } from "./shared";
+import type { WordleLanguage, WordlePvpSnapshot, WordleTeamId } from "./types";
 
 const TEAM_SIZE = 10;
 
@@ -52,15 +52,22 @@ function LobbyTeam({ snapshot, team, userId, isHost, isAdmin, isDisplay, send }:
 function LobbyView(props: LobbyProps) {
   const { snapshot, userId, isHost, send } = props;
   const filled = TEAM_IDS.filter(team => snapshot.teams[team].players.length > 0);
+  const language = snapshot.language ?? "en";
   return <div className="wp-lobby">
     <h1>{snapshot.name}</h1>
     <div className="wp-teams">{TEAM_IDS.map(team => <LobbyTeam key={team} {...props} team={team} />)}</div>
     <div className="wp-go">
       {isHost
-        ? <button type="button" className="wp-primary wp-start" disabled={!snapshot.options.start} onClick={() => send({ type: "start" })}>
-            {filled.length === 1 ? `Start with ${TEAM_NAMES[filled[0]]} only` : "Start game"}
-          </button>
-        : <p role="status">Waiting for the host to start</p>}
+        ? <div className="wp-go-row">
+            <button type="button" className="wp-primary wp-start" disabled={!snapshot.options.start} onClick={() => send({ type: "start" })}>
+              {filled.length === 1 ? `Start with ${TEAM_NAMES[filled[0]]} only` : "Start game"}
+            </button>
+            {snapshot.options.setLanguage && <select className="wp-language" aria-label="Language of the words" value={language}
+              onChange={event => send({ type: "set_language", language: event.target.value })}>
+              {(Object.keys(LANGUAGE_NAMES) as WordleLanguage[]).map(id => <option key={id} value={id}>{LANGUAGE_NAMES[id]}</option>)}
+            </select>}
+          </div>
+        : <p role="status">Waiting for the host to start · {LANGUAGE_NAMES[language]} words</p>}
     </div>
     <section className="wp-spectators" aria-label="Spectators">
       <h2>Spectators {snapshot.spectators.length}</h2>

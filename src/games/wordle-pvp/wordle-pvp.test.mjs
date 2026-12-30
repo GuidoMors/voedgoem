@@ -27,6 +27,8 @@ test("Wordle lobby wires theme, guess, feedback, waiting, and results states", a
   assert.ok(source.includes('send({ type: "close_results" })'), "host must be able to return to lobby");
   assert.ok(source.includes("keyPriority[state]"), "keyboard feedback must merge absent, present, and correct states");
   assert.ok(source.includes("previous && keyPriority[state] <= keyPriority[previous]"), "stronger keyboard feedback must not be downgraded");
+  assert.ok(source.includes('send({ type: "set_language", language: event.target.value })'), "the host must be able to choose the language in the lobby");
+  assert.ok(!source.includes(".toUpperCase()}"), "capitals() must be used, because toUpperCase() makes two letters of ß");
   assert.ok(!source.includes("set_single_team"), "one-team mode is automatic, not a host option");
   assert.ok(source.includes("`Start with ${TEAM_NAMES[filled[0]]} only`"), "the host must see when the game will be one-team");
   assert.ok(source.includes("shownTeams(snapshot)") && source.includes("snapshot.singleTeamId"), "a one-team game must show only the playing team");
@@ -49,4 +51,15 @@ test("Wordle styles cover day/night, chat, mobile, and reduced motion", async ()
     && !line.includes("box-shadow: none")
     && !line.includes("box-shadow: 0 0 0 2px"));
   assert.deepEqual(shadowDeclarations, [], "Wordle should not use prominent shadows");
+});
+
+test("the strip shows every guess and runs from top to bottom on phones", async () => {
+  const shared = await readFile(new URL("./shared.tsx", import.meta.url), "utf8");
+  const css = await readFile(cssUrl, "utf8");
+
+  assert.ok(!shared.includes("history.slice("), "no guess may be left out of the strip");
+  assert.ok(shared.includes('"--wp-count"') && css.includes("var(--wp-count)"), "guesses must shrink to fit on desktop");
+  assert.ok(shared.includes('"--wp-stack"') && css.includes("repeat(var(--wp-stack), auto)"), "guesses must stack in columns on phones");
+  assert.ok(css.includes("overflow: hidden auto"), "the board must scroll instead of shrinking its letters");
+  assert.ok(css.includes(".wp-lane { display: flex; height: var(--wp-row); }"), "each Wordle must be a row on phones");
 });

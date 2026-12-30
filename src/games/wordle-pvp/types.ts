@@ -1,6 +1,7 @@
 import type { BaseSnapshot } from "../types";
 
 export type WordleTeamId = "red" | "blue";
+export type WordleLanguage = "en" | "de";
 export type WordleFeedback = "correct" | "present" | "absent";
 
 export interface WordleGuess {
@@ -43,6 +44,8 @@ export interface WordleTeamSnapshot {
 export interface WordlePvpSnapshot extends BaseSnapshot {
   game: "wordle-pvp";
   phase: "lobby" | "playing" | "results";
+  /** Missing when the server is older than this page: then the words are English. */
+  language?: WordleLanguage;
   matchOver: boolean;
   seats: {
     id: string;
@@ -74,6 +77,7 @@ export interface WordlePvpSnapshot extends BaseSnapshot {
   options: {
     join: boolean;
     leave: boolean;
+    setLanguage?: boolean;
     start: boolean;
     guess: boolean;
     endGame: boolean;

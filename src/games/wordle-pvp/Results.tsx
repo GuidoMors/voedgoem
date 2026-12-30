@@ -1,6 +1,6 @@
 import { Person } from "../../avatar/Avatar";
 import type { Send } from "../types";
-import { formatDuration, guessCount, MiniTiles, shownTeams, TEAM_NAMES, TeamScore } from "./shared";
+import { capitals, formatDuration, guessCount, MiniTiles, shownTeams, TEAM_NAMES, TeamScore } from "./shared";
 import type { WordlePuzzleSnapshot, WordlePvpSnapshot, WordleTeamId } from "./types";
 
 function ResultHalf({ puzzle, team }: { puzzle: WordlePuzzleSnapshot; team: WordleTeamId }) {
@@ -63,7 +63,7 @@ export function Results({ snapshot, isHost, send }: { snapshot: WordlePvpSnapsho
       <ol className="wp-lanes" aria-label="The ten answers and who solved them">
         {snapshot.teams[teams[0]].puzzles.map((puzzle, index) => <li className="wp-lane" key={puzzle.id}>
           {teams.includes("red") && <ResultHalf puzzle={snapshot.teams.red.puzzles[index]} team="red" />}
-          <div className="wp-answer"><span>{puzzle.id + 1}</span><strong>{puzzle.answer?.toUpperCase()}</strong></div>
+          <div className="wp-answer"><span>{puzzle.id + 1}</span><strong>{puzzle.answer && capitals(puzzle.answer)}</strong></div>
           {teams.includes("blue") && <ResultHalf puzzle={snapshot.teams.blue.puzzles[index]} team="blue" />}
         </li>)}
       </ol>
