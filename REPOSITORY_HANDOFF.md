@@ -234,9 +234,7 @@ dependencies before running it.
 
 ## Development rules
 
-- Use one `feature/<kebab-case-name>` branch for all implementation requests
-  in a session, with matching frontend and server branches for coordinated work.
-- Start a new session branch rather than adding work to an old handoff branch.
+- Work directly on `main`, without feature branches or worktrees; see `AGENTS.md`.
 - Read `AGENTS.md`, `README.md` and the affected game guide before editing.
 - Keep authoritative rules, permissions, snapshots and results on the server.
 - Use the shared lobby structure, spectator panel, host controls and test-bot
@@ -294,16 +292,12 @@ production. Protected lobbies and temporary local state should be expected.
 Do not commit, push, merge or deploy on an implementation turn unless the user
 explicitly asks. At the close-session signal:
 
-1. Commit branch work in both repositories.
-2. Push both feature branches.
-3. Merge both to `main` only after required validation.
-4. Push `main` and document the final commit/status.
+1. Commit the work on `main` in each changed repository, after required validation.
+2. Push `main` and document the final commit/status.
 
-For close-session commands, execute this order directly: commit dirty feature
-work, push feature branches, merge once into `main`, push `main`, then add
-only a short Markdown handoff update. Do not re-audit repository history or
-rerun broad validation unless a close operation fails. Never deploy or run a
-remote migration unless separately and explicitly requested.
+Follow the close-session procedure in `AGENTS.md`. Do not re-audit repository
+history or rerun broad validation unless a close operation fails. Never deploy or
+run a remote migration unless separately and explicitly requested.
 
 ## 2026-12-02 Finalization
 
