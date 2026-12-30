@@ -1,5 +1,13 @@
 # Repository Handoff
 
+## Session close: drawing anywhere, folding top bars, German Wordle
+
+- Deploy the server before the frontend. No migrations.
+- Droewgoem: a drawing takes the shape of the drawer's screen (`drawing_shape`, `drawingSize`), 3:4 to 21:9 with a constant number of pixels. The brush size selector has a black outline.
+- Droewgoem, Werewolves and Pass Time: the top bar starts closed (`foldingGame` in `App.tsx`).
+- Werewolves: players click or drag houses to change places, and the role pool can be larger than the village. Pass Time: results open per segment. Wordle: German words.
+- Validation: 1,021 server tests, 194 frontend tests, both typechecks and the frontend build. Droewgoem was also played in a browser at desktop and phone size; the other games were not, in this session.
+
 ## Session close: Host controls, statistics and 20 chefs
 
 - Server `a671063` and frontend `9872501`, from `feature/bots-top-bar`. Deploy the server before the frontend. No migrations.
