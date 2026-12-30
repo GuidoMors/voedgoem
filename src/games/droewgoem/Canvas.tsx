@@ -3,7 +3,7 @@ import type { Send } from "../types";
 import { floodFill } from "./fill";
 import { acknowledgeLiveStroke, reconcileStrokes, type PendingStroke } from "./optimistic-strokes";
 import { drawSolidStroke } from "./solid-stroke";
-import { DRAWING_COORDINATE_MAX, DRAWING_HEIGHT, DRAWING_WIDTH, MAX_BRUSH_WIDTH, TILE_COLUMNS, TILE_ROWS, TILE_SIZE, drawingPixel } from "./drawing-geometry";
+import { DRAWING_COORDINATE_MAX, DRAWING_HEIGHT, DRAWING_WIDTH, MAX_BRUSH_WIDTH, TILE_SIZE, drawingPixel, drawingSize } from "./drawing-geometry";
 import type { DrawingMeta, DrawingPoint, DrawingStroke } from "./types";
 
 const COLORS = ["#ffffff", "#000000", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa"];
@@ -15,8 +15,6 @@ function Crayon({ color }: { color: string }) {
     <path d="M4 50H44M4 58H44" stroke={outline} strokeWidth="3" />
   </svg>;
 }
-const WIDTH = DRAWING_WIDTH;
-const HEIGHT = DRAWING_HEIGHT;
 
 const TOOL_ICONS = {
   pen: "M4 20l4-1L19 8l-3-3L5 16l-1 4Zm10-13 3 3",
@@ -35,15 +33,16 @@ function ToolIcon({ name }: { name: keyof typeof TOOL_ICONS }) {
 function renderStroke(context: CanvasRenderingContext2D, stroke: DrawingStroke) {
   const points = stroke.points;
   if (!points.length) return;
+  const { width, height } = context.canvas;
   if (stroke.tool === "fill") {
-    const image = context.getImageData(0, 0, WIDTH, HEIGHT);
-    const x = drawingPixel(points[0][0], WIDTH);
-    const y = drawingPixel(points[0][1], HEIGHT);
-    floodFill(image.data, WIDTH, HEIGHT, x, y, stroke.color);
+    const image = context.getImageData(0, 0, width, height);
+    const x = drawingPixel(points[0][0], width);
+    const y = drawingPixel(points[0][1], height);
+    floodFill(image.data, width, height, x, y, stroke.color);
     context.putImageData(image, 0, 0);
     return;
   }
-  drawSolidStroke(context, stroke, WIDTH, HEIGHT);
+  drawSolidStroke(context, stroke, width, height);
 }
 
 type LiveEvent = {
@@ -56,9 +55,9 @@ type LiveEvent = {
 interface LiveTile { index: number; runs?: number[]; pixels?: string }
 
 /** The RGBA bytes of a tile, or null when it is not valid. */
-export function tileColors(tile: LiveTile): Uint8ClampedArray | null {
+export function tileColors(tile: LiveTile, width = DRAWING_WIDTH, height = DRAWING_HEIGHT): Uint8ClampedArray | null {
   const size = TILE_SIZE * TILE_SIZE;
-  if (!Number.isInteger(tile.index) || tile.index < 0 || tile.index >= TILE_COLUMNS * TILE_ROWS) return null;
+  if (!Number.isInteger(tile.index) || tile.index < 0 || tile.index >= Math.ceil(width / TILE_SIZE) * Math.ceil(height / TILE_SIZE)) return null;
   const data = new Uint8ClampedArray(size * 4);
   if (Array.isArray(tile.runs)) {
     let pixel = 0;
@@ -81,11 +80,13 @@ export function tileColors(tile: LiveTile): Uint8ClampedArray | null {
 }
 
 function drawTile(context: CanvasRenderingContext2D, tile: LiveTile): boolean {
-  const colors = tileColors(tile);
+  const { width, height } = context.canvas;
+  const columns = Math.ceil(width / TILE_SIZE);
+  const colors = tileColors(tile, width, height);
   if (!colors) return false;
   const image = context.createImageData(TILE_SIZE, TILE_SIZE);
   image.data.set(colors);
-  context.putImageData(image, (tile.index % TILE_COLUMNS) * TILE_SIZE, Math.floor(tile.index / TILE_COLUMNS) * TILE_SIZE);
+  context.putImageData(image, (tile.index % columns) * TILE_SIZE, Math.floor(tile.index / columns) * TILE_SIZE);
   return true;
 }
 
@@ -116,7 +117,12 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
   connected?: boolean;
   blind?: boolean;
 }) {
+  const WIDTH = board?.width ?? DRAWING_WIDTH;
+  const HEIGHT = board?.height ?? DRAWING_HEIGHT;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const room = useRef<HTMLDivElement>(null);
+  /** The shape asked for last, and until when drawing waits for the server to confirm it. */
+  const shape = useRef({ key: "", waitUntil: 0 });
   const undoButton = useRef<HTMLButtonElement>(null);
   const drawing = useRef<{ id: string; pointerId: number; color: string; width: number; last: DrawingPoint; pending: DrawingPoint[]; lastSent: number } | null>(null);
   const checkpoint = useRef<{ canvas: HTMLCanvasElement; signatures: string[] } | null>(null);
@@ -143,7 +149,41 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
     const observer = new ResizeObserver(update);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [editable]);
+  }, [editable, HEIGHT]);
+
+  // The drawing gets the shape of the drawer's screen, until the first stroke. Older servers send no size.
+  const shapeable = fullscreen && editable && connected && !!board?.width;
+  useEffect(() => {
+    if (!connected) shape.current = { key: "", waitUntil: 0 };
+    const element = room.current;
+    if (!shapeable || !element || !board) return;
+    let timer: number | undefined;
+    const request = () => {
+      const bounds = element.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      if (board.revision > 0 || live.current?.revision || pending.current.size) return;
+      const aspect = bounds.width / bounds.height;
+      const size = drawingSize(aspect);
+      const key = `${board.id} ${size.width}x${size.height}`;
+      // Asking only once keeps two windows of the same player from undoing each other's shape forever.
+      if (shape.current.key === key) return;
+      shape.current = { key, waitUntil: 0 };
+      if (size.width === WIDTH && size.height === HEIGHT) return;
+      shape.current.waitUntil = Date.now() + 1500;
+      send({ type: "drawing_shape", boardId: board.id, aspect });
+    };
+    if (shape.current.key === `${board.id} ${WIDTH}x${HEIGHT}`) shape.current.waitUntil = 0;
+    request();
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(request, 100);
+    });
+    observer.observe(element);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [shapeable, connected, board?.id, WIDTH, HEIGHT, send]);
 
   useEffect(() => {
     if (board) return;
@@ -334,7 +374,7 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
       window.removeEventListener("droewgoem-drawing", receive);
       if (live.current === state) live.current = null;
     };
-  }, [board?.id, connected, send]);
+  }, [board?.id, WIDTH, HEIGHT, connected, send]);
 
   useEffect(() => {
     if (board && drawingError !== lastError.current && drawingError?.userId === userId) live.current?.restart();
@@ -357,7 +397,7 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
   }
 
   function begin(event: { button: number; pointerId: number; clientX: number; clientY: number; preventDefault(): void }) {
-    if (!editable || (board && !liveReady) || event.button !== 0 || drawing.current) return;
+    if (!editable || (board && !liveReady) || event.button !== 0 || drawing.current || Date.now() < shape.current.waitUntil) return;
     event.preventDefault();
     canvas.current?.focus({ preventScroll: true });
     const position = point(event);
@@ -440,7 +480,7 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
     };
-  }, [fullscreen, editable, color, tool, width, send, strokes, board?.id, liveReady]);
+  }, [fullscreen, editable, color, tool, width, send, strokes, board?.id, WIDTH, HEIGHT, liveReady]);
 
   useEffect(() => {
     if (!editable) drawing.current = null;
@@ -469,6 +509,7 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
     "--droew-brush-size": `${width * canvasScaleY}px`,
     "--droew-brush-track-height": `${brushTrackHeight}px`
   };
+  const wrapStyle: CSSProperties & { "--droew-aspect": number } = { "--droew-aspect": WIDTH / HEIGHT };
   const tools = editable && <div className="droew-tools" aria-label="Drawing tools" data-draw-control>
       <div className="droew-crayons" role="group" aria-label="Colors">
         {COLORS.map(item => <button key={item} type="button" className={`droew-color${color === item ? " selected" : ""}`}
@@ -491,7 +532,8 @@ export function DrawingCanvas({ strokes, editable, send, label, fullscreen = fal
         </span>
       </div>
     </div>;
-  return <div className={`droew-canvas-wrap${fullscreen ? " droew-canvas-fullscreen" : ""}`}>
+  return <div className={`droew-canvas-wrap${fullscreen ? " droew-canvas-fullscreen" : ""}`} style={wrapStyle}>
+    {fullscreen && <div ref={room} className="droew-canvas-room" />}
     {!fullscreen && tools}
     <canvas ref={canvas} width={WIDTH} height={HEIGHT} className={`droew-canvas${blind ? " droew-canvas-blind" : ""}`} aria-label={label} tabIndex={editable ? -1 : undefined}
       onPointerDown={fullscreen ? undefined : (event: PointerEvent<HTMLCanvasElement>) => begin(event)}

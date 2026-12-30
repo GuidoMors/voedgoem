@@ -121,7 +121,11 @@ export function LobbyPage({ lobbyId, user, onGameChange, chatOpen, onChatClose, 
     if (!droewPlaying) return;
     document.body.dataset.droewPlaying = "true";
     const header = document.getElementById("site-topbar");
-    const update = () => document.body.style.setProperty("--droew-top", `${header?.getBoundingClientRect().bottom ?? 0}px`);
+    // A closed menu takes no room, and on phones the open menu lies over the game.
+    const update = () => {
+      const top = header && getComputedStyle(header).position !== "fixed" ? header.getBoundingClientRect().bottom : 0;
+      document.body.style.setProperty("--droew-top", `${top}px`);
+    };
     update();
     const observer = new ResizeObserver(update);
     if (header) observer.observe(header);

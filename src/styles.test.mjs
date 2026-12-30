@@ -3,16 +3,18 @@ import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
 test("fullscreen mobile games retain direct site navigation", async () => {
-  const [app, tetris, kin, cookaloor] = await Promise.all([
+  const [app, tetris, kin, cookaloor, passTime, droewgoem] = await Promise.all([
     readFile(new URL("./App.tsx", import.meta.url), "utf8"),
     readFile(new URL("./games/tetris/styles.css", import.meta.url), "utf8"),
     readFile(new URL("./games/kin/styles.css", import.meta.url), "utf8"),
-    readFile(new URL("./games/cookaloor/styles.css", import.meta.url), "utf8")
+    readFile(new URL("./games/cookaloor/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("./games/pass-time/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("./games/droewgoem/styles.css", import.meta.url), "utf8")
   ]);
   assert.match(app, /aria-controls="site-menu"/);
   assert.doesNotMatch(tetris, /&\s+\.topbar\s*,\s*&\s+\.page:has\(\.tetris-player\)\s*>\s*\.row\.between\s*\{\s*display:\s*none/);
   assert.match(tetris, /:has\(\.tetris-player, \.tetris-watch\) \.topbar button\.burger\s*\{\s*display:\s*inline-block/);
-  for (const [css, game] of [[kin, "kin"], [cookaloor, "cookaloor"]]) {
+  for (const [css, game] of [[kin, "kin"], [cookaloor, "cookaloor"], [passTime, "pass-time"], [droewgoem, "droewgoem"]]) {
     assert.match(css, new RegExp(`\\.topbar\\.${game}-topbar \\.menu \\{ display: flex; \\}`));
     assert.match(css, new RegExp(`\\.${game}-topbar-toggle \\.topbar-toggle-burger \\{ display: inline; \\}`));
   }
@@ -529,8 +531,9 @@ test("Cookaloor preserves board input and keeps status and orders in view", asyn
 
 test("Werewolves keeps the player's turn in view and its buttons large enough to tap", async () => {
   const css = (await readFile(new URL("./games/werewolves/styles.css", import.meta.url), "utf8")).replace(/\r\n/g, "\n");
-  assert.match(css, /\.ww-band \{\n\s+position: sticky;\n\s+bottom: 0;/, "the bar with the player's turn must stay at the bottom of the screen");
-  assert.match(css, /\.ww-bottom \{\n\s+position: sticky;/, "the phone's bar and buttons must stay at the bottom of the screen");
+  assert.match(css, /& \.shell \{[^}]*height: 100dvh;[^}]*overflow: hidden;/, "the page must not scroll");
+  assert.match(css, /\.ww-band \{[^}]*flex: none;/, "the bar with the player's turn must keep its place below the village");
+  assert.match(css, /\.ww-bottom \{\n\s+position: absolute;[^}]*bottom: 0;/, "the phone's bar and buttons must stay at the bottom of the screen");
   assert.match(css, /\.ww-confirm \{[^}]*min-height: 46px/, "buttons need touch targets");
   assert.match(css, /prefers-reduced-motion: reduce/, "nightfall and the fire must respect reduced motion");
 });

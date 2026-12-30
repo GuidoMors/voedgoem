@@ -2,7 +2,11 @@ import type { BaseSnapshot, FavoredQuestion } from "../types";
 
 export type DrawingPoint = [number, number];
 export interface DrawingStroke { id: string; color: string; width: number; points: DrawingPoint[]; tool?: "fill" }
-export interface DrawingMeta { id: string; revision: number; undoCount: number; hasDrawing: boolean }
+export interface DrawingMeta {
+  id: string; revision: number; undoCount: number; hasDrawing: boolean;
+  /** In pixels. Missing from older drawings, which are 1600×1000. */
+  width?: number; height?: number;
+}
 export interface TelephoneEntry { playerId: string; kind: "draw" | "guess"; strokes: DrawingStroke[]; text: string; drawing?: DrawingMeta }
 export interface DroewgoemPlayer {
   id: string; username: string; active: boolean; connected: boolean; score: number; correct: number;

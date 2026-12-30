@@ -10,6 +10,10 @@ submitted, but votes do not restore them to the shared Favored Words pool.
 The visual theme is flat black with white text and lines. Titles, sentences,
 guesses and large buttons use the hand-drawn Caveat Brush font; everything else
 uses Arial. The hub bar and shared lobby modals follow the same palette.
+The top menu is closed at first, in the lobby, during play and on the results.
+The button in the top right corner opens and closes it (`foldingGame` in
+`App.tsx`), and it closes again when a game starts or ends. The open menu pushes
+the page down; on phones it lies over the page.
 In the pregame lobby a bar under the top menu fills as players join. Players
 stand in a row on a white line, you slightly larger; spectators are shown
 separately and lean in from the right on wide screens. The question and the
@@ -22,7 +26,10 @@ Admins can also enable Blind mode for either game mode.
 In Telephone, admins choose 1–4 words per starting sentence, defaulting to 2.
 
 During play, the black drawing surface is as large as fits under the top menu,
-always in its own 16:10 shape with a thin line around it.
+with a thin line around it. Each drawing gets the shape of the drawer's screen, so
+that they can draw everywhere, also behind the avatars. The shape is fixed from
+the first stroke and limited to 3:4–21:9. Everyone else sees the whole drawing in
+that shape, never stretched or cut off, with empty edges if their screen differs.
 A thin bar shows the round and the time left and shrinks as time runs out; its
 text is black on the white part and white on the black part. The other players
 lean in from the left and right edges and get smaller in large groups. In Rounds
@@ -88,7 +95,8 @@ avatar and name above the original prompt, drawing or guess.
 Returning to the lobby after a completed or aborted game keeps active players
 seated and spectators unseated.
 
-The 1600×1000-pixel canvas supports mouse, touch and pen, with colors, brush sizes, fill,
+The canvas has about 1.6 million pixels in every shape (`drawingSize`, the same on the
+server) and supports mouse, touch and pen, with colors, brush sizes, fill,
 undo and clear. Undo events carry the changed tiles and clear events blank the
 canvas, so neither reloads the drawing. Pen, fill, undo and clear use labeled icon buttons; the selected
 tool is highlighted. Ctrl+Z or Cmd+Z also undoes a drawing action, including while the

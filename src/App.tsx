@@ -74,7 +74,7 @@ export default function App() {
   useEffect(() => {
     setTopbarCollapsed(true);
     setMenuOpen(false);
-  }, [lobbyPlaying]);
+  }, [lobbyGame, lobbyPlaying]);
 
   useEffect(() => {
     const onHash = () => { setRoute(readHash()); setMenuOpen(false); setModal(null); };
@@ -128,18 +128,20 @@ export default function App() {
 
   const inGame = !!lobbyMatch;
   const onProfile = route === "/profile";
+  // In these games the top bar folds away behind a button; each game styles its own.
+  const foldingGame = kinStarted ? "kin" : cookaloorPlaying ? "cookaloor" : inGame && (lobbyGame === "werewolves" || lobbyGame === "pass-time" || lobbyGame === "droewgoem") ? lobbyGame : null;
   const openModal = (event: React.MouseEvent, name: "stats" | "history" | "chat" | "admin" | "profile" | "rulebook") => {
     event.preventDefault();
     if (name === "stats") setStatsGame(inGame ? lobbyGame : null);
     setModal(name);
     setMenuOpen(false);
-    if ((kinStarted || cookaloorPlaying) && window.matchMedia("(max-width: 700px), (pointer: coarse) and (hover: none)").matches) setTopbarCollapsed(true);
+    if (foldingGame && window.matchMedia("(max-width: 700px), (pointer: coarse) and (hover: none)").matches) setTopbarCollapsed(true);
   };
 
   const showBotControl = inGame && lobbyGame === "cookaloor" && cookaloorPlaying && user.isAdmin && botControlOptions.length > 0;
-  const topbarToggle = (kinStarted || cookaloorPlaying) && <button type="button" className={kinStarted ? "kin-topbar-toggle" : "cookaloor-topbar-toggle"} aria-label={`${topbarCollapsed ? "Show" : "Hide"} site menu`} aria-expanded={!topbarCollapsed} aria-controls="site-topbar" onClick={() => setTopbarCollapsed(value => !value)}><span className="topbar-toggle-arrow" aria-hidden="true">{topbarCollapsed ? "▼" : "▲"}</span><span className="topbar-toggle-burger" aria-hidden="true">{topbarCollapsed ? "☰" : "✕"}</span></button>;
+  const topbarToggle = foldingGame && <button type="button" className={`${foldingGame}-topbar-toggle`} aria-label={`${topbarCollapsed ? "Show" : "Hide"} site menu`} aria-expanded={!topbarCollapsed} aria-controls="site-topbar" onClick={() => setTopbarCollapsed(value => !value)}><span className="topbar-toggle-arrow" aria-hidden="true">{topbarCollapsed ? "▼" : "▲"}</span><span className="topbar-toggle-burger" aria-hidden="true">{topbarCollapsed ? "☰" : "✕"}</span></button>;
   const topbar = (
-    <header id="site-topbar" className={`topbar${kinStarted ? ` kin-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}${cookaloorPlaying ? ` cookaloor-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}`} inert={(kinStarted || cookaloorPlaying) && topbarCollapsed}>
+    <header id="site-topbar" className={`topbar${foldingGame ? ` ${foldingGame}-topbar${topbarCollapsed ? " collapsed" : ""}` : ""}`} inert={!!foldingGame && topbarCollapsed}>
       <a className="brand" href="#/" onClick={event => inGame && event.preventDefault()}>voedgoem</a>
       <div id="wordle-theme-slot" />
       <div id="werewolves-rules-slot" />

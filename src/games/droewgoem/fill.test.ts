@@ -4,7 +4,7 @@ import { floodFill } from "./fill";
 import { drawSolidStroke } from "./solid-stroke";
 import type { DrawingStroke } from "./types";
 import * as geometry from "./drawing-geometry";
-import { DRAWING_COORDINATE_MAX, DRAWING_HEIGHT, DRAWING_WIDTH, DrawingRaster, MAX_BRUSH_WIDTH, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from "../../../../voedgoem-server/src/games/droewgoem/raster";
+import { MAX_TILES, drawingSize, DRAWING_COORDINATE_MAX, DRAWING_HEIGHT, DRAWING_WIDTH, DrawingRaster, MAX_BRUSH_WIDTH, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from "../../../../voedgoem-server/src/games/droewgoem/raster";
 
 test("Client and server drawing geometry match and can address every pixel", () => {
   assert.deepEqual(
@@ -15,6 +15,19 @@ test("Client and server drawing geometry match and can address every pixel", () 
     const addressed = new Set(Array.from({ length: DRAWING_COORDINATE_MAX + 1 }, (_, coordinate) => geometry.drawingPixel(coordinate, size)));
     assert.equal(addressed.size, size);
   }
+});
+
+test("Every drawing shape is the same on both sides, about as large, and addressable", () => {
+  for (let aspect = 0.5; aspect < 3; aspect += 0.001) {
+    const { width, height } = drawingSize(aspect);
+    assert.deepEqual(geometry.drawingSize(aspect), { width, height });
+    assert.ok(Math.abs(width * height / 1_600_000 - 1) < 0.001);
+    assert.ok(Math.max(width, height) <= DRAWING_COORDINATE_MAX);
+    assert.ok(Math.ceil(width / TILE_SIZE) * Math.ceil(height / TILE_SIZE) <= MAX_TILES);
+  }
+  assert.deepEqual(drawingSize(1.6), { width: 1600, height: 1000 });
+  assert.deepEqual(drawingSize(0.1), drawingSize(3 / 4));
+  assert.deepEqual(drawingSize(9), drawingSize(21 / 9));
 });
 
 test("Fill changes only the connected region and respects drawing boundaries", () => {
