@@ -5,7 +5,9 @@ Treaties already held in a court cannot be traded. In [[Barter]], use **+ Add a 
 A [[treaty]] is held by the receiver. Players may only hold one treaty per Kin, unless stated otherwise.
 //“One per Kin” means one treaty of that type from each giver. Dissolving a treaty returns it and does not count as breaking it.
 
-If you break a treaty, that is likely to cause you to gain a Ban card for that treaty: you can never use that treaty in Barter again. You can [[Dissolve]] treaties in your own court without any repurcussions.
+If you break a treaty, that is likely to cause you to gain a Ban card for that treaty: you can never use that treaty in Barter again. You can [[Dissolve]] treaties in your own court without any repercussions.
+
+An attack breaks treaties only after it has fully resolved. A [[Battle]] that was declared but then cancelled by the defender still counts as an attack.
 
 ## Trade Treaty
 > The giver of this treaty [[untap]]s the [[character]] or [[activation card]] used in a succesful [[Barter]].
@@ -43,7 +45,7 @@ If you break a treaty, that is likely to cause you to gain a Ban card for that t
 > The giver of this treaty becomes a vassal of the receiver (their Lord). As long as the Lord holds this treaty, the vassal cannot win the game. All pieces of the vassal count towards the Lord's victory conditions.
 // Condition: No other player has a Vassal Treaty from the giver.
 // Breaking: When the receiver or giver attacks the other, they break this treaty.
-// Penalty for breaking: Gain the [[Vassal Ban]]. If the vassal breaks the treaty, the receiver takes one character of the vassal hostage in their court and takes all of the vassal's gold. Characters that cannot be held hostage are not taken.
+// Penalty for breaking: Gain the [[Vassal Ban]]. If the vassal breaks the treaty, the receiver takes one character of the vassal, which the receiver chooses, hostage in their court and takes all of the vassal's gold. Characters that cannot be held hostage are not taken.
 // Extra rules: For victory conditions, the vassal counts as having 0 cards or resources in their court. Their cards and resources count towards their Lord's victory conditions.
 
 

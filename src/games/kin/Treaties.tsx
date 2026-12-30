@@ -8,6 +8,7 @@ import { sourceKey } from "./hotkeys";
 import { RESOURCE_ICON } from "./icons";
 import { characterName, includeGroups, kinOfPlayer, promiseText } from "./labels";
 import { NumberInput } from "./NumberInput";
+import { BARTER_CARDS, barterCardOff } from "./subterfuge";
 import { Btn, capital, Choices, cssVars, Icon, PlayerChoices, Popup, ResourceTile, resourceOptions } from "./ui";
 import type { KinBarterOffer, KinBarterTreaty, KinGoods, KinMoveSource, KinSeat, KinWorld } from "./types";
 
@@ -35,14 +36,31 @@ const mintDetails = (entry: KinBarterTreaty, giver: string, names: Names) => [
   ...(entry.arbiter ? [`Arbiter: ${names[entry.arbiter] ?? entry.arbiter}.`] : entry.avoid ? ["Using that action breaks this treaty."] : [])
 ];
 
+// Your own barter subterfuge cards: pick one to play it in secret once the Barter goes through. Nobody else sees this.
+function SecretCards({ world, terms, userId, value, onChange }: { world: KinWorld; terms: Pick<KinBarterOffer, "from" | "to" | "give" | "take" | "mint">; userId: string; value: string | null; onChange: (card: string | null) => void }) {
+  const cards = [...new Set(world.subterfuge?.mine ?? [])].filter(id => id in BARTER_CARDS);
+  if (cards.length === 0) return null;
+  return <section className="k-box" aria-label="Secret card">
+    <h4 className="k-caps">Secret · only you see this</h4>
+    <div className="k-chips">{cards.map(id => {
+      const card = world.subterfugeList?.find(entry => entry.id === id);
+      const off = barterCardOff(id, terms, userId, world);
+      const on = value === id && !off;
+      return <button key={id} type="button" className="k-chip" aria-pressed={on} disabled={!!off} title={off ?? card?.text.replace(/\[\[(?:[^\]|]+\|)?|\]\]/g, "")} onClick={() => onChange(on ? null : id)}>
+        {on ? "" : "+ "}Play {card?.name ?? id}{on && <span aria-hidden="true">✓</span>}{off && <span className="k-note"> · {off}</span>}</button>;
+    })}</div>
+  </section>;
+}
+
 // The offer, as both players see it. It opens for the player who answers it.
 export function BarterOfferBanner({ world, offer, userId, names, send }: { world: KinWorld; offer: KinBarterOffer; userId: string; names: Names; send: Send }) {
   const mine = offer.to === userId;
+  const [secret, setSecret] = useState<string | null>(null);
   const waiting = `Waiting for ${names[offer.to]}`;
   const other = (side: "from" | "to") => offer[side === "from" ? "to" : "from"];
   return (
     <Popup title="Barter offer" sub={mine ? `From ${names[offer.from]}` : waiting} tone="discovery" width={1180} attention={mine} aside={mine ? "Answer" : waiting} footer={mine
-      ? <><span className="k-grow" /><Btn onClick={() => send({ type: "barterRespond", accept: false })}>Decline</Btn><Btn primary onClick={() => send({ type: "barterRespond", accept: true })}>Accept</Btn></>
+      ? <><span className="k-grow" /><Btn onClick={() => send({ type: "barterRespond", accept: false })}>Decline</Btn><Btn primary onClick={() => send({ type: "barterRespond", accept: true, ...(secret ? { subterfuge: secret } : {}) })}>Accept</Btn></>
       : <strong className="k-grow">{waiting} to answer.</strong>}>
       <div className="k-barter">
         {/* The player who looks sees what they give on the left. */}
@@ -71,6 +89,8 @@ export function BarterOfferBanner({ world, offer, userId, names, send }: { world
         })}
         <Arrows />
       </div>
+      {mine && <SecretCards world={world} terms={offer} userId={userId} value={secret} onChange={setSecret} />}
+      {offer.subterfuge && <p className="k-box"><strong>Secret:</strong> if they accept, you play {world.subterfugeList?.find(card => card.id === offer.subterfuge)?.name ?? offer.subterfuge}. Only you see this.</p>}
     </Popup>
   );
 }
@@ -185,6 +205,10 @@ export function BarterComposer({ world, sub, players: seats, userId, names, targ
   const [give, setGive] = useState<KinGoods>(emptyGoods);
   const [take, setTake] = useState<KinGoods>(emptyGoods);
   const [mint, setMint] = useState<KinBarterTreaty[]>([]);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const terms = { from: userId, to, give, take, mint };
+  // A card that no longer fits after the offer changed is not played.
+  const secret = chosen && !barterCardOff(chosen, terms, userId, world) ? chosen : null;
   const target = targets.find(entry => entry.player === to);
   const seatOf = (player: string) => seats.find(seat => seat.id === player);
   const charactersOf = (player: string) => CHARACTERS.filter(def => world.charClaims[def.id] === player && def.id !== "lumon" && def.id !== "ethereal" && !(source.kind === "character" && source.id === def.id)).map(def => def.id);
@@ -234,7 +258,7 @@ export function BarterComposer({ world, sub, players: seats, userId, names, targ
     <Popup title="Barter" sub={sub} tone="discovery" width={1300} sticky onClose={onClose} footer={<>
       <p className="k-grow"><strong>You give {list("from")}. You get {list("to")}.</strong><br /><span className="k-note">{names[to]} may accept or decline. If they decline, {source.name} stays tapped and your turn ends.</span>{warning && <><br /><strong className="k-warning">{warning}</strong></>}</p>
       <Btn onClick={onClose}>Cancel</Btn>
-      <Btn primary off={!to ? "Choose a player first" : empty ? "Add something to the offer first" : unfinished} onClick={() => send({ type: "barter", kind: source.kind, card: source.id, to, give: pack(give), take: pack(take), ...(mint.length > 0 ? { mint: mint.map(clean) } : {}) })}>Offer to {names[to]}</Btn>
+      <Btn primary off={!to ? "Choose a player first" : empty ? "Add something to the offer first" : unfinished} onClick={() => send({ type: "barter", kind: source.kind, card: source.id, to, give: pack(give), take: pack(take), ...(mint.length > 0 ? { mint: mint.map(clean) } : {}), ...(secret ? { subterfuge: secret } : {}) })}>Offer to {names[to]}</Btn>
     </>}>
       <div className="k-partner-row">
         <PlayerChoices label="Trade with" players={targets.map(entry => entry.player)} value={to} names={names} kinOf={id => kinOfPlayer(world, id)} onChange={player => { setTo(player); setTake(emptyGoods()); setMint([]); }} />
@@ -243,6 +267,7 @@ export function BarterComposer({ world, sub, players: seats, userId, names, targ
       {sources.length > 1 && <Choices label="Card to tap" value={sourceKey(source)} options={sources.filter((entry, i, all) => sourceKey(entry) === sourceKey(source) || (entry.kind !== "item" || (all.findIndex(other => alike(other, entry)) === i && !alike(entry, source)))).map(entry => ({ id: sourceKey(entry), label: `${entry.name} · ${entry.power}` }))}
         onChange={key => { onSource(key); setGive(goods => ({ ...goods, characters: goods.characters.filter(id => `character:${id}` !== key) })); }} />}
       <div className="k-barter">{side("from")}<Arrows />{side("to")}</div>
+      <SecretCards world={world} terms={terms} userId={userId} value={secret} onChange={setChosen} />
     </Popup>
   );
 }

@@ -1,5 +1,14 @@
 # Repository Handoff
 
+## Session close: Kin fixes after the review, and secret subterfuge cards
+
+- Deploy the server before the frontend: until then the live game shows no result messages. No migrations.
+- Treaties break after an attack has resolved, and the Lord picks the hostage. A collapsed Kin's technologies lock again. A Wall is next to 4 tiles. Tile and center buildings make a tile built.
+- Result messages stack until each player closes them.
+- Subterfuge cards are never played by themselves: secret buttons in the Barter and Defend windows, and a window for Retaliation.
+- To fix later: the pause for Retaliation gives the card away. See "Subterfuge cards" in the Kin server guide.
+- Validation: 1,056 server tests, 202 frontend tests, both typechecks and the frontend build. Barter, Counterattack and Retaliation were played in a browser with two players at computer size.
+
 ## Session close: Kin rule decisions of 2026-12-30
 
 - Deploy the server before the frontend. No migrations.

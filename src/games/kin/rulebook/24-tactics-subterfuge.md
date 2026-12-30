@@ -55,7 +55,7 @@ These cards are shuffled into the [[tactics deck]] upon someone researching the 
 
 # Subterfuge Card | ☽
 [[Secret tactics card]]s are shuffled into the [[tactics deck]] upon someone researching the [[Subterfuge Science]] [[Technology]]. When a secret tactics card is won in a bid, it is discarded into the tactics discard pile. That player then draws a random subterfuge card. 
-Subterfuge cards are cards you hold unreaveled in your [[court]]. Only you know what it is. Its effect activate under the condition printed on the card as if an [[ability]]. When a subterfuge card is played it is put in the discard pile of the subterfuge cards.
+Subterfuge cards are cards you hold unreaveled in your [[court]]. Only you know what it is. You may play it when the condition printed on the card is met; it never plays by itself. In a [[Barter]] each player can secretly choose one card to play: the player who makes the offer chooses it with the offer, the other player when accepting. The cards take effect after the Barter, that of the player who made the offer first. If the offer is declined, the card stays in your court and nobody finds out. When a subterfuge card is played it is put in the discard pile of the subterfuge cards.
 
 ## Reconnaissance | ☽
 > Short description: When a succesful [[Barter]] offer includes: an [[Access Treaty]] or [[Promise Treaty]]
@@ -92,7 +92,7 @@ Subterfuge cards are cards you hold unreaveled in your [[court]]. Only you know 
 ## Counterattack | ☽
 > Short description: When you are attacked in [[Battle]] 
 > Then: play this to remove 3 [[strength]] from the attacking [[army]]
-> Trigger: Battle, before the effect step
+> Trigger: Battle, chosen when you defend, before the effect step
 > Payment: this card goes to the tactics deck discard pile.
 > Effect: Reduce the strength of the attacking army by up to 3. If this reduces the attacking armies strength to 0 or less, skip the effects of the battle.
 

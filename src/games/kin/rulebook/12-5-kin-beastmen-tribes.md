@@ -69,18 +69,19 @@ Their evolution has left them with little brains but lots of brawn. They have no
 
 ## Horned Hoof | Satyr with Barbed Hoofs | Discovery | 2 power
 > ↷ Trampler
-> Short description: [1 [[mana]]]: Choose an [[army]] of 1 [[strength]] adjacent to an army you own. Deal 1 [[hit]] to it.
+> Short description: [1 [[mana]]]: Choose an [[army]] of 1 [[strength]] adjacent to an army you own. Deal 1 [[hit]] to it. (This counts as an attack and may break [[treaty|treaties]])
 > Condition: There is an army of strength 1 adjacent to an army you own.
 > Trigger: Click this ability ruletext.
 > Payment: Pay 1 mana. Tap this character.
 > Effect: Choose an army of strength 1 adjacent to an army you own. Deal 1 hit to it.
+> Extra Rules: This counts as an attack for the purpose of breaking treaties.
 
 ## Bull of Akantash | Giant Minotaur Three Stories Tall | Control | 3 power
 > ◫ Feast on Slaughter
 > Short description: When this [[character]] is used as an [[attacking general]] and your [[army]] survives, it gains 1 [[strength]].
 > Condition: This character is used to declare Battle, and the attacking army survives.
 > Trigger: Battle, after the action fully resolves.
-> Effect: The attacking army gains 1 strength.
+> Effect: The attacking army gains 1 strength, up to its maximum strength. An army that is already above the maximum keeps its strength.
 
 ## Grog, Og ’n Zog | The Three Dumbest and Fattest Orcs | Expansion | 3 power
 > ↷ Of Three Minds

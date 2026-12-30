@@ -81,12 +81,13 @@ Their giant underground fortresses of golden halls and diamond thrones are unmat
 
 ## Daxgrim | Wielder of the Golden Hammer | Control | 2 power
 > ↷ Arkenax, the Golden Hammer
-> Short description: [2 [[gold]]] - (2 [[brewery|breweries]]): Transfer 1 [[strength]] from an adjacent [[army]] to your army.
+> Short description: [2 [[gold]]] - (2 [[brewery|breweries]]): Transfer 1 [[strength]] from an adjacent [[army]] to your army. (This counts as an attack and may break [[treaty|treaties]])
 > Condition: Own at least 2 breweries. There is an army adjacent to an army you own.
 > Trigger: Click this ability ruletext.
 > Payment: Pay 2 gold. Tap this character.
 > On Trigger: Select an army adjacent to an army you own.
 > Effect: Transfer 1 strength from the selected army to your army.
+> Extra Rules: This counts as an attack for the purpose of breaking treaties.
 
 ## Uhzrun | Master Gold Smelter | Expansion | 1 power
 > ↷ Gold Refiner

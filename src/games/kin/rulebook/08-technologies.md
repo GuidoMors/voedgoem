@@ -26,7 +26,7 @@ Public action cards go on their respective track of the phase board.
 | [[Tactician Science]] | 3 | [[Hammers of the Ash]]|
 | [[Subterfuge Science]] | 3 | [[Deep Ones]]|
 | [[Council Science]] | 3 | [[Dynasty of Hanshu]]|
-| [[Aggresive Combat]] | 2 | |
+| [[Aggressive Combat]] | 2 | |
 | [[Defensive Combat]] | 2 | |
 | [[Ambush Combat]] | 2 | |
 | [[Greater Army Strength]] | 3 | [[Beastmen Tribes]]|
@@ -106,7 +106,8 @@ Public action cards go on their respective track of the phase board.
 > Unlocks the [[Council]], in wich you may vote for laws.
 // Cards: [[Council]] event card, [[Revoke]] action card.
 
-## Aggresive Combat | technology card
+## Aggressive Combat | technology card
+> Id: aggresive-combat
 > Gear cost: 2
 > Category: Combat
 > Learn to use aggressive [[combat dice]] in [[Battle]].

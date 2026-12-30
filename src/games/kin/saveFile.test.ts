@@ -43,7 +43,7 @@ function loaded(text: string, playerOf = same, users = people): KinState {
 }
 // Everything except what a save leaves out or adds on purpose.
 const comparable = (state: KinState) => {
-  const { eventCount: _eventCount, history, seats: _seats, ...rest } = JSON.parse(JSON.stringify(state)) as KinState;
+  const { eventCount: _eventCount, history, seats: _seats, resultMessages: _messages, ...rest } = JSON.parse(JSON.stringify(state)) as KinState;
   return { ...rest, history: history.filter(entry => !entry.text.includes("loaded this game")) };
 };
 

@@ -270,7 +270,7 @@ export const CARDS: readonly CardDef[] = [
     },
     "notes": [
       "Phase: Expansion",
-      "Condition: You have a building that can be demolished, or you have an army adjacent to a wall.",
+      "Condition: You have a building that can be demolished, or you have an army adjacent to a wall. A wall is adjacent to all 4 tiles that its edge touches.",
       "On trigger: Select untapped Expansion Characters/Activation Cards with a total of at least 3 build power. Then select a building you own with an army you own on the same tile, or select a wall that is adjacent to your army. Walls from other players are allowed. If a wall was selected and the selected Expansion Character/Activation Card has less than 4 power, select additional Expansion Characters/Activation Cards until 4 power is reached.",
       "Payment: Tap the selected character/activation cards.",
       "Effect: Remove the selected building from play. If the army was owned by another player, this counts towards breaking treaties."
@@ -701,7 +701,7 @@ export const CARDS: readonly CardDef[] = [
       "cost": "1 [[stone]]",
       "buildPower": 1,
       "garrison": 0,
-      "conditions": "Can not be build adjacent to an [[ocean]].",
+      "conditions": "Cannot be built adjacent to an [[ocean]]. All 4 tiles that the edge touches count as adjacent.",
       "effects": "Prevents you from [[Move|Moving]] or [[Battle|Battling]] across it, except if you own it and there is a [[Road]] across it. With the owner's [[Access Treaty]] you can also Move across it over that Road.",
       "population": null,
       "armyLimit": null,
@@ -1019,7 +1019,7 @@ export const CARDS: readonly CardDef[] = [
   {
     "id": "plaintsriders",
     "kind": "faction",
-    "name": "Plaintsriders",
+    "name": "Plainstriders",
     "text": "Moving from [[plains]] to plains costs ½.",
     "kin": "lumon",
     "form": "passive",
@@ -1544,13 +1544,13 @@ export const CARDS: readonly CardDef[] = [
     "id": "chosen-thrall",
     "kind": "faction",
     "name": "Chosen Thrall",
-    "text": "Secretly choose a [[character]] from another player's court. If that character is ever used as a [[general]] in combat against you, or used to [[Move]] an [[army]] adjacent to one of your armies, put it in your [[court]]. Then discard this card.",
+    "text": "Secretly choose a [[character]] from another player's court. If that character is ever used as a [[general]] in combat against you, or used for a [[Move]] that ends adjacent to one of your armies, put it in your [[court]]. Then discard this card.",
     "kin": "deepones",
     "form": "event",
     "core": false,
     "notes": [
-      "Effect: The first time this is activated Deep Ones get a pop-up. There they select a character from another player's court in a dropdown. If that selected character is used as a general in combat against the Deep Ones, or if the Move action card is ever used to move an army adjacent to an army the Deep Ones own and the selected character was tapped to activate the Move, then the selected character is put into the court of the Deep Ones. The Move or Battle action card is immediately cancelled. No Battle or Move further takes place. This is still the end of that player's round. Then discard this card.",
-      "Extra rules: when it is put into your court, it is not a hostage. They own the character fully and can use its ability and tap it to active cards. When this card is discard, it is gone from play. It cannot be found in any board or any discard pile. It cannot be recovered or ever activated again. A character protected by Anant is not claimed: the Battle or Move goes on and this card stays in play."
+      "Effect: The first time this is activated Deep Ones get a pop-up. There they select a character from another player's court in a dropdown. If that selected character is used as a general in combat against the Deep Ones, or if a Move with the Move action card ends adjacent to an army the Deep Ones own and the selected character was tapped to activate the Move, then the selected character is put into the court of the Deep Ones. The Move or Battle action card is immediately cancelled. No Battle or Move further takes place. This is still the end of that player's round. Then discard this card.",
+      "Extra rules: Passing by your armies during a Move does not count, only the tile where the Move ends. The army stays on that tile. When it is put into your court, it is not a hostage. They own the character fully and can use its ability and tap it to active cards. When this card is discard, it is gone from play. It cannot be found in any board or any discard pile. It cannot be recovered or ever activated again. A character protected by Anant is not claimed: the Battle or Move goes on and this card stays in play."
     ]
   },
   {
@@ -1761,7 +1761,7 @@ export const CARDS: readonly CardDef[] = [
   {
     "id": "aggresive-combat",
     "kind": "technology",
-    "name": "Aggresive Combat",
+    "name": "Aggressive Combat",
     "text": "Unlock the aggressive combat dice for use in Battle.",
     "kin": null,
     "gearCost": 2,
@@ -2126,7 +2126,7 @@ export const CARDS: readonly CardDef[] = [
     "notes": [
       "Condition: No other player has a Vassal Treaty from the giver.",
       "Breaking: When the receiver or giver attacks the other, they break this treaty.",
-      "Penalty for breaking: Gain the [[Vassal Ban]]. If the vassal breaks the treaty, the receiver takes one character of the vassal hostage in their court and takes all of the vassal's gold. Characters that cannot be held hostage are not taken.",
+      "Penalty for breaking: Gain the [[Vassal Ban]]. If the vassal breaks the treaty, the receiver takes one character of the vassal, which the receiver chooses, hostage in their court and takes all of the vassal's gold. Characters that cannot be held hostage are not taken.",
       "Extra rules: For victory conditions, the vassal counts as having 0 cards or resources in their court. Their cards and resources count towards their Lord's victory conditions."
     ]
   },
@@ -2372,7 +2372,7 @@ export const CARDS: readonly CardDef[] = [
   {
     "id": "surpress",
     "kind": "action",
-    "name": "Surpress",
+    "name": "Suppress",
     "text": "Spend 1 [[authority]] to increase the strength of an [[army]] on a [[Barracks]] or a building on which you can [[Recruit]].",
     "kin": null,
     "chapter": "empire",

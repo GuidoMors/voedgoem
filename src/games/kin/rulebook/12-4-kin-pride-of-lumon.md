@@ -39,8 +39,9 @@ Their unshaken faith in their prophet has led them to pacifism and diplomacy, an
 
 # Faction Effects
 
-## Plaintsriders | effect card | core
-> Moving from [[plains]] to plains costs ½.
+## Plainstriders | effect card | core
+> Id: plaintsriders
+> Short description: Moving from [[plains]] to plains costs ½.
 // Condition: Army is standing on plains.
 // Trigger: Move, when calculating tile speed cost.
 // Effect: The tile speed cost for moving to plains is set to ½.
@@ -79,10 +80,10 @@ Their unshaken faith in their prophet has led them to pacifism and diplomacy, an
 
 ## Lumon | The White Prophet | Universal | 3 power
 > ↷ The White Wave
-> Short description: [4 [[mana]]]  - (4 [[virtue]]): Force a player to accept a barter of a selected [[treaty]].
-> Condition: You have at least 4 virtue and 4 mana. Can barter at least 1 treaty type.
+> Short description: [4 [[mana]]]  - (4 [[virtue]]): Force a player to accept a barter of a selected [[treaty]], except a [[Promise Treaty]].
+> Condition: You have at least 4 virtue and 4 mana. Can barter at least 1 treaty type other than Promise.
 > Trigger: Click this ability ruletext.
-> On trigger: Select a player. Select a Treaty Type from a list of options of all treaties that you can barter to that player.
+> On trigger: Select a player. Select a Treaty Type from a list of options of all treaties that you can barter to that player, except the Promise Treaty.
 > Payment: Pay 4 mana. Tap this character.
 > Effect: The selected player gains a treaty of the selected type.
 

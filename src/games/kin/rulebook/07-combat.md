@@ -1,10 +1,10 @@
 # Combat
 
-[[army|armies]] wage war using the [[Battle]] action. Combat can break [[treaty|treaties]] as stated in the rules of each [[treaty]].
+[[army|armies]] wage war using the [[Battle]] action. Combat can break [[treaty|treaties]] as stated in the rules of each [[treaty]]. This happens after the Battle has fully resolved: during the Battle every treaty still holds.
 
 ## Dice
 
-When rolling [[combat dice]] for [[Battle]] you can pick between four options in step 4. The Aggresive, Ambush and Defensive dice require you to know their technology before you can use them.
+When rolling [[combat dice]] for [[Battle]] you can pick between four options in step 4. The Aggressive, Ambush and Defensive dice require you to know their technology before you can use them.
 
 | Side | Strategic | Aggressive | Ambush | Defensive |
 |---|---|---|---|---|

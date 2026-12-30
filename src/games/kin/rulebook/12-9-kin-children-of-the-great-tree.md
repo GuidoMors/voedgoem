@@ -75,12 +75,13 @@ But as time passed, some of the lesser creatures of the world strayed away from 
 
 ## Maprassil | Divine Guardian | Discovery | 2 power
 > ↷ Rejuvenation
-> Short description: [2 [[mana]]]: Add 1 [[strength]] to an [[army]] standing on a [[forest]].
-> Condition: There is an army standing on a forest.
+> Short description: [2 [[mana]]]: Add 1 [[strength]] to an [[army]] standing on a [[forest]] or [[The Great Tree]].
+> Condition: There is an army standing on a forest or The Great Tree.
 > Trigger: Click this ability ruletext.
-> On Trigger: Select an army standing on a forest.
+> On Trigger: Select an army standing on a forest or The Great Tree.
 > Payment: Pay 2 mana. Tap this character.
 > Effect: Add 1 strength to the selected army.
+> Extra Rules: A forest with a tile building on it does not count as a forest. The Great Tree is the exception: it counts as a forest for this ability.
 
 ## Daegobark | Of Thickened Bark | Control | 2 power
 > ◫ Gathering Bark

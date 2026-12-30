@@ -94,7 +94,7 @@ A tile type placed on the world board. It is associated with [[stone]]. It is a 
 ## forest | ⬢ | tile-forest
 A tile type placed on the world board. It is associated with [[lumber]]. It is a resource tile type, together with [[mountain]] and [[farmland]].
 ## farmland | ⬢ | tile-farmland
-A tile type placed on the world board. It is associated with [[lumber]]. It is a resource tile type, together with [[mountain]] and [[forest]].
+A tile type placed on the world board. It is associated with [[food]]. It is a resource tile type, together with [[mountain]] and [[forest]].
 ## plains | ⬢ | tile-plains
 A tile type placed on the world board. It's climate is the tiles that are not in the middle, top, or bottom 2 rows. It is a common tile type, together with [[snow]] and [[desert]].
 ## snow | ⬢ | tile-snow
@@ -124,7 +124,7 @@ Rolled on [[combat dice]] in [[Battle]]. Any [[unblocked hit]]s are dealt to you
 ## self hit | 🌢
 A [[hit]] that is added to the hits of the opposing side in a [[Battle]]. They are found on [[combat dice]].
 ## combat dice
-Rolled during a [[Battle]] for each point in the [[strength pool]]. There are four kinds of dice: Strategic, Defensive, Aggresive, Ambush. Only Strategic is unlocked by default. The others require [[technology|technologies]].
+Rolled during a [[Battle]] for each point in the [[strength pool]]. There are four kinds of dice: Strategic, Defensive, Aggressive, Ambush. Only Strategic is unlocked by default. The others require [[technology|technologies]].
 ## unblocked hits
 [[Hit]]s that remain after [[block]]s. They reduce [[army]] [[strength]] first, then they can destroy a [[building]] on the attacked tile.
 ## court
@@ -210,7 +210,7 @@ Placed on top of a [[tile building]], attached to one of its edges. On the outsi
 ## cross building | +
 A building placed between the centers of two adjacent tiles across an edge. It counts as being on both tiles, meaning that all 8 tiles count as adjacent to the cross building. Cross buildings are not blocked by another other building types. They can be build on across edge buildings, like walls and rivers, and they can be build. They can be build on the same tile as tile buildings and center buildings.
 ## edge building | / 
-A building placed in an edge between two tiles. All four tiles the edge touches count as adjacent. [[River]]s are also placed as /, but they do not count as buildings.
+A building placed in an edge between two tiles. All four tiles the edge touches count as adjacent: the two beside the edge and the two at its ends. [[River]]s are also placed as /, but they do not count as buildings.
 ## access
 By default other players have no access to tiles with your [[army|armies]] and buildings on it. You can give other players access through an [[Access Treaty]]. It lets them pass all your buildings, including [[Fort]]s.
 ## bartering goods
@@ -234,7 +234,7 @@ Each [[Kin]] has a starting setup as detailed on their Kin page.
 ## activate
 Cards with ruletext on them can be activated to have that ruletext resolve. Activating a card can require payment, like resources or tapping a card.
 ## unbuilt
-A tile is unbuilt if it has no buildings on it.
+A tile is unbuilt if it has no [[tile building]] and no [[center building]], such as a [[Fort]], on it. Walls and roads do not make a tile built.
 ## action card
 Cards on the [[discovery]], [[expansion]], [[control]] track of the [[phase board]]. They can be activated by tapping a [[character]] or [[activation card]] of the same [[archetype]].
 ## activation card

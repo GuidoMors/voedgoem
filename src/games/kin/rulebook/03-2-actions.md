@@ -105,7 +105,7 @@ You may activate cards of the current phase on the phase board and cards of the 
 > Id: demolish
 > Behavior: demolish
 > Parameters: building-power=3, wall-power=4
-// Condition: You have a building that can be demolished, or you have an army adjacent to a wall.
+// Condition: You have a building that can be demolished, or you have an army adjacent to a wall. A wall is adjacent to all 4 tiles that its edge touches.
 // On trigger: Select untapped Expansion Characters/Activation Cards with a total of at least 3 build power. Then select a building you own with an army you own on the same tile, or select a wall that is adjacent to your army. Walls from other players are allowed. If a wall was selected and the selected Expansion Character/Activation Card has less than 4 power, select additional Expansion Characters/Activation Cards until 4 power is reached.
 // Payment: Tap the selected character/activation cards.
 // Effect: Remove the selected building from play. If the army was owned by another player, this counts towards breaking treaties.

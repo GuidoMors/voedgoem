@@ -43,7 +43,7 @@ export function EmpireBoard({ world, victory, names }: { world: Pick<KinWorld, "
       <li>Each neutral village you own produces 1 every round, each neutral city 2.</li>
       <li>Take them over with Unify, and Build a neutral city on a neutral village you own.</li>
       <li>Demagogue: you gain 3 when you destroy a neutral village or city in a Battle, whoever owns it.</li>
-      <li>Surpress spends 1 to strengthen an army.</li>
+      <li>Suppress spends 1 to strengthen an army.</li>
     </ul>
     <p className="k-note">Authority cannot be bartered. Authority of vassals counts for their ultimate lord, and vassals cannot win{victory.leader ? `; if the Emperor is a vassal, their ultimate lord wins the tie` : ""}. At the end of the chapter all neutral villages and cities and all authority are removed; armies that were taken over stay.</p>
   </>;

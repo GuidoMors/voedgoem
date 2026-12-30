@@ -118,7 +118,7 @@ Buildings can occupy different parts of a tile:
 > Resource cost: 1 [[stone]]
 > Build Power cost: 1
 > Garrison: 0
-> Build conditions: Can not be build adjacent to an [[ocean]].
+> Build conditions: Cannot be built adjacent to an [[ocean]]. All 4 tiles that the edge touches count as adjacent.
 > Effects: Prevents you from [[Move|Moving]] or [[Battle|Battling]] across it, except if you own it and there is a [[Road]] across it. With the owner's [[Access Treaty]] you can also Move across it over that Road.
 
 ## Fort | building blueprint | ◼ | ♜

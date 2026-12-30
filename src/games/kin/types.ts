@@ -41,6 +41,7 @@ export interface KinSnapshot extends BaseSnapshot {
   you: { id: string; resources: Record<string, number> } | null;
   eventCount: number;
   history?: KinHistoryEntry[];
+  resultMessages?: KinMessage[];
   // The parts of the game that only a save file needs, secrets included; null when there is nothing to save.
   save?: Record<string, unknown> | null;
   victory: KinVictory | null;
@@ -154,6 +155,8 @@ export interface KinBarterOffer {
   give: KinGoods;
   take: KinGoods;
   mint: KinBarterTreaty[];
+  // The subterfuge card you secretly play with your own offer. Never sent to the other players.
+  subterfuge?: string;
 }
 
 export interface KinBarterInfo {
@@ -229,14 +232,17 @@ export interface KinBattle {
   smite?: boolean;
   predict?: boolean;
   plea?: boolean;
+  // You are the defender and can play Counterattack.
+  counterattack?: boolean;
   flee?: { tiles: number[] } | null;
   round?: { stage: "dice" | "ambush" | "after"; report: KinBattleReport } | null;
 }
 
-// A pending decision (Dorhor, Iherat, Bulu, ...); only the owner answers, everybody else waits.
+// A pending decision (Dorhor, Iherat, Bulu, ...); only the owner answers, everybody else waits. Without an owner the game keeps secret
+// who may respond.
 export interface KinReaction {
   kind: string;
-  owner: string;
+  owner: string | null;
   title: string;
   text: string;
   options: { id: string; label: string }[];
@@ -316,6 +322,15 @@ export interface KinPlay {
   // Promise Treaties waiting for their arbiter's verdict.
   verdicts: { treaty: string; arbiter: string }[];
 }
+
+// What the game tells everybody. The server keeps the latest ones; every player closes them for themselves.
+export type KinMessage = { id: number } & (
+  | { kind: "report"; report: KinBattleReport }
+  | { kind: "found"; found: KinFound }
+  | { kind: "council"; council: KinCouncilResult }
+  | { kind: "auction"; auction: KinAuctionResult }
+  | { kind: "notice"; text: string }
+);
 
 export interface KinFound {
   id: number;

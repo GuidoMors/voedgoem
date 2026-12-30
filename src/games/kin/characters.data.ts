@@ -733,14 +733,14 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "The White Wave",
-        "text": "[4 [[mana]]]  - (4 [[virtue]]): Force a player to accept a barter of a selected [[treaty]].",
+        "text": "[4 [[mana]]]  - (4 [[virtue]]): Force a player to accept a barter of a selected [[treaty]], except a [[Promise Treaty]].",
         "behavior": "the-white-wave"
       }
     ],
     "notes": [
-      "Condition: You have at least 4 virtue and 4 mana. Can barter at least 1 treaty type.",
+      "Condition: You have at least 4 virtue and 4 mana. Can barter at least 1 treaty type other than Promise.",
       "Trigger: Click this ability ruletext.",
-      "On trigger: Select a player. Select a Treaty Type from a list of options of all treaties that you can barter to that player.",
+      "On trigger: Select a player. Select a Treaty Type from a list of options of all treaties that you can barter to that player, except the Promise Treaty.",
       "Payment: Pay 4 mana. Tap this character.",
       "Effect: The selected player gains a treaty of the selected type."
     ]
@@ -885,7 +885,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Trampler",
-        "text": "[1 [[mana]]]: Choose an [[army]] of 1 [[strength]] adjacent to an army you own. Deal 1 [[hit]] to it.",
+        "text": "[1 [[mana]]]: Choose an [[army]] of 1 [[strength]] adjacent to an army you own. Deal 1 [[hit]] to it. (This counts as an attack and may break [[treaty|treaties]])",
         "behavior": "trampler"
       }
     ],
@@ -893,7 +893,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
       "Condition: There is an army of strength 1 adjacent to an army you own.",
       "Trigger: Click this ability ruletext.",
       "Payment: Pay 1 mana. Tap this character.",
-      "Effect: Choose an army of strength 1 adjacent to an army you own. Deal 1 hit to it."
+      "Effect: Choose an army of strength 1 adjacent to an army you own. Deal 1 hit to it.",
+      "Extra Rules: This counts as an attack for the purpose of breaking treaties."
     ]
   },
   {
@@ -917,7 +918,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
     "notes": [
       "Condition: This character is used to declare Battle, and the attacking army survives.",
       "Trigger: Battle, after the action fully resolves.",
-      "Effect: The attacking army gains 1 strength."
+      "Effect: The attacking army gains 1 strength, up to its maximum strength. An army that is already above the maximum keeps its strength."
     ]
   },
   {
@@ -1207,7 +1208,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Arkenax, the Golden Hammer",
-        "text": "[2 [[gold]]] - (2 [[brewery|breweries]]): Transfer 1 [[strength]] from an adjacent [[army]] to your army.",
+        "text": "[2 [[gold]]] - (2 [[brewery|breweries]]): Transfer 1 [[strength]] from an adjacent [[army]] to your army. (This counts as an attack and may break [[treaty|treaties]])",
         "behavior": "arkenax-the-golden-hammer"
       }
     ],
@@ -1216,7 +1217,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
       "Trigger: Click this ability ruletext.",
       "Payment: Pay 2 gold. Tap this character.",
       "On Trigger: Select an army adjacent to an army you own.",
-      "Effect: Transfer 1 strength from the selected army to your army."
+      "Effect: Transfer 1 strength from the selected army to your army.",
+      "Extra Rules: This counts as an attack for the purpose of breaking treaties."
     ]
   },
   {
@@ -1341,7 +1343,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
       "Condition: An army is moving across a river attached to a village you own within 3 tiles.",
       "Trigger: Move, when a speed is spend by an army to move across a river edge.",
       "On Trigger: You may demand that the army's owner pay 1 gold, or decline. If you demand: They may accept or decline.",
-      "Effect: If they decline, they break all their treaties with you and pay 1 gold per treaty broken. They suffer the consequences as if the treaties were broken through Battle. If they accept: gain 1 gold.",
+      "Effect: If they decline, they break all their treaties with you, except Access Treaties, and pay 1 gold per treaty broken. They suffer the consequences as if the treaties were broken through Battle. If they accept: gain 1 gold.",
       "Extra Rules: If they cannot afford the full amount of gold needing to be paid, they pay all the gold they have in court."
     ]
   },
@@ -1515,16 +1517,17 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Rejuvenation",
-        "text": "[2 [[mana]]]: Add 1 [[strength]] to an [[army]] standing on a [[forest]].",
+        "text": "[2 [[mana]]]: Add 1 [[strength]] to an [[army]] standing on a [[forest]] or [[The Great Tree]].",
         "behavior": "rejuvenation"
       }
     ],
     "notes": [
-      "Condition: There is an army standing on a forest.",
+      "Condition: There is an army standing on a forest or The Great Tree.",
       "Trigger: Click this ability ruletext.",
-      "On Trigger: Select an army standing on a forest.",
+      "On Trigger: Select an army standing on a forest or The Great Tree.",
       "Payment: Pay 2 mana. Tap this character.",
-      "Effect: Add 1 strength to the selected army."
+      "Effect: Add 1 strength to the selected army.",
+      "Extra Rules: A forest with a tile building on it does not count as a forest. The Great Tree is the exception: it counts as a forest for this ability."
     ]
   },
   {

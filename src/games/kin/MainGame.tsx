@@ -10,6 +10,7 @@ import { AttackPanel, BattleReport, DefendPanel, ReactionPanel } from "./Battle"
 import { AbilityForm, DIRECT_ABILITIES } from "./Neutrals";
 import { AREAS, VictoryPanel } from "./Victory";
 import { CommonwealthDecision } from "./Commonwealth";
+import { useMessages } from "./messages";
 import { foundText, ReclaimPanel, SalvagePanel } from "./Archeology";
 import { councilText, CouncilPanel, LAW_TRACKS, LawCard, QuantumPanel } from "./Council";
 import { AuctionPanel, auctionText, TacticsPanel } from "./Tactics";
@@ -27,7 +28,7 @@ import { HotkeyPanel, MouseCards, useHotkeys, type HotkeyAction, type HotkeyOpti
 import { useReorder } from "./useReorder";
 import { ACTION_KEYS, BUILDING_KEYS, chosenSet, clickSource, courtOrder, FIRST_DRAW, inOrder, listKeys, sourceKey, sourceSets, TECHNOLOGY_KEYS, type Draw } from "./hotkeys";
 import { BarterComposer, BarterOfferBanner, VerdictBanner } from "./Treaties";
-import type { KinItem, KinPlaceOption, KinSnapshot, KinWorld } from "./types";
+import type { KinItem, KinMessage, KinPlaceOption, KinSnapshot, KinWorld } from "./types";
 
 const RESOURCES: { id: string; name: string; kin?: string; chapter?: string }[] = [
   ...["gold", "lumber", "stone", "food", "gear", "mana", "relic"].map(id => ({ id, name: capital(id) })),
@@ -170,10 +171,9 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   // Reinforce: the first army and then its partner; Embark: the army whose ocean tile is chosen next.
   const [pair, setPair] = useState<{ first: string; second?: string } | null>(null);
   const [embarkArmy, setEmbarkArmy] = useState<string | null>(null);
-  // Battle: the tile that is attacked, once the army is chosen; and the last battle report that was closed.
+  // Battle: the tile that is attacked, once the army is chosen.
   const [strikeTile, setStrikeTile] = useState<number | null>(null);
-  const [closedReport, setClosedReport] = useState(0);
-  // Reclaim: the tile building chosen, and the last Explore result that was closed.
+  // Reclaim: the tile building chosen.
   const [reclaimAt, setReclaimAt] = useState<string | null>(null);
   // Salvage: the building to demolish, with the cards that pay, while the resources to gain back are chosen.
   const [salvageAt, setSalvageAt] = useState<{ building: string; name: string; needed: number; cards: { kind: string; id: string }[] } | null>(null);
@@ -185,10 +185,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const [revokeWith, setRevokeWith] = useState<string | null>(null);
   const [lawTrack, setLawTrack] = useState<"rebel" | "kingdom">("rebel");
   const [openAbility, setOpenAbility] = useState<string | null>(null);
-  const [closedFound, setClosedFound] = useState(0);
-  const [closedCouncil, setClosedCouncil] = useState(0);
-  const [closedAuction, setClosedAuction] = useState(0);
-  const [closedNotice, setClosedNotice] = useState(0);
+  const { open: messages, close: closeMessages } = useMessages(`kin-messages:${window.location.hash}:${userId}`, snapshot.resultMessages ?? []);
   const [exploreChoice, setExploreChoice] = useState("warp");
   const [calcOpen, setCalcOpen] = useState(false);
   const [calc, setCalc] = useState({ target: "", action: "", character: "" });
@@ -274,7 +271,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
       embark: "No army can embark.",
       battle: "No army has an enemy to attack.",
       explore: "There is nothing to explore.",
-      reclaim: "There is no ruin to reclaim.",
+      reclaim: "You need an army on your own tile building or Vault, with a treasure or relic block on that tile.",
       craftdwarves: "You need 5 gold and a tactics deck that is not empty.",
       nomads: "None of your villages has a free snow tile next to it.",
       "ruthless-capitalists": "You need 3 tradegoods and a connected player with whom you hold no Trade Treaty.",
@@ -660,7 +657,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
     : play?.schemer ? say(play.schemer.player, "Choose whether you go last", "is choosing whether to go last")
     : play?.oppose ? say(play.oppose.leader, "Approve or decline Oppose", "is answering Oppose")
     : play?.donation ? say(play.turn, "Choose how much gold you donate", "is choosing a donation")
-    : play?.reaction ? say(play.reaction.owner, "Make your decision", "is making a decision")
+    : play?.reaction ? !play.reaction.owner ? play.reaction.title : say(play.reaction.owner, "Make your decision", "is making a decision")
     : play?.consent ? say(play.consent.owner, "Answer the request", "is answering a request")
     : play?.battle ? say(play.battle.defender, "Defend yourself: choose a general and dice", "is defending")
     : play?.auction ? say(play.turn, "Bid or fold", "is bidding")
@@ -673,7 +670,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const controlledBot = snapshot.bots.find(bot => bot.id === userId);
   const botForcePass = controlledBot && controlledBot.forcePass !== false;
   const topPlain = (label: string, props: ButtonHTMLAttributes<HTMLButtonElement>) => <TopButton ref={passButton} label={label} {...props} />;
-  const deciding = !!play && (!!play.barter || !!play.battle || !!play.council || !!play.auction || !!play.quantum || !!play.consent);
+  const deciding = !!play && (!!play.barter || !!play.battle || !!play.council || !!play.auction || !!play.quantum || !!play.consent || !!play.reaction);
   const passing = !myTurn && !!play?.forcePass?.includes(userId);
   const passLabel = controlledBot ? botForcePass ? "Turn off force pass" : "Force pass" : play?.autoEventPass ? "Auto pass" : myTurn ? "Pass" : passing ? "Stop passing" : "Force pass";
   const topButton = chapterDecision ? topPlain(explorationPlacing ? "Placing ruins" : empirePlacing ? "Placing villages" : "Decision pending", { disabled: true })
@@ -704,8 +701,16 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
     ...(play?.thrall ? [`Chosen Thrall: ${characterName(play.thrall)}.`] : []),
     ...(play?.predictions ?? []).map(entry => `Calculators: ${names[entry.target] ?? entry.target} will ${cardDef(entry.action)?.name ?? entry.action} with ${characterName(entry.character)}.`)
   ];
-  const report = play?.report && play.report.id !== closedReport ? play.report : null;
-  const fought = !!report && [report.attacker.player, report.defender.player].includes(userId);
+  // A Battle you fought opens by itself, one at a time; everything else is a short message at the top.
+  const inWindow = (message: KinMessage) => message.kind === "report" && (message.id === openedReport || [message.report.attacker.player, message.report.defender.player].includes(userId));
+  const shown = messages.find(message => message.id === openedReport && message.kind === "report") ?? messages.find(inWindow);
+  const toasts = messages.filter(message => !inWindow(message));
+  const messageText = (message: KinMessage): ReactNode => message.kind === "report"
+    ? <><strong>{names[message.report.attacker.player]}</strong> attacked <strong>{names[message.report.defender.player]}</strong>. <button type="button" className="k-link" onClick={() => setOpenedReport(message.id)}>See the result</button></>
+    : message.kind === "auction" ? auctionText(message.auction, world, names)
+    : message.kind === "council" ? councilText(message.council, world.lawList ?? [])
+    : message.kind === "found" ? foundText(message.found, names[message.found.player] ?? "?")
+    : message.text;
   const consent = play?.consent;
   const consentTexts = consent && (consent.plea
     ? { title: "Merciful Plea", mine: `${names[consent.player] ?? "?"} pleads for mercy through Qumono: pay 2 gold, or cancel your attack.`, theirs: "answer Qumono's Merciful Plea", yes: "Pay 2 gold", no: "Cancel the attack" }
@@ -788,11 +793,10 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
           <Choices label="Bring along on the next step" options={carryKinds.map(kind => ({ id: kind, label: `${capital(kind)} block`, icon: kind }))} value={[...carrying]} onChange={id => setLeave(toggled(leave, id) as typeof leave)} />
         </div>}
         {promised && <div className="k-toast k-slab" role="status"><p>{promised}</p></div>}
-        {report && !fought && report.id !== openedReport && <Toast onClose={() => setClosedReport(report.id)}><strong>{names[report.attacker.player]}</strong> attacked <strong>{names[report.defender.player]}</strong>. <button type="button" className="k-link" onClick={() => setOpenedReport(report.id)}>See the result</button></Toast>}
-        {play?.auctionResult && play.auctionResult.id !== closedAuction && <Toast onClose={() => setClosedAuction(play.auctionResult!.id)}>{auctionText(play.auctionResult, world, names)}</Toast>}
-        {play?.notice && play.notice.id !== closedNotice && <Toast onClose={() => setClosedNotice(play.notice!.id)}>{play.notice.text}</Toast>}
-        {play?.councilResult && play.councilResult.id !== closedCouncil && <Toast onClose={() => setClosedCouncil(play.councilResult!.id)}>{councilText(play.councilResult, world.lawList ?? [])}</Toast>}
-        {play?.found && play.found.id !== closedFound && <Toast onClose={() => setClosedFound(play.found!.id)}>{foundText(play.found, names[play.found.player] ?? "?")}</Toast>}
+        {toasts.length > 0 && <div className="k-messages">
+          {toasts.map(message => <Toast key={message.id} onClose={() => closeMessages(message.id)}>{messageText(message)}</Toast>)}
+        </div>}
+        {toasts.length > 2 && <button type="button" className="k-toast k-slab k-close-all" onClick={() => closeMessages(...toasts.map(message => message.id))}>Close all {toasts.length} messages</button>}
       </div>
 
       <footer className={`kin-main-bottom ${collapsed.bottom ? "collapsed" : ""}`} style={cssVars({ "--kin": kinColor(selectedKin), "--ink": kinInk(selectedKin) })} aria-label={`Court of ${selected?.username ?? "?"}`}>
@@ -855,10 +859,10 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
       {!chapterDecision && play?.council && <CouncilPanel council={play.council} laws={world.lawList ?? []} names={names} userId={userId} onVote={(law, grand) => send({ type: "vote", law, ...(grand ? { grand: true } : {}) })} onRoyalEnact={(law, track) => send({ type: "royalEnact", law, track })} />}
       {!chapterDecision && play?.quantum && <QuantumPanel quantum={play.quantum} laws={world.lawList ?? []} subterfuge={world.subterfugeList ?? []} names={names} userId={userId} onChoose={cards => send({ type: "quantum", cards })} />}
       {play?.battle?.defender === userId && myId === userId && !play.battle.round && !play.consent && <DefendPanel battle={play.battle} names={names}
-        onConfirm={(general, dice, smite, predict, plea) => send({ type: "battleRespond", general, dice, ...(smite ? { smite: true } : {}), ...(predict !== undefined ? { predict } : {}), ...(plea ? { plea: true } : {}) })}
+        onConfirm={(general, dice, smite, predict, plea, counterattack) => send({ type: "battleRespond", general, dice, ...(smite ? { smite: true } : {}), ...(predict !== undefined ? { predict } : {}), ...(plea ? { plea: true } : {}), ...(counterattack ? { counterattack: true } : {}) })}
         onFlee={tile => send({ type: "flee", tile })} />}
       {play?.reaction && <ReactionPanel key={`${play.reaction.kind}-${play.reaction.owner}-${play.reaction.title}`} reaction={play.reaction} round={play.battle?.round} world={world} userId={userId} names={names} onAnswer={choices => send({ type: "reactionRespond", choices })} />}
-      {report && (fought || report.id === openedReport) && <BattleReport report={report} world={world} names={names} userId={userId} onClose={() => setClosedReport(report.id)} />}
+      {shown?.kind === "report" && <BattleReport key={shown.id} report={shown.report} world={world} names={names} userId={userId} onClose={() => closeMessages(shown.id)} />}
       {result && <Popup title={`${names[result.winner] ?? "?"} wins the game`} sub={`Round ${result.round}`} tone="expansion" aside="Show the result" footer={isHost && <Btn primary onClick={() => send({ type: "abort" })}>Back to the lobby</Btn>}>
         <p>{result.reason} {chapterName(result.chapter)} was won in round {result.round}.</p>
         {victory!.history.length > 0 && <ol className="k-list">{victory!.history.map((entry, index) => <li key={index}>{chapterName(entry.chapter)}: {names[entry.winner] ?? "?"} in round {entry.round}</li>)}</ol>}

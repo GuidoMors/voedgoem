@@ -145,6 +145,10 @@ Kin test bots default to **Force pass**. Host controls show the current mode sep
 
 The Force pass button while controlling a bot uses that same persistent mode: enabling it passes the bot's current turn when it is on turn, even with Autopilot off. The mode stays enabled across phases until turned off from the bot's view or host controls. Further automatic turns still require Autopilot.
 
+### Messages
+
+Results and announcements come from `snapshot.resultMessages`; `useMessages` in `messages.ts` keeps the ones a player closed in the browser. A new message never replaces one that is still open. A Battle you fought opens as a window, one at a time; all others are stacked at the top, with a button to close them all from three on.
+
 ### Hotkeys
 
 Every action and event card has a hotkey (`ACTION_KEYS` in `hotkeys.ts`), unique within its phase and shown on the card. A new action card needs a key there; `hotkeys.test.ts` fails without one. The list to the right of the tiles (`HotkeyPanel.tsx`) lies on the plane of the World board: it moves and zooms with it, and is only visible when it is dragged into view. While it is in view the board does not move to a target by itself. It shows the actions of the current phase, greyed out with a reason when they cannot be used. Clicking an action card starts the same flow as its key. Hotkeys work on every board, but not while typing or while a window is open.
@@ -208,3 +212,12 @@ Everybody except display accounts can save and load. Saving happens entirely in 
 In the file players are `@name`, tiles are `row 5, column 6` and the board is a letter map. New state fields end up in the file by themselves; a new field that holds a tile number needs its key in `TILE_KEYS` to be readable. `saveFile.test.ts` saves and loads games in every mode and chapter and compares them with the original.
 
 Loading reads the file in the browser, asks who takes each seat, and sends the game to `POST /api/lobbies/:id/load`. The server checks it and replaces the game for everyone.
+
+## Subterfuge cards
+
+Nobody else may notice that a player could play a subterfuge card, so the choice is always part of an answer that they give anyway:
+a secret button in the Barter form, in the received offer (`SecretCards` in `Treaties.tsx`) and in the Defend window.
+`subterfuge.ts` repeats the barter conditions of the server; change both together.
+
+**To fix later:** Retaliation does not follow this rule yet. When somebody holds it, the others see "Waiting for a possible response",
+which gives the card away. See "Subterfuge cards" in the [server guide](../../../../voedgoem-server/src/games/kin/README.md).

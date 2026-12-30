@@ -83,7 +83,7 @@ Their society revolves around trade, economic deals, and business. Always busine
 > Condition: An army is moving across a river attached to a village you own within 3 tiles.
 > Trigger: Move, when a speed is spend by an army to move across a river edge.
 > On Trigger: You may demand that the army's owner pay 1 gold, or decline. If you demand: They may accept or decline.
-> Effect: If they decline, they break all their treaties with you and pay 1 gold per treaty broken. They suffer the consequences as if the treaties were broken through Battle. If they accept: gain 1 gold.
+> Effect: If they decline, they break all their treaties with you, except Access Treaties, and pay 1 gold per treaty broken. They suffer the consequences as if the treaties were broken through Battle. If they accept: gain 1 gold.
 > Extra Rules: If they cannot afford the full amount of gold needing to be paid, they pay all the gold they have in court.
 
 ## Anvatsio | Master of Coin | Discovery | 2 power

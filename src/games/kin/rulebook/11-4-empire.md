@@ -15,7 +15,7 @@ Neutral Villages: In natural order each player adds a neutral village to the wor
 Neutral Armies: Put an army of 4 strength owned by the City States on each neutral village.
 Neutral Cities: None are present at the start of this chapter. Every player can use the Neutral City blueprint during this chapter to [[Build]] a neutral city on a neutral village they own.
 
-Cards (public): Unify, Surpress, Demagogue, Neutral City blueprint
+Cards (public): Unify, Suppress, Demagogue, Neutral City blueprint
 
 ## Neutral Village | building blueprint | ⬢ | 🏘
 > Resource cost: cannot be built
@@ -48,7 +48,7 @@ Cards (public): Unify, Surpress, Demagogue, Neutral City blueprint
 > Effect: Take ownership of the selected neutral village or city and the army standing on it.
 > Extra rules: The garrison does not count. The neutral village or city can be owned by the City States or by another player. You may go over your army limit this way.
 
-## Surpress | action card
+## Suppress | action card
 > Id: surpress
 > Parameters: authority-cost=1, strength-gain=1
 > Short description: Spend 1 [[authority]] to increase the strength of an [[army]] on a [[Barracks]] or a building on which you can [[Recruit]].

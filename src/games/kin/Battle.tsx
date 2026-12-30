@@ -98,12 +98,13 @@ export function ReactionPanel({ reaction, round, world, userId, names, onAnswer 
   const count = (id: string) => picked.filter(entry => entry === id).length;
   const setCount = (id: string, amount: number) => setPicked(current => [...current.filter(entry => entry !== id), ...Array<string>(amount).fill(id)]);
   const toggle = (id: string) => setPicked(current => current.includes(id) ? current.filter(entry => entry !== id) : reaction.max === 1 ? [id] : current.length < reaction.max ? [...current, id] : current);
-  const waiting = `Waiting for ${names[reaction.owner] ?? reaction.owner}`;
+  // Without an owner, who may respond is a secret.
+  const waiting = reaction.owner ? `Waiting for ${names[reaction.owner] ?? reaction.owner}` : reaction.title;
   return (
-    <Popup title={reaction.title} sub={mine ? "Your decision" : waiting} tone="control" attention={mine} aside={mine ? "Choose" : waiting} width={round ? 860 : 680}
+    <Popup title={reaction.title} sub={mine ? "Your decision" : reaction.owner ? waiting : undefined} tone="control" attention={mine} aside={mine ? "Choose" : reaction.owner ? waiting : "Please wait"} width={round ? 860 : 680}
       footer={mine && <Btn primary off={picked.length < reaction.min && `Choose ${reaction.min} first`} disabled={picked.length > reaction.max} onClick={() => { onAnswer(picked); setPicked([]); }}>{picked.length === 0 && reaction.min === 0 ? "Decline" : "Confirm"}</Btn>}>
       {round && <div className="k-sides"><Side label="Attacker" side={round.report.attacker} names={names} world={world} /><Side label="Defender" side={round.report.defender} names={names} world={world} /></div>}
-      <p>{reaction.text}</p>
+      <p>{reaction.owner ? reaction.text : "The game goes on in a moment."}</p>
       {mine && amounts && <>
         <PickedSlots picked={Object.fromEntries(reaction.options.map(option => [option.id, count(option.id)]))} needed={reaction.max} />
         <div className="k-res-row">{reaction.options.map(option => <ResourceTile key={option.id} id={option.id} value={count(option.id)} max={reaction.max} label={`Reclaim ${option.id}`} onChange={value => setCount(option.id, value)} />)}</div>
@@ -114,9 +115,10 @@ export function ReactionPanel({ reaction, round, world, userId, names, onAnswer 
 }
 
 // The defender may tap a Control character as their general, then chooses the dice. Znort's Cowardly lets them flee instead.
-export function DefendPanel({ battle, names, onConfirm, onFlee }: { battle: KinBattle; names: Names; onConfirm: (general: string | null, dice: KinDiceChoice, smite: boolean, predict?: number, plea?: boolean) => void; onFlee: (tile: number) => void }) {
+export function DefendPanel({ battle, names, onConfirm, onFlee }: { battle: KinBattle; names: Names; onConfirm: (general: string | null, dice: KinDiceChoice, smite: boolean, predict?: number, plea?: boolean, counterattack?: boolean) => void; onFlee: (tile: number) => void }) {
   const [general, setGeneral] = useState<KinMoveSource | null>(null);
   const [pleading, setPleading] = useState(false);
+  const [counter, setCounter] = useState(false);
   const [guess, setGuess] = useState("");
   const [smiting, setSmiting] = useState(false);
   const [fleeTile, setFleeTile] = useState("");
@@ -129,7 +131,7 @@ export function DefendPanel({ battle, names, onConfirm, onFlee }: { battle: KinB
   return (
     <Popup title={`${names[battle.attacker] ?? battle.attacker} attacks you!`} sub={`Battle on ${tileLabel(battle.tile)}`} tone="control" aside="Defend" footer={<>
       {flee.length > 0 && <Btn off={fleeTile === "" && "Choose a tile to flee to first"} onClick={() => onFlee(Number(fleeTile))}>Flee (taps Znort)</Btn>}
-      <Btn primary off={diceOff(total, pool)} onClick={() => onConfirm(general?.id ?? null, dice, smiting, general?.id === "liangzhuge" && guess !== "" ? Number(guess) : undefined, general?.id === "qumono" && pleading)}>Defend</Btn>
+      <Btn primary off={diceOff(total, pool)} onClick={() => onConfirm(general?.id ?? null, dice, smiting, general?.id === "liangzhuge" && guess !== "" ? Number(guess) : undefined, general?.id === "qumono" && pleading, counter)}>Defend</Btn>
     </>}>
       <Choices label="Your general" value={general?.id ?? ""} options={[{ id: "", label: "No general" }, ...battle.generals.map(source => ({ id: source.id, label: `${source.name} · ${source.power}` }))]} onChange={id => choose(battle.generals.find(source => source.id === id) ?? null)} />
       <p className="k-note">Tap a Control character to add its power. A general can be taken hostage.</p>
@@ -138,6 +140,7 @@ export function DefendPanel({ battle, names, onConfirm, onFlee }: { battle: KinB
       {pool > 0 && <DiceChooser pool={pool} kinds={battle.dice} value={dice} onChange={setDice} />}
       {battle.predict && general?.id === "liangzhuge" && <PredictInput value={guess} onChange={setGuess} />}
       {battle.plea && general?.id === "qumono" && <div className="k-chips"><Toggle on={pleading} onClick={() => setPleading(!pleading)}>Merciful Plea: pay 2 mana; the attacker pays 2 gold or cancels</Toggle></div>}
+      {battle.counterattack && <section><h4 className="k-caps">Secret · only you see this</h4><div className="k-chips"><Toggle on={counter} onClick={() => setCounter(!counter)}>Play Counterattack: the attacking army loses 3 strength before the dice are rolled</Toggle></div></section>}
       {flee.length > 0 && <Choices label="Znort can flee to" value={fleeTile} options={flee.map(tile => ({ id: String(tile), label: capitalize(tileLabel(tile)) }))} onChange={setFleeTile} />}
     </Popup>
   );

@@ -12,6 +12,6 @@ First you setup the world board:
 ## Rounds & Phases
 Each round goes through four phases:
 - event phase: where events that affect everyone happen.
-- discovery phase: where you move around ayour armies, research technologies, and barter with other players.
+- discovery phase: where you move around your armies, research technologies, and barter with other players.
 - expansion phase: where you build buildings and deploy armies.
 - control phase: where your armies recruit, battle and harvest.
