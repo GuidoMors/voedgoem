@@ -1,8 +1,8 @@
 # Repository Handoff
 
-## On `feature/kin-speed`: faster Kin updates
+## Session close: faster Kin updates
 
-- Not merged yet. Deploy the server and the frontend together: with only one of them new, saving a Kin game fails. No migrations.
+- Merged from `feature/kin-speed`. The server and the frontend have to be live together: with only one of them new, saving a Kin game fails. No migrations.
 - What is the same for all players is worked out once per update, the choices of a turn only go to the player on turn, and the save data is only sent on request. `GET /api/lobbies/:id/save` gives the browser the game when somebody saves.
 
 ## Session close: Kin fixes after the review, and secret subterfuge cards
