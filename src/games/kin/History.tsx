@@ -3,7 +3,7 @@ import { api } from "../../api";
 import { HistoryContext } from "../../components/HistoryPanel";
 import { KIN_NAMES, chapterName, kinOfPlayer } from "./labels";
 import { downloadSave, historyParts, readSave, type LoadedFile } from "./saveFile";
-import type { KinHistoryEntry, KinSnapshot } from "./types";
+import type { KinHistoryEntry, KinSaveData, KinSnapshot } from "./types";
 import { Btn, Choices, Popup, capital } from "./ui";
 import { kinColor } from "./colors";
 
@@ -38,10 +38,14 @@ export function HistoryLog({ entries, names, userId, player }: { entries: KinHis
   </section>)}</div>;
 }
 
-function SaveButton({ snapshot, primary }: { snapshot: KinSnapshot; primary?: boolean }) {
-  return <Btn primary={primary} title="Downloads the game as a file. The file shows the secrets of all players." onClick={() => {
-    try { downloadSave(snapshot); } catch (error) { window.alert(message(error)); }
-  }}>Save game</Btn>;
+function SaveButton({ lobbyId, primary }: { lobbyId: string; primary?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try { downloadSave(await api<KinSaveData>(`/api/lobbies/${encodeURIComponent(lobbyId)}/save`)); } catch (error) { window.alert(message(error)); }
+    setBusy(false);
+  };
+  return <Btn primary={primary} off={busy && "Saving…"} title="Downloads the game as a file. The file shows the secrets of all players." onClick={() => void save()}>Save game</Btn>;
 }
 
 // Who can take a seat: everybody who is in the lobby now, and the test bots.
@@ -80,7 +84,7 @@ function LoadPopup({ file, snapshot, lobbyId, onClose, onLoaded }: { file: Loade
     }
   };
   return <Popup title="Load game" sub={`${chapterName(file.chapter)} · ${place(file.round, file.phase)}${file.savedAt && !Number.isNaN(Date.parse(file.savedAt)) ? ` · saved ${new Date(file.savedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}` : ""}`} onClose={onClose} footer={<>
-    {running && <SaveButton snapshot={snapshot} />}
+    {running && <SaveButton lobbyId={lobbyId} />}
     <Btn onClick={onClose}>Cancel</Btn>
     <Btn primary off={busy ? "Loading…" : open > 0 && "Choose a player for every seat"} onClick={() => void load()}>{running ? "Replace this game" : "Load game"}</Btn>
   </>}>
@@ -132,7 +136,7 @@ export function KinHistory({ snapshot, userId, isDisplay, lobbyId }: { snapshot:
   const leave = () => { if (!document.querySelector(".k-load-seats")) close(); };
   return <Popup title="History" sub="What happened in this game" onClose={leave} width={820} footer={isDisplay ? undefined : <>
     <LoadGame snapshot={snapshot} lobbyId={lobbyId} onLoaded={close} />
-    <SaveButton snapshot={snapshot} primary />
+    <SaveButton lobbyId={lobbyId} primary />
   </>}>
     <Choices label="Player" hideLabel value={player} onChange={setPlayer} options={[{ id: "", label: "Everyone" }, ...snapshot.seats.map(seat => ({
       id: seat.id, label: seat.username, color: snapshot.world ? kinColor(kinOfPlayer(snapshot.world, seat.id)) : undefined

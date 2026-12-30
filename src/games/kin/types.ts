@@ -28,6 +28,15 @@ export interface KinHistoryEntry {
   secret?: string;
 }
 
+// Everything a save file needs, secrets included. The server only sends it to somebody who saves the game.
+export interface KinSaveData {
+  round: number;
+  seats: { id: string; username: string }[];
+  world: Pick<KinWorld, "board" | "buildings" | "armies" | "items">;
+  history: KinHistoryEntry[];
+  save: Record<string, unknown>;
+}
+
 export interface KinSnapshot extends BaseSnapshot {
   game: "kin";
   // The chapter and its leader only matter in a short game.
@@ -42,8 +51,6 @@ export interface KinSnapshot extends BaseSnapshot {
   eventCount: number;
   history?: KinHistoryEntry[];
   resultMessages?: KinMessage[];
-  // The parts of the game that only a save file needs, secrets included; null when there is nothing to save.
-  save?: Record<string, unknown> | null;
   victory: KinVictory | null;
   world: KinWorld | null;
 }

@@ -1,5 +1,5 @@
 import { COLS, ROWS, cornersOf } from "./geometry";
-import type { KinHistoryEntry, KinSnapshot } from "./types";
+import type { KinHistoryEntry, KinSaveData } from "./types";
 
 // Save files are made and read here, in the browser. The file is the whole state of the game as readable JSON:
 //
@@ -73,11 +73,11 @@ function convert(value: Json, key: string, text: (value: string, key: string) =>
 }
 
 /** The content of a save file for the game as it is now. */
-export function createSave(snapshot: KinSnapshot, savedAt = new Date()): Dict {
-  const { save, world } = snapshot;
+export function createSave(data: KinSaveData, savedAt = new Date()): Dict {
+  const { save, world } = data;
   if (!save || !world) throw new Error("There is no game to save yet.");
   const names = new Map<string, string>();
-  for (const { id, username } of snapshot.seats) names.set(id, [...names.values()].includes(username) ? `${username}_${names.size + 1}` : username);
+  for (const { id, username } of data.seats) names.set(id, [...names.values()].includes(username) ? `${username}_${names.size + 1}` : username);
   // Ids stand alone, or next to one of these signs: "court:<id>", "<id>><id>".
   const ids = new RegExp(`(^|[:>|])(${[...names.keys()].map(escape).join("|") || "(?!)"})(?=$|[:>|])`, "g");
   const inProse = new RegExp(`\\{(${[...names.keys()].map(escape).join("|") || "(?!)"})\\}`, "g");
@@ -116,7 +116,7 @@ export function createSave(snapshot: KinSnapshot, savedAt = new Date()): Dict {
     setup: toFile(setupRest),
     other: toFile(rest),
     randomNumbers: rng,
-    history: toFile((snapshot.history ?? []).map(({ id: _id, ...entry }) => entry))
+    history: toFile(data.history.map(({ id: _id, ...entry }) => entry))
   } as Dict;
 }
 
@@ -250,15 +250,15 @@ export function stringify(value: Json, indent = ""): string {
   return lines.length ? `${open}\n${lines.join(",\n")}\n${indent}${close}` : open + close;
 }
 
-export const saveFileName = (snapshot: Pick<KinSnapshot, "round">, now = new Date()) =>
-  `kin-round-${snapshot.round}-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}.json`;
+export const saveFileName = (data: Pick<KinSaveData, "round">, now = new Date()) =>
+  `kin-round-${data.round}-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}.json`;
 
 /** Downloads the game as a file. Nothing is asked from or sent to the server. */
-export function downloadSave(snapshot: KinSnapshot) {
-  const url = URL.createObjectURL(new Blob([stringify(createSave(snapshot))], { type: "application/json" }));
+export function downloadSave(data: KinSaveData) {
+  const url = URL.createObjectURL(new Blob([stringify(createSave(data))], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = saveFileName(snapshot);
+  link.download = saveFileName(data);
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

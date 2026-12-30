@@ -8,7 +8,7 @@ import { createState, dispatch } from "../../../../voedgoem-server/src/games/kin
 import type { KinState } from "../../../../voedgoem-server/src/games/kin/types";
 import { matchSeats } from "./History";
 import { createSave, historyParts, readSave, stringify } from "./saveFile";
-import type { KinSnapshot } from "./types";
+import type { KinSaveData } from "./types";
 
 // "Bot 1" and "Bot 10" check that a name inside another name is not mixed up; "gold" is also the name of a resource.
 const NAMES: Record<string, string> = { "bot-1": "Bot 1", "bot-10": "Bot 10", u7: "gold" };
@@ -32,8 +32,8 @@ function step(state: KinState): boolean {
   return false;
 }
 // As it arrives in the browser.
-const snapshotOf = (state: KinState, viewer = "u7") => JSON.parse(JSON.stringify(kin.snapshot(state, viewer, new Set(state.order)))) as KinSnapshot;
-const toText = (state: KinState) => stringify(createSave(snapshotOf(state)) as never);
+const saveOf = (state: KinState) => JSON.parse(JSON.stringify(kin.save!(state))) as KinSaveData;
+const toText = (state: KinState) => stringify(createSave(saveOf(state)) as never);
 const same = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => [name, id]));
 const load = (text: string, playerOf = same, users = people) => kin.load!(JSON.parse(JSON.stringify(readSave(text).toGame(playerOf))), users, { userId: "u7", username: "gold" });
 function loaded(text: string, playerOf = same, users = people): KinState {
@@ -86,7 +86,7 @@ test("the file is readable: names, tiles and one line per building instead of id
   assert.match(text, /^ {4}\{ "id": "b\d+", "def": "[a-z-]+", "owner": "@.+", "kind": "tile", "tile": "row \d+, column \d+" \},?$/m);
   assert.match(text, /^ {6}"~ /m);
   assert.doesNotMatch(text, /bot-1|"u7"|:u7/);
-  assert.deepEqual(JSON.parse(text), JSON.parse(JSON.stringify(createSave(snapshotOf(state), new Date(JSON.parse(text).savedAt as string)))));
+  assert.deepEqual(JSON.parse(text), JSON.parse(JSON.stringify(createSave(saveOf(state), new Date(JSON.parse(text).savedAt as string)))));
 });
 
 test("other people can take over the seats", () => {

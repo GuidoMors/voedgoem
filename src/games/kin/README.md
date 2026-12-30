@@ -207,7 +207,7 @@ Worksites adjacent to plains use the Rice Field icon 🌾 rather than the defaul
 
 `History.tsx` fills the top menu's History tab once a game has started. It shows `snapshot.history`, newest first, with a player filter. Lines come from the server (`history.ts` there). `{id}` in a line stands for a player; `secret` is only shown to the player of the line.
 
-Everybody except display accounts can save and load. Saving happens entirely in the browser: `saveFile.ts` combines the snapshot with `snapshot.save` (the parts of the state the game itself does not need to show) and downloads readable JSON. Nothing is stored on the server and there is no autosave. This was the user's choice, and so was a fully editable file that shows the secrets of all players.
+Everybody except display accounts can save and load. The Save button asks `GET /api/lobbies/:id/save` for the whole game (`saveData` in the server's `saves.ts`); `saveFile.ts` turns that into readable JSON and downloads it. The game is not in the snapshots, because it made every update larger for everybody. Nothing is stored on the server and there is no autosave. This was the user's choice, and so was a fully editable file that shows the secrets of all players.
 
 In the file players are `@name`, tiles are `row 5, column 6` and the board is a letter map. New state fields end up in the file by themselves; a new field that holds a tile number needs its key in `TILE_KEYS` to be readable. `saveFile.test.ts` saves and loads games in every mode and chapter and compares them with the original.
 
