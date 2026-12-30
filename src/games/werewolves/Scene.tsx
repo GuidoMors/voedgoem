@@ -65,12 +65,14 @@ function useSky(time: TimeOfDay, word: string): Sky {
 const Glow = ({ className }: { className: string }) => <div className={`ww-sky-glow ${className}`}><span /><span /><span /></div>;
 
 /** The snowy landscape that fills the page behind the village, with the sun or the moon. */
-export function Scene({ time, word, className = "", sunset = false, children }: {
+export function Scene({ time, word, className = "", sunset = false, opening = false, children }: {
   time: TimeOfDay;
   word: string;
   className?: string;
   /** Evening in the lobby: the sun still stands above the night colours. */
   sunset?: boolean;
+  /** Someone just opened this page: the sun or the moon still has to rise. */
+  opening?: boolean;
   children: (disc: ReactNode) => ReactNode;
 }) {
   const sky = useSky(time, word);
@@ -84,9 +86,9 @@ export function Scene({ time, word, className = "", sunset = false, children }: 
       <div className={`ww-disc ${kind}`} style={{ transform: `rotate(${-turn}deg)` }}><span className={wordClass(text)}>{text}</span></div>
     </div>;
   };
-  return <div className={`ww-scene ${className}`} style={{ "--ww-turn": `${TURN_SECONDS}s` } as CSSProperties}>
+  return <div className={`ww-scene ${className}${opening ? " opening" : ""}`} style={{ "--ww-turn": `${TURN_SECONDS}s` } as CSSProperties}>
     <div className={`ww-sky${sunset ? " evening" : ""}`} aria-hidden="true">
-      {sunset ? <Glow className="sunset" /> : sky.moving && <><Glow className="sunset" /><Glow className="sunrise" /></>}
+      {sunset ? <Glow className="sunset" /> : (sky.moving || opening) && <><Glow className="sunset" /><Glow className="sunrise" /></>}
       {!sunset && <>{wheel("sun", sky.turn)}{wheel("moon", sky.turn + 180)}</>}
       <svg className="ww-land" viewBox="-2400 0 7200 400"><path className="back" d={FOREST_BACK} /><path className="front" d={FOREST_FRONT} /><path className="ground" d={SNOWFIELD} /></svg>
       <div className="ww-ground" />

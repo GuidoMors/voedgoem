@@ -61,12 +61,12 @@ const HouseArt = memo(function HouseArt({ shape, marks, signUrl, lightDelay }: {
   </svg>;
 });
 
-function House({ snapshot, house, index, x, y }: { snapshot: WerewolvesSnapshot; house: HouseView; index: number; x: number; y: number }) {
+function House({ snapshot, house, index, seat, x, y }: { snapshot: WerewolvesSnapshot; house: HouseView; index: number; /** Place along the ring, from 0 to 1. */ seat: number; x: number; y: number }) {
   const { alive, glow, role, faction, status } = house;
   const className = ["ww-house", alive ? "" : "dead", glow ? `glow-${glow}` : "", house.size ?? "", house.windows ? `windows-${house.windows}` : "",
     house.isYou ? "you" : "", house.victim ? "victim" : ""].filter(Boolean).join(" ");
   const signInfo = house.sign && snapshot.roleCatalog.find(item => item.id === house.sign);
-  const style = { left: `${x}%`, top: `${y}%` };
+  const style = { left: `${x}%`, top: `${y}%`, "--seat": seat } as CSSProperties;
   const facts = [...house.facts, role ? roleName(snapshot, role) : "", status?.text ?? ""].filter(Boolean);
   const label = `${house.onPick && house.verb ? `${house.verb} ` : ""}${house.isYou ? `${house.name} (you)` : house.name}${facts.length ? `, ${facts.join(", ")}` : ""}`;
   const content = <>
@@ -107,7 +107,7 @@ const Rings = memo(function Rings({ size }: { size: VillageSize }) {
       <ellipse className="ww-glow" cx={width / 2} cy={fireY} rx={phone ? 125 : 170} ry={phone ? 92 : 100} fill={`url(#${id}glow)`} />
     </g>
     <g clipPath={`url(#${id}snow)`}>
-      {rings.map((ring, i) => <ellipse key={i} className="ww-ring" {...ring} />)}
+      {rings.map((ring, i) => <ellipse key={i} className="ww-ring" style={{ "--ring": i } as CSSProperties} {...ring} />)}
       {rings.slice(0, FIRELIT_RINGS).map((ring, i) => <ellipse key={`lit-${i}`} className="ww-ring lit" style={{ "--ring": i } as CSSProperties} {...ring} />)}
     </g>
   </svg>;
@@ -145,8 +145,8 @@ export function Village({ snapshot, houses, size, freePlots = 0, children }: {
       </div>
       {children}
     </div>
-    {houses.map((house, index) => <House key={house.id} snapshot={snapshot} house={house} index={index} x={spots[index].x} y={spots[index].y} />)}
-    {spots.slice(houses.length).map((spot, index) => <div key={`free-${index}`} className="ww-house ww-plot" style={{ left: `${spot.x}%`, top: `${spot.y}%` }}>
+    {houses.map((house, index) => <House key={house.id} snapshot={snapshot} house={house} index={index} seat={index / count} x={spots[index].x} y={spots[index].y} />)}
+    {spots.slice(houses.length).map((spot, index) => <div key={`free-${index}`} className="ww-house ww-plot" style={{ left: `${spot.x}%`, top: `${spot.y}%`, "--seat": (houses.length + index) / count } as CSSProperties}>
       <svg className="ww-house-art" aria-hidden="true" viewBox="0 0 120 104"><path d="M26 100 V58 L12 60 L60 14 L108 60 L94 58 V100Z" /></svg>
       <span>Free</span>
     </div>)}

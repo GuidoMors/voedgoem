@@ -641,6 +641,22 @@
   letter-spacing: 0;
 }
 
+/* The sunset or sunrise that plays when someone opens the lobby or a running game. Everything starts elsewhere and ends where it belongs. */
+@keyframes ww-open-colors { from { --ww-sky: #b9ced3; --ww-back: #7f9ba3; --ww-front: #33505a; --ww-ground: #e9efee; --ww-carve: #cddadb; } }
+@keyframes ww-open-colors-day { from { --ww-sky: #1c3158; --ww-back: #16294a; --ww-front: #0c1730; --ww-ground: #34527a; --ww-carve: #4a6a93; } }
+@keyframes ww-open-turn { from { rotate: -180deg; } }
+@keyframes ww-open-turn-back { from { rotate: 180deg; } }
+@keyframes ww-open-spark { from { opacity: 0; scale: .4; } }
+@keyframes ww-open-sun-across { from { translate: calc(-50vw - var(--ww-disc) / 2) 0; } }
+@keyframes ww-open-sun-down { 0% { transform: translateY(60px); } 50% { transform: translateY(-52px); } }
+@keyframes ww-open-fade { from { opacity: 0; } }
+@keyframes ww-open-grow { from { scale: 0; } }
+@keyframes ww-open-ring { from { opacity: 0; scale: .7; } }
+@keyframes ww-open-house { from { opacity: 0; translate: 0 26px; scale: .3; } }
+@keyframes ww-open-light { from { fill: var(--ww-roof); } }
+@keyframes ww-open-left { from { translate: calc(-100% - 40px) 0; } }
+@keyframes ww-open-right { from { translate: calc(100% + 40px) 0; } }
+@keyframes ww-open-up { from { opacity: 0; translate: 0 60px; } }
 @keyframes ww-flame {
   0%, 100% { transform: scale(1, 1); }
   40% { transform: scale(.95, 1.07); }
@@ -840,6 +856,11 @@ body[data-game="werewolves"] {
     color: #14233f;
     text-align: center;
     text-shadow: none;
+  }
+  /* The links stand beside the brand, like in the other games; the profile and Leave stay on the right. */
+  @media (min-width: 701px) {
+    & .topbar .brand { margin-right: 24px; }
+    & .topbar .menu { flex: 1; min-width: 0; }
   }
   @media (max-width: 700px) {
     & .topbar {
@@ -1046,6 +1067,45 @@ body[data-game="werewolves"] {
   }
   &[data-ww-turning] .ww-disc-front.risen {
     transition: opacity calc(var(--ww-turn) * .1) linear;
+  }
+
+  /* Opening the lobby or a running game. The last of these ends within OPENING_SECONDS. */
+  .ww-scene.opening {
+    overflow: clip;
+    animation: ww-open-colors 2.6s .3s ease-in-out both;
+
+    &.ww-lobby .ww-disc { animation: ww-open-sun-across 2.5s .1s linear both, ww-open-sun-down 2.5s .1s cubic-bezier(.45, 0, .75, 1) both; }
+    &.ww-lobby .ww-disc h1 { animation: ww-open-fade .5s 2.5s both; }
+    /* In a game the sun and the moon turn around the village, as at nightfall and daybreak. */
+    &.ww-game .ww-wheel { animation: ww-open-turn 2.6s .1s cubic-bezier(.4, .05, .4, 1) both; }
+    &.ww-game .ww-wheel .ww-disc { animation: ww-open-turn-back 2.6s .1s cubic-bezier(.4, .05, .4, 1) both; }
+    &.ww-game .ww-disc-front { animation: ww-open-fade .25s 2.7s both; }
+    &.ww-game .ww-fire-only { animation: ww-open-spark .5s 1.9s cubic-bezier(.3, 1.5, .6, 1) both; }
+    &.ww-game .ww-ring.lit { animation: ww-open-fade .6s calc(2.2s + var(--ring) * .15s) ease-out both; }
+    &.ww-lobby .ww-sky-glow span { animation: ww-open-grow 1.5s cubic-bezier(.2, .7, .3, 1) both; }
+    &.ww-lobby .ww-sky-glow span:nth-child(3) { animation-delay: 1.3s; }
+    &.ww-lobby .ww-sky-glow span:nth-child(2) { animation-delay: 1.52s; }
+    &.ww-lobby .ww-sky-glow span:nth-child(1) { animation-delay: 1.74s; }
+    & .ww-ring:not(.lit) { transform-box: fill-box; transform-origin: center; animation: ww-open-ring .7s calc(1.75s + var(--ring) * .06s) ease-out both; }
+    & :is(.ww-bell, .ww-count, .ww-moon-chip, .ww-center .ww-lobby-name) { animation: ww-open-fade .4s 1.75s both; }
+    & .ww-bell-bronze { animation: ww-toll 1.7s 2.2s ease-in-out; }
+    & .ww-house { transform-origin: 50% 75%; animation: ww-open-house .55s calc(1.75s + var(--seat) * 1.35s) cubic-bezier(.3, 1.5, .5, 1) both; }
+    & .ww-windows { animation: ww-open-light .3s calc(2.2s + var(--seat) * 1.35s) both; }
+    & .ww-side { animation: ww-open-left .6s 2.15s cubic-bezier(.2, .8, .3, 1) both; }
+    & aside.ww-side { animation-name: ww-open-right; }
+    & :is(.ww-below, .ww-setup) { animation: ww-open-up .6s 2.3s cubic-bezier(.2, .8, .3, 1) both; }
+    & :is(.ww-columns ~ .ww-band, .ww-bottom) { animation: ww-open-up .5s 2.35s cubic-bezier(.2, .8, .3, 1) both; }
+  }
+
+  &:not([data-ww-time="day"]) .ww-game.opening .sunset span,
+  &[data-ww-time="day"] .ww-game.opening .sunrise span {
+    animation: ww-sky-ring 2.4s calc(2.6s * var(--after)) linear both;
+  }
+  &[data-ww-time="day"] .ww-scene.opening { animation-name: ww-open-colors-day; }
+  /* The one that goes down has no word: it belongs to another part of the day. */
+  &:not([data-ww-time="day"]) .ww-game.opening .ww-wheel.sun span,
+  &[data-ww-time="day"] .ww-game.opening .ww-wheel.moon span {
+    visibility: hidden;
   }
 
   /* Columns */
@@ -2927,6 +2987,7 @@ body[data-game="werewolves"] {
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .ww-scene.opening, .ww-scene.opening *,
     & :is(.ww-fire, .ww-glow, .ww-sky-glow span, .ww-bell-bronze) {
       animation: none !important;
     }

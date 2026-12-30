@@ -50,7 +50,7 @@ function watchBar(bar: HTMLDivElement | null) {
   return () => { observer.disconnect(); window.removeEventListener("resize", update); };
 }
 
-export function ActiveGame({ snapshot, userId, isAdmin, isDisplay = false, send }: GameLobbyProps<WerewolvesSnapshot>) {
+export function ActiveGame({ snapshot, userId, isAdmin, isDisplay = false, send, opening = false }: GameLobbyProps<WerewolvesSnapshot> & { opening?: boolean }) {
   const layout = useLayout();
   const compact = layout !== "wide";
   const [secrets, setSecrets] = useState(false);
@@ -169,7 +169,7 @@ export function ActiveGame({ snapshot, userId, isAdmin, isDisplay = false, send 
   const tab = (id: Sheet, content: ReactNode, label?: string) =>
     <button type="button" className="ww-nav" aria-label={label} aria-expanded={sheet === id} onClick={() => setSheet(open => open === id ? null : id)}>{content}</button>;
 
-  return <Scene time={timeOfDay(snapshot)} word={skyWord(snapshot)} className={`ww-game ${layout}${gm ? " gm" : ""}`}>
+  return <Scene time={timeOfDay(snapshot)} word={skyWord(snapshot)} opening={opening} className={`ww-game ${layout}${gm ? " gm" : ""}`}>
     {disc => <>
       <div className="ww-columns">
         {!compact && <div className="ww-side">

@@ -17,6 +17,7 @@ comes from the viewer's own snapshot.
 | `choice.tsx` | `useStepChoice`: what a player or the GM can choose in a step |
 | `houses.ts` | What each house shows; decides what is public and what is secret |
 | `Village.tsx`, `marks.ts`, `art.ts` | Drawing the houses, their marks and the landscape |
+| `opening.ts` | When the sunset or sunrise plays that opens the page |
 | `Scene.tsx` | Sky, sun and moon, nightfall and daybreak, layout widths |
 | `panels.tsx` | Rules, Chronicle, role card, Moon card, private results |
 | `logic.ts` | Texts and rules of the screen, without React |
@@ -74,6 +75,12 @@ pretend step.
 Admins and the GM pick a house or a name to select that person; the bar then offers
 the actions: move a seat, make Game Master, remove. Changes to the game setup count
 only after **Save setup**. After **Return to lobby** the seats and their order remain.
+
+Opening the lobby or a running game plays a sunset of `OPENING_SECONDS`, or a sunrise
+when it is day: `useOpening` puts `opening` on the scene and the stylesheet does the
+rest, on the real elements. It plays once per visit, not when a game starts or ends or
+when controlling a test bot. Any click or key ends it, and the page works while it
+plays. With reduced motion it does not play.
 
 ## Day and night
 

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { WerewolvesLobby } from "./Lobby";
 import { DESKTOP_VILLAGE, HOUSES, houseShapes, phoneVillage, seatRing } from "./art";
 import { villageHouses } from "./houses";
+import { playsOpening } from "./opening";
 import { actionFromDraft, chronicle, confirmationSummary, draftFromAction, listNames, setupProblem, skyWord, timeOfDay, villageCount } from "./logic";
 import type { WerewolvesRole, WerewolvesSeat, WerewolvesSnapshot, WerewolvesStep } from "./types";
 
@@ -63,6 +64,17 @@ test("the GM sees every vote, the script and the confirm button", () => {
   assert.match(html, /Close your eyes/);
   assert.match(html, /Mayor election/);
   assert.match(html, />Confirm and continue<\/button>/);
+});
+
+test("the opening plays once per visit, in the lobby and in a game, and not after a remount or with reduced motion", () => {
+  assert.equal(playsOpening(false, Infinity, false), true);
+  assert.equal(playsOpening(true, 60_000, false), true, "a later visit to the same lobby");
+  assert.equal(playsOpening(false, 10, false), true, "straight into another lobby");
+  assert.equal(playsOpening(true, 10, false), false, "just closed");
+  assert.equal(playsOpening(true, -Infinity, false), false, "switching to a test bot, while the old screen is still open");
+  assert.equal(playsOpening(false, Infinity, true), false, "reduced motion");
+  assert.match(render(snapshotWith({ phase: "lobby" }), "anna"), /ww-lobby wide opening/);
+  assert.match(render(snapshotWith(), "anna"), /ww-game wide opening/);
 });
 
 test("the GM gets buttons for a few answers and a dropdown for many", () => {

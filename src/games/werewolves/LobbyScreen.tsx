@@ -81,7 +81,7 @@ const TurnArrow = ({ back = false }: { back?: boolean }) => <svg viewBox="0 0 24
   <path fill="none" stroke="currentColor" strokeWidth="2.6" d="M5 17 A8.5 8.5 0 1 1 19 17 M19.5 10.5 L19 17.5 L12.5 16" />
 </svg>;
 
-export function LobbyScreen({ snapshot, userId, isAdmin, isDisplay = false, send }: GameLobbyProps<WerewolvesSnapshot>) {
+export function LobbyScreen({ snapshot, userId, isAdmin, isDisplay = false, send, opening = false }: GameLobbyProps<WerewolvesSnapshot> & { opening?: boolean }) {
   const layout = useLayout();
   const { seats, settings, gm, spectators } = snapshot;
   const admin = isAdmin && !isDisplay;
@@ -181,7 +181,7 @@ export function LobbyScreen({ snapshot, userId, isAdmin, isDisplay = false, send
     <p className="ww-count">{count} of {Math.max(capacity, count)} seats taken</p>
   </Village>;
 
-  return <Scene time="night" word="Lobby" sunset className={`ww-lobby ${layout}`}>
+  return <Scene time="night" word="Lobby" sunset opening={opening} className={`ww-lobby ${layout}`}>
     {disc => <>
       <div className="ww-columns">
         {layout === "wide" && <div className="ww-side">{title}{master}{facts}</div>}
