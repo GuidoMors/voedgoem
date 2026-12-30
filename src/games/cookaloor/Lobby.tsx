@@ -275,6 +275,10 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
     boardTarget.current = { x, y };
     return boardDirection(x - me.x, y - me.y);
   };
+  // The server checks whether the chef can reach a tapped ban button, however they stand against it.
+  const sendBoardAction = (direction: CookaloorDirection, x: number, y: number) => {
+    send(snapshot.grid[y]?.[x] === "banbutton" ? { type: "act", direction, banButton: true } : { type: "act", direction });
+  };
   const sendBoardMovement = (direction: CookaloorDirection) => {
     send({ type: "move", direction, movement: boardMovement(direction) });
   };
@@ -337,8 +341,10 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
     if (!direction) return;
     const now = Date.now();
     const previous = lastBoardTap.current;
-    if (previous && now - previous.time < 350 && previous.direction === direction) {
-      send({ type: "act", direction });
+    const { x, y } = boardTarget.current!;
+    const onBanButton = snapshot.grid[y]?.[x] === "banbutton";
+    if (previous && now - previous.time < 350 && (previous.direction === direction || onBanButton)) {
+      sendBoardAction(direction, x, y);
       lastBoardAction.current = now;
       lastBoardTap.current = null;
     } else {
@@ -386,7 +392,7 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
             const y = Math.floor((event.clientY - rect.top) / cell);
             if (!me || overview || me.banned) return;
             const direction = boardDirection(x - me.x, y - me.y);
-            if (direction) send({ type: "act", direction });
+            if (direction) sendBoardAction(direction, x, y);
           }}
           style={{
           gridTemplateColumns: `repeat(${snapshot.width}, ${cell}px)`,
@@ -490,6 +496,10 @@ function Board({ snapshot, userId, isDisplay, send }: GameLobbyProps<CookaloorSn
                 </div>
                 <HeldItems hands={player.hands} direction={player.direction} avatarWidth={avatarWidth} />
                 </div>
+                {player.banned && <svg className="cookaloor-ban-sign" viewBox="0 0 40 40" role="img" aria-label={`${player.username} is banned`}>
+                  <circle cx="20" cy="20" r="14" /><path d="M10.1 10.1 29.9 29.9" />
+                  <circle className="ck-ban-sign-red" cx="20" cy="20" r="14" /><path className="ck-ban-sign-red" d="M10.1 10.1 29.9 29.9" />
+                </svg>}
               </div>
             );
           })}

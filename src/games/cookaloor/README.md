@@ -161,6 +161,11 @@ outlined text. The site's `voedgoem` brand keeps its own font.
 - Good Chefs win automatically when the trays contain exactly the required
   plated meals. Incorrect or incomplete meals can be corrected; imposters win
   if time expires first.
+- Double-clicking or double-tapping the ban button sends `banButton: true`, so it
+  works from any position within reach. Someone who cannot ban sees a message.
+- Every viewer sees a red ban sign above the head of each banned chef.
+- During a game, error messages float over the kitchen for 5 seconds and never
+  move the board or catch clicks.
 - Good Chefs can ban one chef each using the physical kitchen-ban button;
   imposters cannot ban. Opening or canceling the selection does not consume
   the ban; only a successful ban does. Banned chefs remain visible and walk 15% slower,

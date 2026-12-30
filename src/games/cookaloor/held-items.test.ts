@@ -312,6 +312,8 @@ test("display accounts and spectators see the whole kitchen while all Impasta ch
       assert.equal(boardWidth(bannedWithMenu), unzoomedWidth * 1.25);
       assert.ok(bannedWithMenu.includes('cookaloor-player-body team-1 me'));
       assert.equal((bannedWithMenu.match(/class="cookaloor-player-group"/g) ?? []).length, 3);
+      assert.equal((bannedWithMenu.match(/class="cookaloor-ban-sign"/g) ?? []).length, 1);
+      assert.ok(bannedWithMenu.includes('aria-label="banned is banned"'));
     }
     for (const [ticks, minimum, maximum] of [[56, 0, 0], [45, 50, 55], [28, 55, 55], [5, 1, 20], [0, 0, 0]]) {
       const html = renderToStaticMarkup(createElement(CookaloorLobby, {
