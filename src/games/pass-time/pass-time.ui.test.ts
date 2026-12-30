@@ -38,6 +38,18 @@ test("the dial greys out the segments that do not take the selected card", () =>
   assert.equal(count(idle, "is-open") + count(idle, "is-closed"), 0);
 });
 
+test("the reveal shows only the opened segments and the cards that were already known", () => {
+  const card = (id: string, value: number) => ({ id, value, color: "black" as const, faceUp: true });
+  const board = [[card("a", 3)], [card("b", 4)], [card("c", 5)], [], [], []];
+  const html = renderToStaticMarkup(createElement(Dial, { clock, hand: 0, board, badSegments: [0, 2], reveal: { segments: [0], known: new Set(["b"]) } }));
+  assert.equal(count(html, "black 3"), 1);
+  assert.equal(count(html, "black 4"), 1);
+  assert.equal(count(html, "Hidden black card"), 1);
+  assert.equal(count(html, "pt-turning"), 1);
+  assert.equal(count(html, "is-bad"), 1);
+  assert.equal(count(html, "pt-bad-number"), 1);
+});
+
 test("the dial numbers the red segments only when there are several", () => {
   const draw = (badSegments: number[]) => renderToStaticMarkup(createElement(Dial, { clock, hand: 0, badSegments }));
   assert.equal(count(draw([2]), "is-bad"), 1);

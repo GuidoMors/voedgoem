@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { badNumberSpot, boundaryAngle, CARD, cardSpots, polar, RIM, symbolSpots } from "./layout";
 import { RuleArt, ruleText } from "./rules";
 import type { PassTimeCard, PassTimeClock, PassTimeRule } from "./types";
@@ -34,11 +34,11 @@ function Hand({ boundary }: { boundary: number }) {
     <path fillRule="evenodd" d="M500 206C506 232 543 240 543 270C543 293 520 300 506 289L508 306H492L494 289C480 300 457 293 457 270C457 240 494 232 500 206ZM493 243C483 251 470 258 470 270C470 281 485 284 493 275ZM507 243C517 251 530 258 530 270C530 281 515 284 507 275Z" />
     <path d="M479 309Q500 299 521 309Q500 319 479 309Z" />
     <path d="M494 306H506L512 425H488Z" />
-    <path d="M493 580H507L510 612H490Z" /><path d="M474 606A27 27 0 1 0 526 606A22 22 0 1 1 474 606Z" />
+    <path d="M493 580H507L510 635H490Z" /><path d="M474 606A27 27 0 1 0 526 606A22 22 0 1 1 474 606Z" />
   </g>;
 }
 
-export function Dial({ clock, board, hand, cropped = false, badSegments = [], onSegment, openSegments = [], onBoundary }: {
+export function Dial({ clock, board, hand, cropped = false, badSegments = [], reveal, onSegment, openSegments = [], onBoundary }: {
   clock: PassTimeClock;
   board?: PassTimeCard[][];
   hand: number;
@@ -46,6 +46,8 @@ export function Dial({ clock, board, hand, cropped = false, badSegments = [], on
   cropped?: boolean;
   /** Colored red. With several, each gets its number in this list. */
   badSegments?: number[];
+  /** Shows only these segments' cards and red color, plus the cards everyone already knew. Leave out to show all. */
+  reveal?: { segments: number[]; known: ReadonlySet<string> };
   onSegment?: (segment: number) => void;
   /** The segments that take the selected card. The others turn grey. */
   openSegments?: number[];
@@ -56,6 +58,7 @@ export function Dial({ clock, board, hand, cropped = false, badSegments = [], on
   const global = clock.globalRules ?? [];
   const from = cropped ? 90 : 0;
   const box = 1000 - 2 * from;
+  const revealed = (segment: number) => !reveal || reveal.segments.includes(segment);
   const open = (segment: number) => !!onSegment && openSegments.includes(segment);
 
   const symbol = (rule: PassTimeRule, spot: { x: number; y: number; rotate: number; size: number }, tipY: number, segment?: number): ReactNode => {
@@ -73,7 +76,7 @@ export function Dial({ clock, board, hand, cropped = false, badSegments = [], on
   };
 
   const hub = global.length > 1 ? 128 : 93;
-  return <div className={`pt-dial${cropped ? " is-cropped" : ""}`}>
+  return <div className={`pt-dial${cropped ? " is-cropped" : ""}${reveal ? " is-revealing" : ""}`}>
     <svg viewBox={`${from} ${from} ${box} ${box}`} role="group" aria-label={`${clock.name} clock`}>
       <defs>
         <pattern id={`${pattern}black`} width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#1d1b18" /><rect width="3" height="9" fill="#4a443a" /></pattern>
@@ -84,29 +87,36 @@ export function Dial({ clock, board, hand, cropped = false, badSegments = [], on
       {wedges.map((d, segment) => <path
         key={segment}
         d={d}
-        className={`pt-wedge${badSegments.includes(segment) ? " is-bad" : ""}${open(segment) ? " is-open" : onSegment ? " is-closed" : ""}`}
+        className={`pt-wedge${badSegments.includes(segment) && revealed(segment) ? " is-bad" : ""}${open(segment) ? " is-open" : onSegment ? " is-closed" : ""}`}
         {...(open(segment) ? { ...press(() => onSegment!(segment)), "aria-label": `Place the card in segment ${segment + 1}, which has ${board?.[segment].length ?? 0} cards` } : {})}
       />)}
       <g stroke="#1d1b18" aria-hidden="true">{ticks}</g>
       {board?.map((cards, segment) => cardSpots(segment, cards.length).map((spot, i) => {
         const card = cards[i];
         const color = card.color ?? "white";
-        const shown = card.faceUp && card.value !== null;
         const left = -CARD.width / 2;
+        const known = !reveal || reveal.known.has(card.id);
+        const shown = card.faceUp && card.value !== null && (known || revealed(segment));
+        const turning = shown && !known;
+        const back = <rect className="pt-card-back" x={left + 9} y={-CARD.height / 2 + 9} width={CARD.width - 18} height={CARD.height - 18} rx="5" fill={`url(#${pattern}${color})`} stroke="none" />;
         const size = Math.min(75, spot.strip * 0.7);
         return <g key={card.id} className={`pt-dial-card is-${color}`} transform={`translate(${spot.x} ${spot.y}) rotate(${spot.rotate})`} role="img" aria-label={shown ? `${color} ${card.value}` : `Hidden ${color} card`}>
-          <rect x={left} y={-CARD.height / 2} width={CARD.width} height={CARD.height} rx="11" />
+          <g className={turning ? "pt-turning" : undefined} style={turning ? { "--pt-turn-delay": `${i * 120}ms` } as CSSProperties : undefined}>
+          <rect className="pt-card-edge" x={left} y={-CARD.height / 2} width={CARD.width} height={CARD.height} rx="11" />
           {shown
             ? <>
-              <text x={left + spot.strip / 2} y={size * 0.33} fontSize={size} textAnchor="middle">{card.value}</text>
-              {(card.value === 6 || card.value === 9) && <line x1={left + spot.strip / 2 - size * 0.28} x2={left + spot.strip / 2 + size * 0.28} y1={size * 0.5} y2={size * 0.5} />}
+              <g className="pt-card-face"><text x={left + spot.strip / 2} y={size * 0.33} fontSize={size} textAnchor="middle">{card.value}</text>
+              {(card.value === 6 || card.value === 9) && <line x1={left + spot.strip / 2 - size * 0.28} x2={left + spot.strip / 2 + size * 0.28} y1={size * 0.5} y2={size * 0.5} />}</g>
+              {turning && back}
             </>
-            : <rect x={left + 9} y={-CARD.height / 2 + 9} width={CARD.width - 18} height={CARD.height - 18} rx="5" fill={`url(#${pattern}${color})`} stroke="none" />}
+            : back}
+          </g>
         </g>;
       }))}
       {clock.rules.map((rules, segment) => symbolSpots(segment, rules.length).map((spot, i) => symbol(rules[i], spot, spot.y + spot.size * 0.6, segment)))}
       <Hand boundary={hand} />
       {badSegments.length > 1 && badSegments.map((segment, i) => {
+        if (!revealed(segment)) return null;
         const [x, y] = badNumberSpot(segment, hand);
         return <g key={segment} className="pt-bad-number" aria-hidden="true"><circle cx={x} cy={y} r="26" /><text x={x} y={y + 12} fontSize="34" textAnchor="middle">{i + 1}</text></g>;
       })}

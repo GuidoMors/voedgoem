@@ -175,6 +175,41 @@ body[data-game="pass-time"] {
     box-shadow: none;
   }
 
+  /* It folds away behind a menu icon that always stays at the top right. */
+  & .topbar.pass-time-topbar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 40;
+    box-sizing: border-box;
+    min-height: 60px;
+    padding-right: 72px;
+    transition: transform .2s ease-out, visibility 0s;
+  }
+
+  & .topbar.pass-time-topbar.collapsed {
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition: transform .2s ease-out, visibility 0s .2s;
+  }
+
+  html & button.pass-time-topbar-toggle:not(#_) {
+    position: fixed;
+    top: 8px;
+    right: 12px;
+    z-index: 41;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: var(--pt-deep) !important;
+    font: 22px/1 "Segoe UI Symbol", system-ui, sans-serif;
+  }
+
+  & .pass-time-topbar-toggle .topbar-toggle-arrow { display: none; }
+  & .pass-time-topbar-toggle .topbar-toggle-burger { display: inline; }
+  & .page > :is(.lobby-notice, .cn-status) { padding-inline: 64px; }
+
   & .topbar .brand {
     color: var(--pt-gold);
     text-shadow: none;
@@ -308,6 +343,8 @@ body[data-game="pass-time"] {
   }
 
   @media (max-width: 999px) {
+    /* Room for the menu icon at the top right. */
+    & :is(.pt-head h1, .pt-clock-head) { box-sizing: border-box; padding-inline: 48px; }
     & .pt-screen > .pt-dial { order: 1; margin: -8px 0; }
     & .pt-side > *, & .pt-screen > .pt-standard { order: 4; }
     & .pt-side > .pt-head { order: 0; }
@@ -420,9 +457,9 @@ body[data-game="pass-time"] {
     filter: drop-shadow(0 2px 3px rgba(29, 27, 24, .45));
   }
 
-  & .pt-dial-card > rect { stroke-width: 3; }
-  & .pt-dial-card.is-black > rect:first-child { fill: #1d1b18; stroke: #a39a84; }
-  & .pt-dial-card.is-white > rect:first-child { fill: #fffef9; stroke: #8a7a55; }
+  & .pt-card-edge { stroke-width: 3; }
+  & .pt-dial-card.is-black .pt-card-edge { fill: #1d1b18; stroke: #a39a84; }
+  & .pt-dial-card.is-white .pt-card-edge { fill: #fffef9; stroke: #8a7a55; }
   & .pt-dial-card.is-black text { fill: #f4f3ee; }
   & .pt-dial-card.is-white text { fill: #1d1b18; }
 
@@ -881,25 +918,41 @@ body[data-game="pass-time"] {
     padding: 0 10px;
   }
 
-  & .pt-totals {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  & .pt-verdicts { display: grid; margin: 0; padding: 0; list-style: none; text-align: left; }
+
+  & .pt-verdicts > li {
+    min-height: 34px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 5px 0;
+    font-size: 16px;
   }
 
-  & .pt-totals > li {
-    height: 42px;
-    display: grid;
-    place-items: center;
-    border-radius: 5px;
-    background: var(--pt-panel);
-    font-size: 20px;
+  & .pt-verdicts > li + li { border-top: 1px solid #55655d; }
+  & .pt-verdicts > .is-waiting { color: #a9b3a9; }
+  & .pt-verdicts p { margin: 0; font-size: 16px; }
+  & .pt-mark { flex: none; width: 18px; font-weight: 700; text-align: center; }
+  & .pt-verdicts > .is-kept .pt-mark { color: #a9d49a; }
+  & .pt-verdicts > .is-broken .pt-mark { color: #e9a595; }
+
+  /* The verdict follows once the segment's cards have turned. */
+  & .pt-verdicts.is-revealing > li:not(.is-waiting) { animation: pt-verdict .4s .7s ease-out both; }
+  & .is-revealing .pt-wedge { transition: fill .4s .7s; }
+  & .is-revealing .pt-bad-number { animation: pt-appear .4s .7s both; }
+
+  & .pt-turning {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pt-turn .5s var(--pt-turn-delay) ease-in-out both;
   }
 
-  & .pt-totals > .is-bad { background: #e9a595; color: #1d1b18; }
+  & .pt-turning .pt-card-face { animation: pt-face .5s var(--pt-turn-delay) both; }
+  & .pt-turning .pt-card-back { animation: pt-back .5s var(--pt-turn-delay) both; }
+
+  & .pt-later { visibility: hidden; opacity: 0; }
+  & .pt-later.is-shown { visibility: visible; opacity: 1; transition: opacity .8s; }
 
   /* Clock editor */
   & .pt-editor {
@@ -909,11 +962,62 @@ body[data-game="pass-time"] {
   }
 
   & .pt-editor-form { display: grid; align-content: start; gap: 14px; }
+  & .pt-editor-rule {
+    display: grid;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid var(--pt-line);
+    border-radius: 8px;
+    background: var(--pt-panel);
+  }
+
   & .pt-editor label { display: grid; gap: 6px; }
-  & .pt-editor-note { padding: 8px 0; color: var(--pt-soft); }
+  & .pt-rule-picker { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  & .pt-rule-about { min-height: 2.8em; margin: 0; line-height: 1.4; }
   & .pt-editor-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   & .pt-editor-rule-list p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
   & .pt-symbol { display: block; }
+
+  html & .pt-rule-picker button:not(#_) {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px;
+    border: 1px solid transparent !important;
+    background: #e9e6dc !important;
+  }
+
+  & .pt-rule-picker .pt-symbol { max-width: 100%; height: auto; }
+
+  html & .pt-rule-picker button:not(#_)[aria-pressed="true"] {
+    background: #fffef9 !important;
+    box-shadow: 0 0 0 3px var(--pt-panel), 0 0 0 6px var(--pt-gold) !important;
+  }
+
+  & .pt-number-field { display: grid; gap: 6px; }
+  & .pt-number-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+
+  html & .pt-number-strip button:not(#_) {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid #7d8a80 !important;
+    border-radius: 0;
+    background: var(--pt-deep) !important;
+    color: var(--pt-text) !important;
+    font-size: 16px;
+  }
+
+  html & .pt-number-strip button:not(#_) + button { border-left: 0 !important; }
+  html & .pt-number-strip button:not(#_):first-child { border-radius: 6px 0 0 6px; }
+  html & .pt-number-strip button:not(#_):last-child { border-radius: 0 6px 6px 0; }
+  html & .pt-number-strip button:not(#_):focus-visible { position: relative; z-index: 1; }
+
+  html & .pt-number-strip button:not(#_)[aria-pressed="true"] {
+    background: var(--pt-gold) !important;
+    color: var(--pt-on-gold) !important;
+  }
 
   html & button.pt-rule-chip:not(#_) {
     display: inline-flex;
@@ -935,7 +1039,12 @@ body[data-game="pass-time"] {
     html & .topbar nav button.navtab:not(#_) { padding: 6px 8px; font-size: 15px; white-space: nowrap; }
   }
 
+  /* On a phone the icon opens the whole menu at once. */
   @media (max-width: 700px) {
+    & .topbar.pass-time-topbar { max-height: 100dvh; overflow-y: auto; padding: 18px 14px; }
+    & .topbar.pass-time-topbar .menu { display: flex; }
+    & .topbar.pass-time-topbar button.burger { display: none; }
+
     & .pt-host-menu {
       position: static;
       width: auto;
@@ -954,7 +1063,7 @@ body[data-game="pass-time"] {
       justify-content: center;
       gap: clamp(28px, 5vw, 72px);
       max-width: none;
-      min-height: calc(100dvh - 66px);
+      min-height: 100dvh;
       padding: 12px 32px;
     }
 
@@ -962,9 +1071,9 @@ body[data-game="pass-time"] {
     html & .pass-time-page h2 { font-size: 19px; }
     html & .pt-huddle h2 { font-size: 15px; }
 
-    & .pt-screen > .pt-dial { width: clamp(480px, min(100dvh - 90px, 100vw - 540px), 860px); }
+    & .pt-screen > .pt-dial { width: clamp(480px, min(100dvh - 24px, 100vw - 540px), 860px); }
     & .pt-stage { width: auto; gap: 14px; }
-    & .pt-stage .pt-dial { width: clamp(420px, min(100dvh - 210px, 100vw - 640px), 760px); }
+    & .pt-stage .pt-dial { width: clamp(420px, min(100dvh - 144px, 100vw - 640px), 760px); }
 
     & .pt-screen > .pt-side {
       flex: none;
@@ -972,7 +1081,7 @@ body[data-game="pass-time"] {
       display: flex;
       flex-direction: column;
       gap: 20px;
-      padding-bottom: 64px;
+      padding: 48px 0 64px;
     }
 
     & .is-setup > .pt-side { width: min(540px, 42vw); }
@@ -1025,7 +1134,6 @@ body[data-game="pass-time"] {
 
     & .pt-foot { display: contents; }
     html & button.pt-chat-open:not(#_) { display: none; }
-    & .pt-totals > li { height: 48px; font-size: 23px; }
     & .pt-editor { grid-template-columns: minmax(0, 1fr) minmax(320px, 46%); }
   }
 
@@ -1035,6 +1143,15 @@ body[data-game="pass-time"] {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    & .pt-hand { transition: none; }
+    & .pt-hand, & .is-revealing .pt-wedge, & .pt-later.is-shown, & .topbar.pass-time-topbar { transition: none; }
+    & .pt-verdicts.is-revealing > li:not(.is-waiting), & .is-revealing .pt-bad-number, & .pt-turning { animation: none; }
+    & .pt-turning .pt-card-face { animation: none; }
+    & .pt-turning .pt-card-back { animation: none; opacity: 0; }
   }
 }
+
+@keyframes pt-turn { 50% { transform: scaleX(0); } }
+@keyframes pt-face { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes pt-back { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes pt-verdict { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pt-appear { from { opacity: 0; } }

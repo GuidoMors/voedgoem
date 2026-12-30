@@ -34,6 +34,9 @@ export function newRule(type: RuleType, value: number, black: number, white: num
   }
 }
 
+/** The total as the admin enters it. A segment never totals 0 or more than 24. */
+const totalText = (value: number) => `The cards here total ${value}, or 1 ${value <= 1 ? "more" : value >= 24 ? "less" : "less/more"}.`;
+
 export function ClockEditor({ clocks, onSaved }: { clocks: PassTimeClock[]; onSaved: (clocks: PassTimeClock[]) => void }) {
   const [clockId, setClockId] = useState("");
   const [name, setName] = useState("");
@@ -43,6 +46,7 @@ export function ClockEditor({ clocks, onSaved }: { clocks: PassTimeClock[]; onSa
   const [ruleType, setRuleType] = useState<RuleType>("no-number");
   const [segment, setSegment] = useState(0);
   const [value, setValue] = useState(7);
+  const [middle, setMiddle] = useState(7); // of the three forbidden numbers
   const [black, setBlack] = useState(1);
   const [white, setWhite] = useState(1);
   const [color, setColor] = useState<"black" | "white">("black");
@@ -63,7 +67,7 @@ export function ClockEditor({ clocks, onSaved }: { clocks: PassTimeClock[]; onSa
   };
 
   const addRule = () => {
-    const item = newRule(ruleType, value, black, white, color, extreme, direction, numbers.split(",").map(entry => Number(entry.trim())));
+    const item = newRule(ruleType, ruleType === "no-number" ? middle : value, black, white, color, extreme, direction, numbers.split(",").map(entry => Number(entry.trim())));
     if (ruleType === "clock-two-cards" || ruleType === "no-hint") {
       setGlobalRules(current => [...current.filter(rule => rule.type !== ruleType), item]);
     } else {
@@ -118,6 +122,9 @@ export function ClockEditor({ clocks, onSaved }: { clocks: PassTimeClock[]; onSa
 
   const editOptions = useMemo(() => [...clocks].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)).map(clock => <option key={clock.id} value={clock.id}>{clock.name}</option>), [clocks]);
   const selectedRuleType = RULE_TYPES.find(item => item.type === ruleType);
+  // Half-typed card numbers are left out, so the symbols can always be drawn.
+  const placed = [...new Set(numbers.split(",").map(Number))].filter(number => Number.isInteger(number) && number >= 1 && number <= 12);
+  const draft = (type: RuleType) => newRule(type, type === "no-number" ? middle : value, black, white, color, extreme, direction, placed.length ? placed : [1]);
   const allRules = [...globalRules, ...rules.flat()];
 
   return (
@@ -132,16 +139,24 @@ export function ClockEditor({ clocks, onSaved }: { clocks: PassTimeClock[]; onSa
           <label>Clock name<input value={name} onChange={event => setName(event.target.value)} maxLength={80} /></label>
           <label>Level<input type="number" min={0} max={10} value={level} onChange={event => setLevel(Number(event.target.value))} /></label>
         </div>
-        <div className="pt-editor-fields">
-          <label>Rule<select value={ruleType} onChange={event => setRuleType(event.target.value as RuleType)}>{RULE_TYPES.map(item => <option key={item.type} value={item.type}>{item.label}</option>)}</select></label>
-          {selectedRuleType?.global ? <label>Scope<span className="pt-editor-note">This rule applies to the whole clock.</span></label> : <label>Segment<select value={segment} onChange={event => setSegment(Number(event.target.value))}>{[0, 1, 2, 3, 4, 5].map(index => <option key={index} value={index}>Segment {index + 1}</option>)}</select></label>}
+        <div className="pt-editor-rule" role="group" aria-label="Add a rule">
+          <div className="pt-rule-picker" role="group" aria-label="Rule">
+            {RULE_TYPES.map(item => <button key={item.type} type="button" aria-pressed={item.type === ruleType} aria-label={item.label} title={item.label} onClick={() => setRuleType(item.type)}><RuleSymbol rule={draft(item.type)} size={44} /></button>)}
+          </div>
+          <p className="pt-rule-about" aria-live="polite"><strong>{selectedRuleType?.label}.</strong> {ruleType === "sum-near" ? totalText(value) : ruleText(draft(ruleType))}</p>
+          {!selectedRuleType?.global && <label>Segment<select value={segment} onChange={event => setSegment(Number(event.target.value))}>{[0, 1, 2, 3, 4, 5].map(index => <option key={index} value={index}>Segment {index + 1}</option>)}</select></label>}
+          {ruleType === "no-number" && <div className="pt-number-field"><span>Three numbers in a row</span>
+            <div className="pt-number-strip" role="group" aria-label="Three forbidden numbers in a row">
+              {Array.from({ length: 12 }, (_, index) => index + 1).map(number => <button key={number} type="button" aria-pressed={Math.abs(number - middle) <= 1} onClick={() => setMiddle(Math.min(11, Math.max(2, number)))}>{number}</button>)}
+            </div>
+          </div>}
+          {["sum-near", "card-count"].includes(ruleType) && <label>Number<input type="number" min={1} max={24} value={value} onChange={event => setValue(Number(event.target.value))} /></label>}
+          {ruleType === "turn-number" && <label>Card numbers, comma-separated<input value={numbers} onChange={event => setNumbers(event.target.value)} placeholder="1, 2" /></label>}
+          {ruleType === "composition" && <div className="pt-editor-fields"><label>Black cards<input type="number" min={0} max={24} value={black} onChange={event => setBlack(Number(event.target.value))} /></label><label>White cards<input type="number" min={0} max={24} value={white} onChange={event => setWhite(Number(event.target.value))} /></label></div>}
+          {ruleType === "extreme-card" && <div className="pt-editor-fields"><label>Color<select value={color} onChange={event => setColor(event.target.value as "black" | "white")}><option value="black">Black</option><option value="white">White</option></select></label><label>Extreme<select value={extreme} onChange={event => setExtreme(event.target.value as "highest" | "lowest")}><option value="highest">Highest</option><option value="lowest">Lowest</option></select></label></div>}
+          {ruleType === "rotate" && <label>Direction<select value={direction} onChange={event => setDirection(event.target.value as "clockwise" | "counter-clockwise")}><option value="clockwise">Clockwise</option><option value="counter-clockwise">Counter-clockwise</option></select></label>}
+          <button type="button" onClick={addRule}>Add rule</button>
         </div>
-        {["no-number", "sum-near", "card-count"].includes(ruleType) && <label>Number<input type="number" min={1} max={24} value={value} onChange={event => setValue(Number(event.target.value))} /></label>}
-        {ruleType === "turn-number" && <label>Card numbers, comma-separated<input value={numbers} onChange={event => setNumbers(event.target.value)} placeholder="1, 2" /></label>}
-        {ruleType === "composition" && <div className="pt-editor-fields"><label>Black cards<input type="number" min={0} max={24} value={black} onChange={event => setBlack(Number(event.target.value))} /></label><label>White cards<input type="number" min={0} max={24} value={white} onChange={event => setWhite(Number(event.target.value))} /></label></div>}
-        {ruleType === "extreme-card" && <div className="pt-editor-fields"><label>Color<select value={color} onChange={event => setColor(event.target.value as "black" | "white")}><option value="black">Black</option><option value="white">White</option></select></label><label>Extreme<select value={extreme} onChange={event => setExtreme(event.target.value as "highest" | "lowest")}><option value="highest">Highest</option><option value="lowest">Lowest</option></select></label></div>}
-        {ruleType === "rotate" && <label>Direction<select value={direction} onChange={event => setDirection(event.target.value as "clockwise" | "counter-clockwise")}><option value="clockwise">Clockwise</option><option value="counter-clockwise">Counter-clockwise</option></select></label>}
-        <button type="button" onClick={addRule}>Add rule</button>
         <div className="pt-editor-rule-list">
           {globalRules.length > 0 && <p><strong>Whole clock:</strong> {globalRules.map(item => <button key={item.id} type="button" className="pt-rule-chip" title={`${ruleText(item)} Remove rule`} onClick={() => removeRule(item.id)}><RuleSymbol rule={item} size={40} /> ×</button>)}</p>}
           {rules.map((group, index) => group.length > 0 && <p key={index}><strong>Segment {index + 1}:</strong> {group.map(item => <button key={item.id} type="button" className="pt-rule-chip" title={`${ruleText(item)} Remove rule`} onClick={() => removeRule(item.id)}><RuleSymbol rule={item} size={40} /> ×</button>)}</p>)}

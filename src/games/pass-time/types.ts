@@ -57,6 +57,8 @@ export interface PassTimeSnapshot extends BaseSnapshot {
   outcomeReasons: string[];
   /** The segments to color red, clockwise from the hand. With several, the reasons number them in this order. */
   outcomeSegments: number[];
+  /** Per segment the rules it broke, or null if it was not judged. Null or missing from an older server or game. */
+  outcomeBySegment?: (string[] | null)[] | null;
   /** A server from before every broken rule was listed sends only the first one. */
   outcomeReason: string | null;
   outcomeSegment: number | null;

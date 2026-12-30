@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../../api";
 import { Person } from "../../avatar/Avatar";
 import { Modal } from "../../components/Modal";
@@ -86,7 +86,6 @@ function Setup(props: PassTimeProps) {
     <div className="pt-stage">
       <ClockHead clock={clock} />
       <Dial clock={clock} hand={snapshot.handBoundary} cropped onBoundary={canChoose ? boundary => select(clock, boundary) : undefined} />
-      {canChoose && <p className="pt-quiet">Pick a blue dot to choose where the hand starts.</p>}
     </div>
     <div className="pt-side">
       {(canChoose || isAdmin) && <section>
@@ -146,15 +145,21 @@ const complete = (snapshot: PassTimeSnapshot): PassTimeSnapshot => {
 export function PassTimeLobby(input: PassTimeProps) {
   const props = { ...input, snapshot: complete(input.snapshot) };
   const { snapshot, isHost, isDisplay, hostControls, send } = props;
+  // The cards everyone could see at the end of play. Only someone who saw the play gets the animated reveal, not after a reload.
+  const known = useRef<ReadonlySet<string> | null>(null);
+  if (snapshot.phase === "playing") known.current = new Set(snapshot.board.flat().filter(card => card.faceUp).map(card => card.id));
+  else if (snapshot.phase !== "results") known.current = null;
   const canEnd = isHost && !isDisplay && snapshot.phase === "playing";
+  const canGoBack = isHost && !isDisplay && snapshot.phase === "draft" && snapshot.options.backToLobby;
   return <div className="pass-time-page">
-    {(canEnd || hostControls) && <HostMenu key={snapshot.phase}>
+    {(canEnd || canGoBack || hostControls) && <HostMenu key={snapshot.phase}>
       {canEnd && <section><h2>End this game</h2><p>All cards are revealed and the game counts as a loss.</p><button type="button" className="danger" onClick={() => send({ type: "end_game" })}>End game</button></section>}
+      {canGoBack && <section><h2>Change the setup</h2><p>Everyone goes back to the lobby and keeps their seat.</p><button type="button" onClick={() => send({ type: "back_to_lobby" })}>Return to lobby</button></section>}
       {hostControls}
     </HostMenu>}
     {snapshot.phase === "lobby" && <Setup {...props} />}
     {snapshot.phase === "draft" && <Deliberation {...props} />}
     {snapshot.phase === "playing" && <Game {...props} />}
-    {snapshot.phase === "results" && <Results {...props} />}
+    {snapshot.phase === "results" && <Results {...props} known={known.current} />}
   </div>;
 }
