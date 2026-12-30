@@ -183,7 +183,7 @@ export const CARDS: readonly CardDef[] = [
     "id": "barter",
     "kind": "action",
     "name": "Barter",
-    "text": "Trade resources, treaties, characters, and other cards with another player.",
+    "text": "Trade resources, treaties, and characters with another player.",
     "kin": null,
     "phase": "discovery",
     "start": true,
@@ -702,7 +702,7 @@ export const CARDS: readonly CardDef[] = [
       "buildPower": 1,
       "garrison": 0,
       "conditions": "Can not be build adjacent to an [[ocean]].",
-      "effects": "Prevents you from [[Move|Moving]] or [[Battle|Battling]] across it, except if you own it and there is a [[Road]] across it.",
+      "effects": "Prevents you from [[Move|Moving]] or [[Battle|Battling]] across it, except if you own it and there is a [[Road]] across it. With the owner's [[Access Treaty]] you can also Move across it over that Road.",
       "population": null,
       "armyLimit": null,
       "production": null
@@ -1197,7 +1197,7 @@ export const CARDS: readonly CardDef[] = [
     "form": "passive",
     "core": true,
     "notes": [
-      "Trigger: Another player Publicize, when it resolves.",
+      "Trigger: Any player Publicizes one of your technologies, you included, when it resolves.",
       "Effect: Gain 1 gear."
     ]
   },
@@ -1372,8 +1372,8 @@ export const CARDS: readonly CardDef[] = [
     "form": "passive",
     "core": true,
     "notes": [
-      "Condition: You receive a Trade Treaty from another player in this barter.",
-      "Trigger: Barter, when it resolves.",
+      "Condition: You receive a Trade Treaty from another player.",
+      "Trigger: Barter, Ruthless Capitalists, or another effect that gives you the treaty, when it resolves.",
       "Effect: Gain 1 gold."
     ]
   },
@@ -2067,7 +2067,7 @@ export const CARDS: readonly CardDef[] = [
     "id": "access-treaty",
     "kind": "treaty",
     "name": "Access Treaty",
-    "text": "The receiver of an access treaty may pass buildings of the giver, but may not end a [[Move]] on them.",
+    "text": "The receiver of an access treaty may pass all buildings of the giver, including [[Fort]]s, but may not end a [[Move]] on them. A [[Wall]] can be passed where a [[Road]] crosses it.",
     "kin": null,
     "notes": [
       "Breaking: When the receiver or giver attacks the other, they break this treaty.",

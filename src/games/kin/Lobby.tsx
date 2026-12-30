@@ -41,7 +41,9 @@ function Waiting({ snapshot, userId, isHost, isAdmin, isDisplay, send, lobbyId }
             const seat = snapshot.seats[index];
             return <li key={index}>{seat
               ? <><PlayerBar id={seat.id} name={seat.username} isYou={seat.id === userId} connected={seat.connected !== false} note={seat.id === snapshot.host.id ? "Host" : "Ready to play"} /><KickButton id={seat.id} name={seat.username} isHost={isHost} isAdmin={isAdmin} send={send} /></>
-              : <span className="k-seat-open">Open seat</span>}</li>;
+              // Whoever joins takes the first open seat, whichever one they click.
+              : me || isDisplay ? <span className="k-seat-open">Open seat</span>
+              : <button type="button" className="k-seat-open" title="Take a seat" onClick={() => send({ type: "join" })}>Open seat</button>}</li>;
           })}
         </ol>
         {!me && <Btn primary off={full && "All seats are taken"} onClick={() => send({ type: "join" })}>{full ? "All seats are taken" : "Take a seat"}</Btn>}

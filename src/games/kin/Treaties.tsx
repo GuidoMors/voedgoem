@@ -58,7 +58,7 @@ export function BarterOfferBanner({ world, offer, userId, names, send }: { world
               {name === "tradegood" && goods.tradegoodAs && <>becomes <Icon id={RESOURCE_ICON[goods.tradegoodAs]} size={28} label={goods.tradegoodAs} /></>}
             </span>)}</div>}
             <div className="k-cards small">
-              {CHARACTERS.filter(def => goods.characters.includes(def.id)).map(def => <CharacterCard key={def.id} def={def} kins={world.kins} state="claimed" borrowedAbility={world.borrowed?.[def.id]} />)}
+              {CHARACTERS.filter(def => goods.characters.includes(def.id)).map(def => <CharacterCard key={def.id} def={def} kins={world.kins} state="claimed" borrowedAbility={world.borrowed?.[def.id]} power={world.charPowers?.[def.id]} />)}
               {goods.treaties.map(id => {
                 const item = world.items.find(entry => entry.id === id);
                 return item && <ItemCard key={id} item={item} kins={world.kins} kinPicks={world.kinPicks} names={names} />;

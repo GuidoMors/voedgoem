@@ -3,7 +3,7 @@ import { cardDef } from "./Cards";
 import { CITY_STATES, CITY_STATES_COLOR, kinColor, kinInk } from "./colors";
 import { characterName, kinOfPlayer, tileLabel } from "./labels";
 import { NumberInput } from "./NumberInput";
-import { Btn, Choices, cssVars, Icon, Popup } from "./ui";
+import { Btn, Choices, cssVars, Icon, PickedSlots, Popup, ResourceTile } from "./ui";
 import type { KinBattle, KinBattleReport, KinBattleSide, KinDiceChoice, KinDiceKind, KinMoveSource, KinReaction, KinWorld } from "./types";
 
 const DICE_NAMES: Record<KinDiceKind, string> = { strategic: "Strategic", aggressive: "Aggressive", ambush: "Ambush", defensive: "Defensive" };
@@ -93,6 +93,10 @@ function Side({ label, side, names, world, done }: { label: string; side: KinBat
 export function ReactionPanel({ reaction, round, world, userId, names, onAnswer }: { reaction: KinReaction; round?: KinBattle["round"]; world: KinWorld; userId: string; names: Names; onAnswer: (choices: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const mine = reaction.owner === userId;
+  // Oxylium: basic resources, where the same one can be chosen more than once.
+  const amounts = reaction.kind === "oxylium";
+  const count = (id: string) => picked.filter(entry => entry === id).length;
+  const setCount = (id: string, amount: number) => setPicked(current => [...current.filter(entry => entry !== id), ...Array<string>(amount).fill(id)]);
   const toggle = (id: string) => setPicked(current => current.includes(id) ? current.filter(entry => entry !== id) : reaction.max === 1 ? [id] : current.length < reaction.max ? [...current, id] : current);
   const waiting = `Waiting for ${names[reaction.owner] ?? reaction.owner}`;
   return (
@@ -100,7 +104,11 @@ export function ReactionPanel({ reaction, round, world, userId, names, onAnswer 
       footer={mine && <Btn primary off={picked.length < reaction.min && `Choose ${reaction.min} first`} disabled={picked.length > reaction.max} onClick={() => { onAnswer(picked); setPicked([]); }}>{picked.length === 0 && reaction.min === 0 ? "Decline" : "Confirm"}</Btn>}>
       {round && <div className="k-sides"><Side label="Attacker" side={round.report.attacker} names={names} world={world} /><Side label="Defender" side={round.report.defender} names={names} world={world} /></div>}
       <p>{reaction.text}</p>
-      {mine && reaction.options.length > 0 && <Choices label={reaction.max > 1 ? `Choose up to ${reaction.max}` : "Choose one"} options={reaction.options} value={picked} onChange={toggle} />}
+      {mine && amounts && <>
+        <PickedSlots picked={Object.fromEntries(reaction.options.map(option => [option.id, count(option.id)]))} needed={reaction.max} />
+        <div className="k-res-row">{reaction.options.map(option => <ResourceTile key={option.id} id={option.id} value={count(option.id)} max={reaction.max} label={`Reclaim ${option.id}`} onChange={value => setCount(option.id, value)} />)}</div>
+      </>}
+      {mine && !amounts && reaction.options.length > 0 && <Choices label={reaction.max > 1 ? `Choose up to ${reaction.max}` : "Choose one"} options={reaction.options} value={picked} onChange={toggle} />}
     </Popup>
   );
 }

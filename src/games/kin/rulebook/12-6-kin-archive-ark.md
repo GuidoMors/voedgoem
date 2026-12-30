@@ -43,7 +43,7 @@ In recent years, their power has evolved beyond mere intelligence, allowing them
 
 ## Technomancers | effect card | core
 > When someone [[Publicize]]s one of your [[technology|technologies]], gain 1 [[gear]].
-// Trigger: Another player Publicize, when it resolves.
+// Trigger: Any player Publicizes one of your technologies, you included, when it resolves.
 // Effect: Gain 1 gear.
 
 ## Calculators | event card
@@ -117,7 +117,7 @@ In recent years, their power has evolved beyond mere intelligence, allowing them
 
 ## Oxylium | Float Operator | Control | 2 power
 > ◫ Aero Magnetism
-> Short description: You may [[Explore]] with the [[Ark]] instead of an [[army]] when the Ark is adjacent, when you do, immediately [[Reclaim]] for free if its a [[treasure block]] or [[relic block]].
+> Short description: You may [[Explore]] with the [[Ark]] instead of an [[army]] when the Ark is adjacent, when you do, immediately [[Reclaim]] for free if its a [[treasure block]] or [[relic block]]. You choose the 3 [[basic resource]]s of a treasure block.
 > Condition: Your Ark is adjacent to a tile with a ruins on it
 > Trigger: For Explore, when decidign whether it is allowed.
 > Effect: Add the Ark to the list of options. If it is chosen: immediately [[Reclaim]] without payment on that tile.

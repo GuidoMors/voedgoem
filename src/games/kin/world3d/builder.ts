@@ -49,20 +49,12 @@ export const shade = (value: string, by: number) => {
 };
 
 export type Random = () => number;
-export const random = (seed: number): Random => {
-  let state = (seed * 2654435761) >>> 0 || 1;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
 
 export type Point = [number, number];
 
 export class Builder {
+  // While this is on, nothing is added.
+  private muted = false;
   private positions: number[] = [];
   private tints: number[] = [];
   private matrix = new Matrix4();
@@ -77,7 +69,16 @@ export class Builder {
     this.matrix.copy(before);
   }
 
+  // Runs `draw` as usual, so its random numbers are used up, but leaves its shapes out when `hidden` is true.
+  unless(hidden: boolean, draw: () => void) {
+    const before = this.muted;
+    this.muted = before || hidden;
+    draw();
+    this.muted = before;
+  }
+
   private add(source: ArrayLike<number>, matrix: Matrix4, color: string) {
+    if (this.muted) return;
     const m = matrix.elements;
     const [r, g, b] = rgb(color);
     for (let i = 0; i < source.length; i += 3) {

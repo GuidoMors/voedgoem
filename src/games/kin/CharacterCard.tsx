@@ -6,7 +6,7 @@ import { kinColor, kinInk } from "./colors";
 import { cssVars, Icon, InfoTip, pressable } from "./ui";
 import type { KinInfo } from "./types";
 
-export function CharacterCard({ def, kins, owner, state, onPick, tapped, selectable, selected, ability, borrowedAbility }: {
+export function CharacterCard({ def, kins, owner, state, onPick, tapped, selectable, selected, ability, borrowedAbility, power = def.power }: {
   def: CharacterDef;
   kins: KinInfo[];
   owner?: string;
@@ -20,6 +20,8 @@ export function CharacterCard({ def, kins, owner, state, onPick, tapped, selecta
   // The tap ability can be clicked when `reason` is null; otherwise hovering it explains why not.
   ability?: { reason: string | null; open: boolean; onUse: () => void };
   borrowedAbility?: string;
+  // The power the character has now, when that can differ from the printed one.
+  power?: number;
 }) {
   const kin = kins.find(k => k.id === def.kin);
   const borrowed = borrowedAbility ? CHARACTERS.find(character => character.id === borrowedAbility) : undefined;
@@ -33,7 +35,7 @@ export function CharacterCard({ def, kins, owner, state, onPick, tapped, selecta
       <div className="cc-face">
         <header>
           <div><h3>{def.name}</h3><p>{def.title}</p></div>
-          <span className="cc-power" title={`Power ${def.power}: ${def.archetypes.join(" and ")}`}><span>{def.power}</span></span>
+          <span className="cc-power" title={`Power ${power}${power === def.power ? "" : ` now (${def.power} printed)`}: ${def.archetypes.join(" and ")}`}><span>{power}</span></span>
         </header>
         <div className="cc-text">
           {abilities.length === 0 && <p>No ability.</p>}

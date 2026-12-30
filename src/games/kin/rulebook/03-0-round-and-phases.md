@@ -12,7 +12,7 @@ On the Event Phase track lie the [[public]] [[event card]]s. On the other tracks
 
 In [[natural order]], each player either activates one card of the current phase or [[pass]]es.
 
-When it is not your turn, choose **Force pass** to automatically pass every remaining turn you have in the current phase. This ends automatically when the next phase starts, or when you choose **Stop passing**. You must still answer any pending reactions or other player decisions.
+When it is not your turn, choose **Force pass** to automatically pass every remaining turn you have in the current phase. This ends automatically when the next phase starts, or when you choose **Stop passing**. The space bar works as a hotkey for this button, and for **Pass** on your own turn. You must still answer any pending reactions or other player decisions.
 
 During the Event Phase, a player with no playable event cards automatically passes their turn. This cannot be switched off and does not skip pending votes, reactions, or other decisions.
 

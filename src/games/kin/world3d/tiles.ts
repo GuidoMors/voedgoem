@@ -1,6 +1,6 @@
 import type { KinTerrain } from "../types";
-import { SIZE } from "../geometry";
-import { Builder, random, shade, type Point, type Random } from "./builder";
+import { SIZE, random, tileRandom } from "../geometry";
+import { Builder, shade, type Point, type Random } from "./builder";
 
 export const SEA = -2.4;
 const DEEP = -7;
@@ -19,10 +19,12 @@ export interface TileSpec {
   z: number;
   terrain: KinTerrain | "deck";
   seed: number;
-  // Something stands in the middle: a center building, a road junction or blocks.
+  // A center building stands in the middle.
   center: boolean;
   // A village, city or another building replaces the whole tile.
   covered: boolean;
+  // Where ruins, treasure and relic blocks stand. The tile is drawn as always; only what would stand in the same place is left out.
+  blocks: Point[];
   // Sides with a slice building.
   slices: number[];
   // Directions of the roads that leave the middle.
@@ -33,6 +35,10 @@ export interface TileSpec {
 }
 
 type Free = (x: number, z: number, r: number) => boolean;
+
+// The space the ruins and blocks take up.
+const BLOCK_ROOM = 4.6;
+const underBlock = (tile: TileSpec, x: number, z: number, r: number) => tile.blocks.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < r + BLOCK_ROOM);
 
 // Where scenery may stand: clear of buildings, roads and the rim.
 function freeSpots(tile: TileSpec): Free {
@@ -53,7 +59,8 @@ function freeSpots(tile: TileSpec): Free {
   };
 }
 
-function scatter(rand: Random, free: Free, count: number, r: number, gap: number, draw: (x: number, z: number) => void, taken: Point[] = []) {
+// Scenery that would stand in a block is still placed, but not drawn: so all the rest of the tile stays the same.
+function scatter(b: Builder, tile: TileSpec, rand: Random, free: Free, count: number, r: number, gap: number, draw: (x: number, z: number) => void, taken: Point[] = []) {
   const found: Point[] = [];
   for (let attempt = 0; attempt < count * 14 && found.length < count; attempt++) {
     const angle = rand() * Math.PI * 2, distance = Math.sqrt(rand()) * SIZE;
@@ -61,7 +68,7 @@ function scatter(rand: Random, free: Free, count: number, r: number, gap: number
     if (!free(x, z, r) || [...taken, ...found].some(([ox, oz]) => Math.hypot(x - ox, z - oz) < gap)) continue;
     found.push([x, z]);
   }
-  for (const [x, z] of found) draw(x, z);
+  for (const [x, z] of found) b.unless(underBlock(tile, x, z, Math.min(r, 2)), () => draw(x, z));
   taken.push(...found);
 }
 
@@ -127,20 +134,21 @@ function mountain(b: Builder, tile: TileSpec, rand: Random, free: Free) {
   const taken: Point[] = [];
   if (open) {
     peak(b, -2 + rand() * 4, -3.5, 11.5, 18 + rand() * 4, rand);
+    // The same side as secondPeakSide in geometry.ts.
     peak(b, rand() < 0.5 ? 10 : -10, 1.5 + rand() * 3, 6.5, 9 + rand() * 3, rand);
     peak(b, (rand() - 0.5) * 8, 9, 5, 5 + rand() * 2, rand);
     taken.push([0, 0], [10, 3], [-10, 3]);
   } else {
-    scatter(rand, free, 4, 4.4, 8, (x, z) => peak(b, x, z, 5, 8 + rand() * 4 - z * 0.15, rand), taken);
-    scatter(rand, free, 5, 2.2, 5, (x, z) => peak(b, x, z, 2.8, 4 + rand() * 2, rand), taken);
+    scatter(b, tile, rand, free, 4, 4.4, 8, (x, z) => peak(b, x, z, 5, 8 + rand() * 4 - z * 0.15, rand), taken);
+    scatter(b, tile, rand, free, 5, 2.2, 5, (x, z) => peak(b, x, z, 2.8, 4 + rand() * 2, rand), taken);
   }
-  scatter(rand, free, 7, 1, 3.5, (x, z) => rock(b, x, z, 0.9 + rand() * 0.9, "#75767b", rand), taken);
-  scatter(rand, free, 3, 1.3, 3.5, (x, z) => conifer(b, x, z, 0.6 + rand() * 0.15, "#3f7a4a"), taken);
+  scatter(b, tile, rand, free, 7, 1, 3.5, (x, z) => rock(b, x, z, 0.9 + rand() * 0.9, "#75767b", rand), taken);
+  scatter(b, tile, rand, free, 3, 1.3, 3.5, (x, z) => conifer(b, x, z, 0.6 + rand() * 0.15, "#3f7a4a"), taken);
 }
 
-function forest(b: Builder, rand: Random, free: Free) {
+function forest(b: Builder, tile: TileSpec, rand: Random, free: Free) {
   const greens = ["#2f7d3c", "#37893f", "#2a6f3d", "#4a9a45"];
-  scatter(rand, free, 26, 1.7, 4.3, (x, z) => {
+  scatter(b, tile, rand, free, 26, 1.7, 4.3, (x, z) => {
     const size = 0.85 + rand() * 0.45;
     const color = greens[Math.floor(rand() * greens.length)];
     if (rand() < 0.68) conifer(b, x, z, size, color);
@@ -165,43 +173,44 @@ function farmland(b: Builder, tile: TileSpec, rand: Random, free: Free) {
       if (!free(x, z, 0.9)) continue;
       // The harvested corner carries hay bales instead of wheat.
       if (!green && field === 2 && column > 2) {
-        b.box(x, 0, z, 2, 0.25, 1.1, "#d8bc6c", -turn);
+        if (!underBlock(tile, x, z, 0.9)) b.box(x, 0, z, 2, 0.25, 1.1, "#d8bc6c", -turn);
         if (column % 3 === 0 && row % 2 === 0) hay.push([x, z]);
         continue;
       }
-      b.box(x, 0, z, 2.1, (green ? 0.9 : 1.5) + rand() * 0.35, green ? 1 : 1.35, crop[(row + 8) % 2], -turn);
+      const height = (green ? 0.9 : 1.5) + rand() * 0.35;
+      if (!underBlock(tile, x, z, 0.9)) b.box(x, 0, z, 2.1, height, green ? 1 : 1.35, crop[(row + 8) % 2], -turn);
     }
   }
-  for (const [x, z] of hay) b.tube(x - 0.9, 1.1, z, 1.1, 1.1, 1.9, 8, "#e9c65a", 0, 0, -Math.PI / 2);
+  for (const [x, z] of hay) if (!underBlock(tile, x, z, 1)) b.tube(x - 0.9, 1.1, z, 1.1, 1.1, 1.9, 8, "#e9c65a", 0, 0, -Math.PI / 2);
 }
 
-function plains(b: Builder, rand: Random, free: Free) {
+function plains(b: Builder, tile: TileSpec, rand: Random, free: Free) {
   const taken: Point[] = [];
-  scatter(rand, free, 3, 4, 10, (x, z) => b.ellipsoid(x, -0.6, z, 4.6 + rand() * 2, 1.5, 3.4 + rand(), "#a9d974", rand() * 3));
-  if (rand() < 0.6) scatter(rand, free, 1 + Math.floor(rand() * 2), 1.8, 5, (x, z) => roundTree(b, x, z, 0.8 + rand() * 0.3, "#6fae47"), taken);
-  scatter(rand, free, 2, 1.1, 4, (x, z) => rock(b, x, z, 0.8 + rand() * 0.5, "#a3a596", rand), taken);
-  scatter(rand, free, 14, 0.6, 2.6, (x, z) => {
+  scatter(b, tile, rand, free, 3, 4, 10, (x, z) => b.ellipsoid(x, -0.6, z, 4.6 + rand() * 2, 1.5, 3.4 + rand(), "#a9d974", rand() * 3));
+  if (rand() < 0.6) scatter(b, tile, rand, free, 1 + Math.floor(rand() * 2), 1.8, 5, (x, z) => roundTree(b, x, z, 0.8 + rand() * 0.3, "#6fae47"), taken);
+  scatter(b, tile, rand, free, 2, 1.1, 4, (x, z) => rock(b, x, z, 0.8 + rand() * 0.5, "#a3a596", rand), taken);
+  scatter(b, tile, rand, free, 14, 0.6, 2.6, (x, z) => {
     for (const [dx, lean] of [[-0.4, 0.3], [0, 0], [0.4, -0.3]]) b.tube(x + dx, 0, z, 0.28, 0, 1.5 + rand() * 0.6, 3, "#75b048", rand() * 3, 0, lean);
   }, taken);
   const petals = ["#ffffff", "#f7d24a", "#f08bb0", "#e7685a"][Math.floor(rand() * 4)];
-  scatter(rand, free, 7, 0.5, 1.6, (x, z) => b.ball(x, 0.7, z, 0.42, petals, 0.7, 0), taken);
+  scatter(b, tile, rand, free, 7, 0.5, 1.6, (x, z) => b.ball(x, 0.7, z, 0.42, petals, 0.7, 0), taken);
 }
 
-function snow(b: Builder, rand: Random, free: Free) {
+function snow(b: Builder, tile: TileSpec, rand: Random, free: Free) {
   const taken: Point[] = [];
-  scatter(rand, free, 5, 3.4, 7, (x, z) => b.ellipsoid(x, -0.5, z, 4 + rand() * 2.4, 1.8 + rand(), 3 + rand(), rand() < 0.5 ? "#f7fbff" : "#d3e0ee", rand() * 3));
-  scatter(rand, free, 3, 1.8, 5, (x, z) => conifer(b, x, z, 0.75 + rand() * 0.3, "#a9c9c6", true), taken);
-  if (rand() < 0.55) scatter(rand, free, 1, 2, 6, (x, z) => {
+  scatter(b, tile, rand, free, 5, 3.4, 7, (x, z) => b.ellipsoid(x, -0.5, z, 4 + rand() * 2.4, 1.8 + rand(), 3 + rand(), rand() < 0.5 ? "#f7fbff" : "#d3e0ee", rand() * 3));
+  scatter(b, tile, rand, free, 3, 1.8, 5, (x, z) => conifer(b, x, z, 0.75 + rand() * 0.3, "#a9c9c6", true), taken);
+  if (rand() < 0.55) scatter(b, tile, rand, free, 1, 2, 6, (x, z) => {
     for (const [dx, dz, h, lean] of [[0, 0, 5.6, 0.1], [1.3, 0.4, 3.6, -0.35], [-1.2, 0.5, 3, 0.4]]) b.tube(x + dx, -0.3, z + dz, 0.9, 0, h, 5, dx ? "#a8dcf3" : "#c5ecfb", dx, 0, lean);
   }, taken);
-  scatter(rand, free, 3, 1, 4, (x, z) => { rock(b, x, z, 1, "#93a3b1", rand); b.ellipsoid(x, 0.75, z, 0.9, 0.35, 0.7, "#ffffff"); }, taken);
+  scatter(b, tile, rand, free, 3, 1, 4, (x, z) => { rock(b, x, z, 1, "#93a3b1", rand); b.ellipsoid(x, 0.75, z, 0.9, 0.35, 0.7, "#ffffff"); }, taken);
 }
 
-function desert(b: Builder, rand: Random, free: Free) {
+function desert(b: Builder, tile: TileSpec, rand: Random, free: Free) {
   const taken: Point[] = [];
   const wind = 0.35 + rand() * 0.3;
-  scatter(rand, free, 5, 3.6, 7, (x, z) => b.ellipsoid(x, -0.7, z, 5.2 + rand() * 2.5, 2 + rand(), 2.2, rand() < 0.5 ? "#f3dba8" : "#e5c283", wind));
-  scatter(rand, free, 3, 1.2, 5, (x, z) => {
+  scatter(b, tile, rand, free, 5, 3.6, 7, (x, z) => b.ellipsoid(x, -0.7, z, 5.2 + rand() * 2.5, 2 + rand(), 2.2, rand() < 0.5 ? "#f3dba8" : "#e5c283", wind));
+  scatter(b, tile, rand, free, 3, 1.2, 5, (x, z) => {
     const h = 3.6 + rand() * 1.8;
     b.tube(x, 0, z, 0.6, 0.55, h, 6, "#4f9150");
     b.ball(x, h, z, 0.56, "#4f9150", 1, 0);
@@ -211,7 +220,7 @@ function desert(b: Builder, rand: Random, free: Free) {
       b.tube(x + way * 1.4, y, z, 0.38, 0.34, 1.6, 5, "#5aa05a");
     }
   }, taken);
-  scatter(rand, free, 4, 1, 4, (x, z) => rock(b, x, z, 0.9 + rand() * 0.9, "#c58f5c", rand), taken);
+  scatter(b, tile, rand, free, 4, 1, 4, (x, z) => rock(b, x, z, 0.9 + rand() * 0.9, "#c58f5c", rand), taken);
 }
 
 function sea(b: Builder, tile: TileSpec, rand: Random) {
@@ -239,7 +248,7 @@ function sea(b: Builder, tile: TileSpec, rand: Random) {
 }
 
 export function drawTile(b: Builder, tile: TileSpec) {
-  const rand = random(tile.seed + 17);
+  const rand = tileRandom(tile.seed);
   b.at(tile.x, 0, tile.z, 0, () => {
     if (tile.terrain === "ocean") return sea(b, tile, rand);
     const ground = GROUND[tile.terrain];
@@ -251,11 +260,11 @@ export function drawTile(b: Builder, tile: TileSpec) {
     const free = freeSpots(tile);
     switch (tile.terrain) {
       case "mountain": return mountain(b, tile, rand, free);
-      case "forest": return forest(b, rand, free);
+      case "forest": return forest(b, tile, rand, free);
       case "farmland": return farmland(b, tile, rand, free);
-      case "plains": return plains(b, rand, free);
-      case "snow": return snow(b, rand, free);
-      case "desert": return desert(b, rand, free);
+      case "plains": return plains(b, tile, rand, free);
+      case "snow": return snow(b, tile, rand, free);
+      case "desert": return desert(b, tile, rand, free);
       case "deck":
         for (let side = 0; side < 6; side++) {
           const [x, z] = corner3(side, 0.82);

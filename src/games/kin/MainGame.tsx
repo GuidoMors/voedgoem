@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type Ref, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { WorldBoard } from "./Board";
 import { BuildingBoard, PhaseBoard, TechnologyBoard } from "./Boards";
@@ -67,9 +67,9 @@ function HexButton({ arrow, label, open, onClick, className = "" }: { arrow: key
 }
 
 // The button at the top right. Its label changes with the turn, so it ignores a click right after that:
-// a double click on Pass would otherwise also press Force pass and skip the rest of the phase.
+// a double click on Pass, or pressing the space bar twice, would otherwise also press Force pass and skip the rest of the phase.
 const LABEL_REST = 700;
-function TopButton({ label, onClick, ...props }: { label: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
+function TopButton({ label, onClick, ...props }: { label: string; ref?: Ref<HTMLButtonElement> } & ButtonHTMLAttributes<HTMLButtonElement>) {
   const changed = useRef(-Infinity);
   const shown = useRef(label);
   useEffect(() => {
@@ -182,6 +182,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const [dedication, setDedication] = useState("gold");
   const [observatoryKins, setObservatoryKins] = useState<string[]>([]);
   const [longReach, setLongReach] = useState(false);
+  const [revokeWith, setRevokeWith] = useState<string | null>(null);
   const [lawTrack, setLawTrack] = useState<"rebel" | "kingdom">("rebel");
   const [openAbility, setOpenAbility] = useState<string | null>(null);
   const [closedFound, setClosedFound] = useState(0);
@@ -202,10 +203,12 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const buildOptions = (available?.build ?? []).map(option => ({ ...option, places: option.places.filter(place => place.power <= totalPower) })).filter(option => option.places.length > 0);
   const demolishOptions = (available?.demolish ?? []).filter(option => option.power <= totalPower);
   const chosenBlueprint = action === "build" ? buildOptions.find(option => option.def === blueprint) : undefined;
+  // Influential: 1 influence replaces the 5 power of Revoke, so only one card is tapped.
+  const byInfluence = !!available?.revokeInfluence && (totalPower < 5 || revokeWith === "influence");
   const needFor = (power: number | undefined) => target?.place.power ?? hoverPower ?? power ?? 0;
   const need = action === "build" ? (chosenBlueprint ? needFor(Math.min(...chosenBlueprint.places.map(place => place.power))) : 0)
     : action === "demolish" ? needFor(Math.min(...demolishOptions.map(option => option.power)))
-    : action === "revoke" ? 5 : action === "iron-grip" ? Math.max(1, available?.ironGrip?.power ?? 1) : 0;
+    : action === "revoke" ? (byInfluence ? 0 : 5) : action === "iron-grip" ? Math.max(1, available?.ironGrip?.power ?? 1) : 0;
   const sourcesText = JSON.stringify(sources);
   const sets = useMemo(() => sourceSets(JSON.parse(sourcesText), need), [sourcesText, need]);
   const pool = chosenSet(sets, draw);
@@ -221,7 +224,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const usable = (def: string) => !!available && sourcesOf(def).length > 0 && !isForbidden(def) && (
     def === "oppose" ? play?.phase === "control" && !!commonwealth && userId !== commonwealth.leader && userId !== commonwealth.oppositionLeader
     : def === "overthrow" ? play?.phase === "control" && !!partyLeader && partyLeader !== userId && personalGold(userId) > personalGold(partyLeader)
-    : def === "revoke" ? !!available.revoke && revokeLawIds.length > 0 && totalPower >= 5
+    : def === "revoke" ? !!available.revoke && revokeLawIds.length > 0 && (totalPower >= 5 || !!available.revokeInfluence)
     : def === "iron-grip" ? !!available.ironGrip && available.ironGrip.laws.length > 0 && totalPower >= available.ironGrip.power
     : def === "rebel" ? !!available.rebel
     : def === "unify" ? (available.unify?.length ?? 0) > 0
@@ -329,7 +332,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   useEffect(() => { if (action) { setSelectedId(userId); setCourtTab("characters"); } }, [action, userId]);
 
   const pickSource = (kind: "character" | "item" | "tactic", id: string) => setDraw(current => clickSource(sets, current, sourceKey({ kind, id })));
-  const cancel = () => { setAction(null); setDraw(FIRST_DRAW); setHoverPower(null); setMark(""); setEventId(null); setBlueprint(null); setTarget(null); setPair(null); setEmbarkArmy(null); setStrikeTile(null); setReclaimAt(null); setSalvageAt(null); setPay(null); setLongReach(false); setObservatoryKins([]); setLawTrack("rebel"); };
+  const cancel = () => { setAction(null); setDraw(FIRST_DRAW); setHoverPower(null); setMark(""); setEventId(null); setBlueprint(null); setTarget(null); setPair(null); setEmbarkArmy(null); setStrikeTile(null); setReclaimAt(null); setSalvageAt(null); setPay(null); setLongReach(false); setRevokeWith(null); setObservatoryKins([]); setLawTrack("rebel"); };
   const start = (def: string) => { cancel(); setAction(def as ActionId); };
   const hasCult = world.items.some(item => item.def === "underwater-cult" && item.zone === `court:${userId}`);
   const placeOf = (place: KinPlaceOption) => ({ tile: place.tile, ...(place.side !== undefined ? { side: place.side } : {}), ...(place.to !== undefined ? { to: place.to } : {}) });
@@ -549,6 +552,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const one = (label: string, options: { id: string; label: ReactNode; icon?: string }[], value: string | undefined, pick: (id: string) => void) => ({ label, pick, list: options.map(option => ({ id: option.id, label: String(option.label), icon: option.icon, on: option.id === value })) });
   const hotkeyExtras = !picked ? undefined
     : action === "recruit" && payments.length > 1 ? one("Pay with", payments, pay, setPay)
+    : action === "revoke" && available?.revokeInfluence ? one("Pay with", [...(totalPower >= 5 ? [{ id: "power", label: "5 power" }] : []), { id: "influence", label: "Influential: 1 influence", icon: "influence" }], byInfluence ? "influence" : "power", setRevokeWith)
     : canLongReach ? one("Speed", [{ id: "", label: `Power ${picked.power}` }, { id: "influence", label: "Power 6 for 1 influence" }], longReach ? "influence" : "", id => setLongReach(!!id))
     : action === "explore" && world.tactics?.archeologist ? one("The ruins hold", [{ id: "warp", label: "A warp: 2 mana", icon: "warp" }, { id: "treasure", label: "A treasure block", icon: "treasure" }, { id: "relic", label: "A relic block", icon: "relic" }], exploreChoice, setExploreChoice)
     : action === "iron-grip" ? one("Track", LAW_TRACKS.map(track => ({ ...track })), lawTrack, id => setLawTrack(id as typeof lawTrack))
@@ -573,7 +577,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
     if (direct) send({ type: action, ...card });
     else if (action === "research" || action === "publicize") send({ type: action, ...card, tech: id });
     else if (action === "dissolve") send({ type: action, ...card, treaty: id });
-    else if (action === "revoke") send({ type: action, ...card, law: id, extra: refs(pool.slice(1)) });
+    else if (action === "revoke") send({ type: action, ...card, law: id, ...(byInfluence ? { influence: true } : { extra: refs(pool.slice(1)) }) });
     else if (action === "iron-grip") send({ type: "ironGrip", ...card, law: id, track: lawTrack, extra: refs(pool.slice(1)) });
     else if (action === "ruthless-capitalists") send({ type: "ruthless", ...card, target: id });
     else return;
@@ -591,7 +595,12 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
     else { cancel(); setBoard("world"); setEventId(item.id); }
   };
   const chooseOption = (id: string) => action === "build" ? chooseBlueprint(id) : setMark(id);
+  // The space bar presses the button at the top right, but only while that button is about passing.
+  const passButton = useRef<HTMLButtonElement>(null);
+  const canPass = !chapterDecision && !move && !action && !eventItem;
+  const pressPass = () => { if (canPass) passButton.current?.click(); };
   useHotkeys(key => {
+    if (key === " ") { pressPass(); return true; }
     // Escape does the same as the Stop or Undo button at the top.
     if (key === "Escape" && move) { send({ type: "moveStop" }); return true; }
     if (!action && !eventItem && key === "Escape") return false;
@@ -663,16 +672,17 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
 
   const controlledBot = snapshot.bots.find(bot => bot.id === userId);
   const botForcePass = controlledBot && controlledBot.forcePass !== false;
-  const topPlain = (label: string, props: ButtonHTMLAttributes<HTMLButtonElement>) => <TopButton label={label} {...props} />;
+  const topPlain = (label: string, props: ButtonHTMLAttributes<HTMLButtonElement>) => <TopButton ref={passButton} label={label} {...props} />;
   const deciding = !!play && (!!play.barter || !!play.battle || !!play.council || !!play.auction || !!play.quantum || !!play.consent);
   const passing = !myTurn && !!play?.forcePass?.includes(userId);
+  const passLabel = controlledBot ? botForcePass ? "Turn off force pass" : "Force pass" : play?.autoEventPass ? "Auto pass" : myTurn ? "Pass" : passing ? "Stop passing" : "Force pass";
   const topButton = chapterDecision ? topPlain(explorationPlacing ? "Placing ruins" : empirePlacing ? "Placing villages" : "Decision pending", { disabled: true })
     : move ? topPlain(move.moved ? "Stop moving" : "Stop", { title: move.moved ? "Escape" : "Escape. The card stays tapped", onClick: () => send({ type: "moveStop" }) })
     : action || eventItem ? topPlain("Undo", { title: "Escape. Take back your choice", onClick: cancel })
-    : controlledBot ? topPlain(botForcePass ? "Turn off force pass" : "Force pass", { "aria-pressed": !!botForcePass, disabled: !play || (!botForcePass && myTurn && (deciding || !!play.move || !!play.reaction)), title: botForcePass ? "Turn off this bot's persistent force pass mode" : "Pass this turn and keep force pass enabled across phases", onClick: () => send({ type: "bot:forcePass", enabled: !botForcePass }) })
-    : topPlain(play?.autoEventPass ? "Auto pass" : myTurn ? "Pass" : passing ? "Stop passing" : "Force pass", {
+    : controlledBot ? topPlain(passLabel, { "aria-pressed": !!botForcePass, disabled: !play || (!botForcePass && myTurn && (deciding || !!play.move || !!play.reaction)), title: botForcePass ? "Space. Turn off this bot's persistent force pass mode" : "Space. Pass this turn and keep force pass enabled across phases", onClick: () => send({ type: "bot:forcePass", enabled: !botForcePass }) })
+    : topPlain(passLabel, {
       disabled: !snapshot.seats.some(seat => seat.id === userId) || !play || play.autoEventPass || (myTurn && deciding),
-      title: play?.autoEventPass ? "You pass by yourself, because you have no event card to use" : myTurn ? "End your turn without activating a card" : passing ? "You pass all your turns until the next phase. Click to play again" : "Pass all your turns until the next phase",
+      title: play?.autoEventPass ? "You pass by yourself, because you have no event card to use" : myTurn ? "Space. End your turn without activating a card" : passing ? "Space. You pass all your turns until the next phase. Click to play again" : "Space. Pass all your turns until the next phase",
       onClick: () => send(myTurn ? { type: "pass", round: snapshot.round, phase: play?.phase } : { type: "forcePass", enabled: !passing })
     });
 
@@ -723,6 +733,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
             {/* The hotkeys lie on the table to the right of the tiles, and move and zoom along with them. */}
             {play && !result && !chapterPlacing && <HotkeyPanel title={PHASES.find(entry => entry.id === play.phase)?.name ?? "Actions"} kins={world.kins} actions={hotkeyActions} options={hotkeyOptions} extras={hotkeyExtras?.list ?? []} extrasLabel={hotkeyExtras?.label} tapped={pool}
               confirm={confirmLabel ? { label: confirmLabel, off: confirmOff } : undefined} onConfirm={() => useAction(mark)} onCancel={cancel}
+              passLabel={canPass && !play.autoEventPass && !(myTurn && deciding) ? passLabel : undefined} onPass={pressPass}
               onAction={def => (direct && action === def) || eventItem?.def === def ? useAction(mark) : pressAction(def)}
               onOption={id => fromList && mark === id ? useAction(id) : chooseOption(id)} onExtra={id => hotkeyExtras?.pick(id)} />}
           </>}
@@ -796,6 +807,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
               key={key}
               def={def}
               borrowedAbility={world.borrowed?.[def.id]}
+              power={(viewingMyCourt ? sources.find(source => source.kind === "character" && source.id === def.id)?.power : undefined) ?? world.charPowers?.[def.id]}
               kins={world.kins}
               state="claimed"
               tapped={world.charTapped.includes(def.id)}

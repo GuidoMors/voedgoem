@@ -141,9 +141,9 @@ A [[status]] of an army provided by [[Embark]], where movement to ocean is unblo
 ## status
 An effect active on an army. Examples are embarked and webbed.
 ## exhausted | 𐄂
-A [[status]] of an army where they are not allowed to be Move, Reinforce, Harvest or Battle this round. Clears during the [[Seasons Change]] event. Exhausted armies can still be attacked, and then function as normal.
+A [[status]] of an army where they are not allowed to be Move, Reinforce, Harvest or Battle this round. Clears during the [[Seasons Change]] event. An [[ability]] can still move an exhausted army; only the [[Move]] action cannot. Exhausted armies can still be attacked, and then function as normal.
 ## overexhausted | ⛒
-A [[status]] of an army where they are not allowed to Move, Reinforce, Harvest or Battle for the rest of the round in which it is applied. At the next [[Seasons Change]], it becomes [[exhausted]] for the following round. Exhausted armies can still be attacked, and then function as normal.
+A [[status]] of an army where they are not allowed to Move, Reinforce, Harvest or Battle for the rest of the round in which it is applied. At the next [[Seasons Change]], it becomes [[exhausted]] for the following round. An [[ability]] can still move an overexhausted army; only the [[Move]] action cannot. Exhausted armies can still be attacked, and then function as normal.
 ## warp | ⌘ | purple
 A [[ruins]] result. The explorer gains 2 mana.
 ## virtue | ✜ | yellow
@@ -181,7 +181,7 @@ It has two tracks, a public track, and locked track. In the public track lie all
 ## ability
 Every [[character]] has an ability. There are 2 types of abilities: [[tap ability]] and [[passive ability]].
 ## tap ability | ↷ 
-A tap ability is [[activate]]d by clicking the ruletext of the [[ability]] on a [[character]] in your [[court]] in the [[phase]] of that character's [[archetype]]. When you activate it, the character [[tap]]s, and the effects of the card resolve. After resolving the effects of the ability, just like activating an [[action card]], you end your turn.
+A tap ability is [[activate]]d by clicking the ruletext of the [[ability]] on a [[character]] in your [[court]] in the [[phase]] of that character's [[archetype]]. When you activate it, the character [[tap]]s (unless its ruletext says otherwise), and the effects of the card resolve. After resolving the effects of the ability, just like activating an [[action card]], you end your turn.
 ## passive ability | ◫ 
 A passive ability is an [[ability]] which can not be [[activate]]d by clicking the ruletext of the ability. Instead it triggers in response to another action being activated. Some passive abilities trigger automatically (they have no cost or conditions). Some passive abilities show a pop-up on your screen asking you if you want to activate it (they have a cost or a condition).
 ## connected
@@ -202,7 +202,7 @@ Relevant for the [[Move]] action. Each tile type has its own speed cost:
 
 A road overrides the terrain cost of the tile moved to, and crossing a river on a road does not add the river cost. Faction effects override default tile costs.
 ## tile building | ⬢
-This building type covers a tile fully. It no longer counts as being that [[tile type]] until the building tile is removed. [[Armie]]s can be moved onto building tiles.
+This building type covers a tile fully. It no longer counts as being that [[tile type]] until the building tile is removed. For a [[Move]] it costs 1, or ½ over a [[road]], and effects for moving between tiles of one type (such as plains to plains) do not apply to it. A tile building on an [[ocean]] keeps the movement rules of the ocean. [[Armie]]s can be moved onto building tiles.
 ## center building | ◼
 Sits in the middle of a tile. The tile still counts as being that [[tile type]], the center building does not override it. [[Armies can be moved onto this tile]]. Center buildings cannot be build on [[tile building]]s.
 ## slice building | ⨺
@@ -212,13 +212,12 @@ A building placed between the centers of two adjacent tiles across an edge. It c
 ## edge building | / 
 A building placed in an edge between two tiles. All four tiles the edge touches count as adjacent. [[River]]s are also placed as /, but they do not count as buildings.
 ## access
-By default other players have no access to tiles with your [[army|armies]] and buildings on it. You can give other players access through an [[Access Treaty]].
+By default other players have no access to tiles with your [[army|armies]] and buildings on it. You can give other players access through an [[Access Treaty]]. It lets them pass all your buildings, including [[Fort]]s.
 ## bartering goods
 The following cards and resources are considered bartering goods:
 - [[Character]]s
 - [[Basic Resource]]s ([[gold]], [[lumber]], [[food]], [[stone]])
 - [[Special Resource]]s ([[relic]]s, [[mana]], [[gear]]s)
-- [[Tactics Card]]s
 - [[treaty|treaties]]
 ## building blueprint
 A card that shows how to construct a building. They are either [[public]] on the [[building board]]: meaning anyone can build them, or in someone's [[court]]: only they can build them.

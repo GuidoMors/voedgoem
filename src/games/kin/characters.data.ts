@@ -1160,7 +1160,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "passive",
         "icon": "◫",
         "name": "Aero Magnetism",
-        "text": "You may [[Explore]] with the [[Ark]] instead of an [[army]] when the Ark is adjacent, when you do, immediately [[Reclaim]] for free if its a [[treasure block]] or [[relic block]].",
+        "text": "You may [[Explore]] with the [[Ark]] instead of an [[army]] when the Ark is adjacent, when you do, immediately [[Reclaim]] for free if its a [[treasure block]] or [[relic block]]. You choose the 3 [[basic resource]]s of a treasure block.",
         "behavior": "aero-magnetism"
       }
     ],
@@ -1566,7 +1566,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
         "kind": "tap",
         "icon": "↷",
         "name": "Nature’s Splendour",
-        "text": "[2 [[mana]]]: Choose an [[ability]] belonging to a [[character]] in another player’s [[court]]. Until the end of the [[round]], this character loses this ability and gains the ability of the chosen character.",
+        "text": "[2 [[mana]]]: Choose an [[ability]] belonging to a [[character]] in another player’s [[court]]. Until the end of the [[round]], this character loses this ability and gains the ability of the chosen character. This character does not [[tap]], but your turn ends.",
         "behavior": "nature-s-splendour"
       }
     ],
@@ -1574,8 +1574,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
       "Condition: Another player has a character in their court with an ability.",
       "Trigger: Click this ability ruletext.",
       "On Trigger: Select a character in another player’s court.",
-      "Payment: Pay 2 mana. Tap this character.",
-      "Effect: Until the end of the round, this character has the chosen ability. The chosen character keeps it too."
+      "Payment: Pay 2 mana. This character does not tap.",
+      "Effect: Until the end of the round, this character has the chosen ability. The chosen character keeps it too. Your turn ends."
     ]
   },
   {

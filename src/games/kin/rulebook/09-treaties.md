@@ -14,7 +14,7 @@ If you break a treaty, that is likely to cause you to gain a Ban card for that t
 // Penalty for breaking: No penalty. 
 
 ## Access Treaty
-> The receiver of an access treaty may pass buildings of the giver, but may not end a [[Move]] on them.
+> The receiver of an access treaty may pass all buildings of the giver, including [[Fort]]s, but may not end a [[Move]] on them. A [[Wall]] can be passed where a [[Road]] crosses it.
 // Breaking: When the receiver or giver attacks the other, they break this treaty.
 // Penalty for breaking: Gain the [[Access Ban]].
 

@@ -1,16 +1,16 @@
 import { buildingById } from "../buildings.data";
 import { colorOf } from "../Buildings";
-import { bannerOffsets, cornersOf, sideNeighborOf, tileCenter, TILT } from "../geometry";
-import type { KinBlock, KinBuilding, KinTerrain, KinWorld } from "../types";
+import { bannerOffsets, blockSpots, cornersOf, sideNeighborOf, tileCenter, TILT } from "../geometry";
+import type { KinBuilding, KinTerrain, KinWorld } from "../types";
 import type { Point } from "./builder";
-import type { ArmySpec, BuildingSpec, Worksite } from "./buildings";
+import type { ArmySpec, BlockSpec, BuildingSpec, Worksite } from "./buildings";
 import { INNER, sideAngle, type TileSpec } from "./tiles";
 
 export interface BoardSpec {
   tiles: TileSpec[];
   rivers: { from: Point; to: Point; seed: number }[];
   buildings: BuildingSpec[];
-  blocks: { kind: KinBlock["kind"]; x: number; z: number }[];
+  blocks: BlockSpec[];
   armies: ArmySpec[];
 }
 
@@ -63,6 +63,7 @@ export function describeWorld(world: KinWorld): BoardSpec {
   const roadEdges = new Set(roads.map(road => road.edge));
   const slicesOn = (tile: number) => placed.filter(building => building.tile === tile && kindOf(building) === "slice").map(building => building.side ?? 0).sort();
   const has = (tile: number, kind: string) => placed.some(building => building.tile === tile && kindOf(building) === kind);
+  const spotsOn = (tile: number) => blockSpots(tile, world.board[tile], has(tile, "tile"), (world.blocks ?? []).filter(block => block.tile === tile).length);
   const depth = depths(world.board);
   const offsets = bannerOffsets(world.armies);
 
@@ -71,8 +72,9 @@ export function describeWorld(world: KinWorld): BoardSpec {
       const [x, z] = ground(tile);
       return {
         x, z, terrain, seed: tile,
-        center: has(tile, "center") || !!world.blocks?.some(block => block.tile === tile),
+        center: has(tile, "center"),
         covered: has(tile, "tile"),
+        blocks: spotsOn(tile),
         slices: slicesOn(tile),
         roads: roads.flatMap(road => road.tile === tile ? [sideAngle(road.side)] : road.to === tile ? [sideAngle((road.side + 3) % 6)] : []),
         depth: depth[tile],
@@ -101,10 +103,11 @@ export function describeWorld(world: KinWorld): BoardSpec {
         crossing: kind === "cross" ? road !== undefined && edgeOf(building.tile, road) in world.rivers : kind === "edge" && roadEdges.has(edgeOf(building.tile, side))
       };
     }),
-    blocks: (world.blocks ?? []).map((block, index) => {
+    blocks: (world.blocks ?? []).map((block, index): BlockSpec => {
       const [x, z] = ground(block.tile);
       const before = world.blocks.slice(0, index).filter(other => other.tile === block.tile).length;
-      return { kind: block.kind, x: x - 9 + before * 8, z: z - 7 / TILT };
+      const [dx, dz] = spotsOn(block.tile)[before];
+      return { kind: block.kind, terrain: world.board[block.tile], x: x + dx, z: z + dz, turn: dx > 0 ? -0.18 : 0.18 };
     }),
     armies: world.armies.map((army): ArmySpec => {
       const [x, z] = ground(army.tile);
@@ -119,7 +122,7 @@ export function describeArk(world: KinWorld): BoardSpec {
   const spotOf = (building: KinBuilding) => ({ tile: (building.side ?? 0) % 2, side: Math.floor((building.side ?? 0) / 2) });
   return {
     tiles: [0, 1].map((tile): TileSpec => ({
-      x: tile * 52, z: 0, terrain: "deck", seed: 900 + tile, center: false, covered: false, roads: [], depth: 0, shore: [],
+      x: tile * 52, z: 0, terrain: "deck", seed: 900 + tile, center: false, covered: false, blocks: [], roads: [], depth: 0, shore: [],
       slices: mine.filter(building => spotOf(building).tile === tile).map(building => spotOf(building).side).sort()
     })),
     rivers: [],

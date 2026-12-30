@@ -64,7 +64,7 @@ export class BoardScene {
       this.townKey = townKey;
       const pen = { b: new Builder(), glow: new Builder() };
       for (const building of spec.buildings) drawBuilding(pen, building);
-      for (const { kind, x, z } of spec.blocks) drawBlock(pen, kind, x, z);
+      for (const block of spec.blocks) drawBlock(pen, block);
       this.swap(this.town, pen.b);
       this.swap(this.lights, pen.glow);
     }

@@ -61,7 +61,7 @@ You may activate cards of the current phase on the phase board and cards of the 
 // Effect: Make the selected technology [[public]].
 
 ## Barter | action card
-> Trade resources, treaties, characters, and other cards with another player.
+> Trade resources, treaties, and characters with another player.
 // Phase: Discovery
 // Condition: None.
 // On trigger: Select an untapped Discovery Character/Activation Card. Select a player. Then select a certain amount of bartering goods from your court. Then select a certain amount of bartering goods from the selected player's court.

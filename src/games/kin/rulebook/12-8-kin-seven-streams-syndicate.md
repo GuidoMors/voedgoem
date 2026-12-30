@@ -44,8 +44,8 @@ Their society revolves around trade, economic deals, and business. Always busine
 
 ## Tradespeople | effect card | core
 > Gain 1 [[gold]] when you receive a [[Trade Treaty]] from another player.
-// Condition: You receive a Trade Treaty from another player in this barter.
-// Trigger: Barter, when it resolves.
+// Condition: You receive a Trade Treaty from another player.
+// Trigger: Barter, Ruthless Capitalists, or another effect that gives you the treaty, when it resolves.
 // Effect: Gain 1 gold.
 
 ## Tradegoods | effect card

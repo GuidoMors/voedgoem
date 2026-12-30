@@ -1,4 +1,4 @@
-import type { KinBlock } from "../types";
+import type { KinBlock, KinTerrain } from "../types";
 import { Builder, shade, type Point } from "./builder";
 import { BANNER, TILT } from "../geometry";
 import { INNER, SEA, conifer, corner3, hexagon, sideAngle } from "./tiles";
@@ -637,19 +637,56 @@ export function drawBuilding(pen: Pen, spec: BuildingSpec) {
   });
 }
 
-export function drawBlock(pen: Pen, kind: KinBlock["kind"], x: number, z: number) {
+export interface BlockSpec {
+  kind: KinBlock["kind"];
+  // The land around it, which covers part of the ruins.
+  terrain: KinTerrain;
+  x: number;
+  z: number;
+  turn: number;
+}
+
+// The bare ground around the ruins, and what has grown or blown over the stones.
+const OVERGROWN: Record<KinTerrain, { earth: string; cover: string }> = {
+  mountain: { earth: "#77746a", cover: "#8d9a6a" },
+  forest: { earth: "#6f8a4c", cover: "#5c9a43" },
+  farmland: { earth: "#b08d4a", cover: "#8fae4a" },
+  snow: { earth: "#c3d2df", cover: "#ffffff" },
+  desert: { earth: "#dcb97c", cover: "#efd49c" },
+  plains: { earth: "#93b463", cover: "#7fb850" },
+  ocean: { earth: "#8b8f86", cover: "#6f9a86" }
+};
+
+// A broken temple: two columns with a piece of the roof, a stump, a fallen column and loose paving.
+function ruins(b: Builder, terrain: KinTerrain) {
+  const { earth, cover } = OVERGROWN[terrain];
+  const light = "#efe4c8", mid = "#d8caa6", dark = "#b5a684";
+  b.tube(0, -0.2, 0, 5.4, 5, 0.4, 11, earth, 0.3);
+  for (const [x, z, w, d, turn] of [[-1.6, 1.2, 2.6, 2.2, 0.1], [1.2, 1.5, 2.4, 2, -0.15], [-0.2, 3.4, 2.3, 1.5, 0.05], [-3.2, 0, 1.4, 1.5, 0.4], [3.3, 0.6, 1.3, 1.8, -0.3]]) b.box(x, 0.1, z, w, 0.35, d, x > 0 ? mid : dark, turn);
+  b.box(0, 0.1, -1.9, 8.2, 0.8, 2.6, dark);
+  b.box(0, 0.9, -2, 7.4, 0.6, 2, mid);
+  for (const [x, h] of [[-2.7, 5.4], [0, 5.4], [2.8, 2.9]]) {
+    b.box(x, 1.5, -2, 1.9, 0.45, 1.9, mid);
+    b.tube(x, 1.95, -2, 0.78, 0.66, h, 8, light);
+    if (h > 5) b.box(x, 1.95 + h, -2, 1.8, 0.55, 1.8, mid);
+  }
+  b.box(-1.6, 7.9, -2, 4.9, 1.1, 1.9, light);
+  b.gable(-1.9, 9, -2, 3.6, 1.3, 1.9, mid);
+  b.tube(1.2, 1, 2.6, 0.72, 0.68, 3.4, 8, light, 0.35, 0, -Math.PI / 2);
+  b.box(3.9, 0.2, -0.2, 1.4, 1.1, 1.3, mid, 0.5);
+  b.box(-3.7, 0.2, 2.2, 1.2, 0.9, 1.2, light, 0.9);
+  b.ellipsoid(-4.2, 0, -1.6, 1.7, 1.3, 1.5, cover, -4.2);
+  b.ellipsoid(3.6, 0, -2.8, 1.9, 1.6, 1.3, cover, 3.6);
+  b.box(-1.6, 8.98, -1.2, 4.4, 0.25, 0.5, cover);
+  b.box(2.8, 4.75, -2, 1.1, 0.3, 1.1, cover);
+}
+
+export function drawBlock(pen: Pen, { kind, terrain, x, z, turn }: BlockSpec) {
   const { b, glow } = pen;
-  both(pen, x, 0.12, z, 0, () => {
-    if (kind === "ruins") {
-      b.tube(0, 0, 0, 4.4, 4.2, 0.5, 9, "#b8aa8c");
-      for (const [px, pz, h] of [[-2.6, -1.4, 6], [0, -2.8, 4.2], [2.7, -1.2, 7], [2.2, 2, 2.2], [-2.4, 2, 3]]) {
-        b.box(px, 0.4, pz, 1.7, 0.5, 1.7, "#cbbd9c");
-        b.tube(px, 0.9, pz, 0.7, 0.62, h, 8, "#e6dabb");
-      }
-      b.box(-1.2, 5.2, -2.1, 4.4, 0.8, 1.4, "#cbbd9c", 0.45, 0, -0.28);
-      b.tube(-0.6, 1, 2.6, 0.65, 0.6, 3, 8, "#d6c9a8", 0.4, 0, -Math.PI / 2);
-      b.ball(-3, 1, 0.4, 0.9, "#6fa04c", 0.6);
-    } else if (kind === "treasure") {
+  // An army can carry a block over sea.
+  both(pen, x, terrain === "ocean" ? SEA + 0.1 : 0.12, z, kind === "ruins" ? turn : 0, () => {
+    if (kind === "ruins") b.at(0, 0, 0, 0, () => ruins(b, terrain), 0.95);
+    else if (kind === "treasure") {
       b.box(0, 0, 0, 5, 2.2, 3.2, "#8a5a33");
       b.tube(-2.5, 2.2, 0, 1.6, 1.6, 5, 10, "#a36d3f", 0, 0, -Math.PI / 2);
       for (const px of [-1.8, 1.8]) { b.box(px, 0, 0, 0.6, 2.3, 3.4, GOLD); b.tube(px - 0.3, 2.2, 0, 1.7, 1.7, 0.6, 10, GOLD, 0, 0, -Math.PI / 2); }

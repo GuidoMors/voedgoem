@@ -17,7 +17,7 @@ function Row({ letter, name, note, icon, active, reason, onClick, onHover }: { l
 }
 
 // The actions of this phase with their keys, drawn on the World board's plane to the right of the tiles. What still has to be chosen for the active action stands next to it.
-export function HotkeyPanel({ title, kins, actions, options, extras, extrasLabel, confirm, tapped, onAction, onOption, onExtra, onConfirm, onCancel }: {
+export function HotkeyPanel({ title, kins, actions, options, extras, extrasLabel, confirm, passLabel, tapped, onAction, onOption, onExtra, onConfirm, onCancel, onPass }: {
   title: string;
   kins: KinInfo[];
   actions: HotkeyAction[];
@@ -26,12 +26,15 @@ export function HotkeyPanel({ title, kins, actions, options, extras, extrasLabel
   extrasLabel?: string;
   // The name on the button that uses the action, when it is not used by a click on the board. `off` says what is missing.
   confirm?: { label: string; off?: string };
+  // What the space bar does now, when it does something.
+  passLabel?: string;
   tapped: KinMoveSource[];
   onAction: (def: string) => void;
   onOption: (id: string) => void;
   onExtra: (id: string) => void;
   onConfirm: () => void;
   onCancel: () => void;
+  onPass: () => void;
 }) {
   const [hover, setHover] = useState<{ kind: "action" | "option"; id: string } | null>(null);
   const active = actions.find(entry => entry.active);
@@ -45,6 +48,7 @@ export function HotkeyPanel({ title, kins, actions, options, extras, extrasLabel
     <section className="k-keys-list">
       <h3>{title}</h3>
       {actions.map(entry => <Row key={entry.def} letter={entry.key} name={entry.name} active={entry.active} reason={entry.reason} onClick={() => onAction(entry.def)} onHover={over("action", entry.def)} />)}
+      {passLabel && <footer><button type="button" className="k-hotkey" aria-keyshortcuts="Space" onClick={onPass}><kbd className="k-key wide">Space</kbd><span>{passLabel}</span></button></footer>}
     </section>
     {active && <section className="k-keys-list k-keys-more" aria-label={`Choices for ${active.name}`}>
       {tapped.length > 0 && <p className="k-keys-tap" aria-live="polite">Taps {[...new Set(names)].map(name => { const count = names.filter(other => other === name).length; return `${count > 1 ? `${count} × ` : ""}${name}`; }).join(", ")}</p>}
@@ -92,21 +96,26 @@ export function MouseCards({ sources, kins, items }: { sources: KinMoveSource[];
 
 const TYPING = "input, textarea, select, [contenteditable='true']";
 
-// Calls `onKey` for a single key press, unless the player is typing or a window is open. Return true when the key did something.
+// Calls `onKey` for a single key press, unless the player is typing or a window is open, such as the chat. Return true when the key did something.
 export function useHotkeys(onKey: (key: string) => boolean) {
   const latest = useRef(onKey);
   latest.current = onKey;
   useEffect(() => {
-    // Whether the focus was moved with the Tab key: Enter then keeps its normal meaning. A button that was only clicked does not count.
+    // The key that did something last. While it is held down, its repeats must not press a button that has the focus.
+    let used = "";
+    // Whether the focus was moved with the Tab key: Enter and the space bar then keep their normal meaning. A button that was only clicked does not count.
     let tabbed = false;
     const onPointer = () => { tabbed = false; };
     const listen = (event: KeyboardEvent) => {
       if (event.key === "Tab") tabbed = true;
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      if (event.repeat) { if (event.key === used) { event.preventDefault(); event.stopPropagation(); } return; }
+      used = "";
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest(TYPING) || document.querySelector(".k-dim:not([hidden]), .modal-backdrop")) return;
-      if (event.key === "Enter" && tabbed && target?.matches("button, a, [role='button']")) return;
+      if ((event.key === "Enter" || event.key === " ") && tabbed && target?.matches("button, a, summary, [role='button']")) return;
       if (!latest.current(event.key.length === 1 ? event.key.toLowerCase() : event.key)) return;
+      used = event.key;
       event.preventDefault();
       event.stopPropagation();
     };

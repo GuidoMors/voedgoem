@@ -92,12 +92,12 @@ But as time passed, some of the lesser creatures of the world strayed away from 
 
 ## Birchawe | Tender of the Grove | Expansion | 3 power
 > ↷ Nature’s Splendour
-> Short description: [2 [[mana]]]: Choose an [[ability]] belonging to a [[character]] in another player’s [[court]]. Until the end of the [[round]], this character loses this ability and gains the ability of the chosen character.
+> Short description: [2 [[mana]]]: Choose an [[ability]] belonging to a [[character]] in another player’s [[court]]. Until the end of the [[round]], this character loses this ability and gains the ability of the chosen character. This character does not [[tap]], but your turn ends.
 > Condition: Another player has a character in their court with an ability.
 > Trigger: Click this ability ruletext.
 > On Trigger: Select a character in another player’s court.
-> Payment: Pay 2 mana. Tap this character.
-> Effect: Until the end of the round, this character has the chosen ability. The chosen character keeps it too.
+> Payment: Pay 2 mana. This character does not tap.
+> Effect: Until the end of the round, this character has the chosen ability. The chosen character keeps it too. Your turn ends.
 
 ## Yewanna | Vines of the Elder | Discovery | 2 power
 > ↷ Moving Forest

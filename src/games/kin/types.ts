@@ -288,7 +288,7 @@ export interface KinPlay {
   forcePass?: string[];
   autoEventPass?: boolean;
   move: { player: string; army: string; source: { kind: "character" | "item"; id: string }; speed: number; moved: boolean; targets: { tile: number; cost: number }[] } | null;
-  options: { sources: KinMoveSource[]; armies: string[]; research: KinTechOption[]; publicize: KinTechOption[]; dissolve: string[]; barter: KinBarterInfo | null; build?: KinBuildOption[]; observatory?: { id: string; name: string }[]; deploy?: string[]; demolish?: KinDemolishOption[]; recruit?: string[]; reinforce?: { army: string; partners: string[] }[]; harvest?: string[]; explore?: string[]; oxylium?: number[]; reclaim?: { building: string; tile: number; treasure: number; relic: number }[]; revoke?: boolean; revokeLaws?: string[]; ironGrip?: { laws: string[]; power: number }; rebel?: boolean; unify?: string[]; surpress?: string[]; surpressSources?: KinMoveSource[]; craft?: boolean; embark?: { army: string; tiles: number[] }[]; battle?: { army: string; targets: number[] }[]; battleSources?: KinMoveSource[]; smite?: boolean; goldRecruit?: boolean; manaRecruit?: boolean; recruitCost?: number; yuguan?: boolean; predict?: boolean; longReach?: boolean; hunt?: { army: string; tiles: number[] }[]; nomads?: { village: string; tiles: number[] }[]; ruthless?: string[]; drift?: number[]; dice?: KinDiceKind[] } | null;
+  options: { sources: KinMoveSource[]; armies: string[]; research: KinTechOption[]; publicize: KinTechOption[]; dissolve: string[]; barter: KinBarterInfo | null; build?: KinBuildOption[]; observatory?: { id: string; name: string }[]; deploy?: string[]; demolish?: KinDemolishOption[]; recruit?: string[]; reinforce?: { army: string; partners: string[] }[]; harvest?: string[]; explore?: string[]; oxylium?: number[]; reclaim?: { building: string; tile: number; treasure: number; relic: number }[]; revoke?: boolean; revokeLaws?: string[]; revokeInfluence?: boolean; ironGrip?: { laws: string[]; power: number }; rebel?: boolean; unify?: string[]; surpress?: string[]; surpressSources?: KinMoveSource[]; craft?: boolean; embark?: { army: string; tiles: number[] }[]; battle?: { army: string; targets: number[] }[]; battleSources?: KinMoveSource[]; smite?: boolean; goldRecruit?: boolean; manaRecruit?: boolean; recruitCost?: number; yuguan?: boolean; predict?: boolean; longReach?: boolean; hunt?: { army: string; tiles: number[] }[]; nomads?: { village: string; tiles: number[] }[]; ruthless?: string[]; drift?: number[]; dice?: KinDiceKind[] } | null;
   consent?: { player: string; owner: string; building: string; counterfuge?: string; plea?: boolean } | null;
   predictions?: { player: string; target: string; action: string; character: string; round: number }[];
   calculators?: { players: { player: string; characters: string[] }[]; actions: string[] } | null;
@@ -449,6 +449,8 @@ export interface KinWorld {
   // Ids of the characters that are tapped.
   charTapped: string[];
   borrowed?: Record<string, string>;
+  // Character id -> the power it has now, for every claimed character.
+  charPowers?: Record<string, number>;
   // Ids of the characters in this game: the neutral ones and those of the picked Kin.
   charPool: string[];
   // 0 = a character of your Kin, 1 = Discovery, 2 = Expansion, 3 = Control; null outside the draft.

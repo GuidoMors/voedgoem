@@ -3,7 +3,7 @@ import { GameCard, RuleText } from "./Cards";
 import { cardById } from "./cards.data";
 import { useBoard3D } from "./useBoard3D";
 import { buildingById, type BuildingDef } from "./buildings.data";
-import { BANNER, HALF_W, bannerOffsets, bannerY, corner, sideNeighborOf, tileCenter } from "./geometry";
+import { BANNER, HALF_W, bannerOffsets, bannerY, blockSpots, corner, sideNeighborOf, tileCenter, TILT } from "./geometry";
 import { CITY_STATES, CITY_STATES_COLOR, kinColor } from "./colors";
 import { buildingIcon, buildingImage, iconUrl, RESOURCE_ICON } from "./icons";
 import { cssVars, Popup } from "./ui";
@@ -241,9 +241,12 @@ export function BuildingLayer({ world, spots, onSetupTile, onSetupSide, pickable
       })}
       {world.blocks?.map((block, index) => {
         const [x, y] = tileCenter(block.tile);
+        const before = world.blocks.slice(0, index).filter(other => other.tile === block.tile).length;
+        const covered = world.buildings.some(building => building.tile === block.tile && buildingById(building.def)?.kind === "tile");
+        const [dx, dz] = blockSpots(block.tile, world.board[block.tile], covered, before + 1)[before];
         const title = block.kind === "ruins" ? "Ruins: an army can Explore them" : block.kind === "treasure" ? "Treasure block: Reclaim it for 3 basic resources" : "Relic block: Reclaim it for 1 relic";
         return (
-          <g key={`block-${index}`} transform={`translate(${x - 9 + world.blocks.slice(0, index).filter(other => other.tile === block.tile).length * 8} ${y - 7})`} className={`kin-block kin-block-${block.kind}`}>
+          <g key={`block-${index}`} transform={`translate(${x + dx} ${y + dz * TILT})`} className={`kin-block kin-block-${block.kind}`}>
             <image href={iconUrl(block.kind)} x={-7} y={-8} width={14} height={14}><title>{title}</title></image>
           </g>
         );

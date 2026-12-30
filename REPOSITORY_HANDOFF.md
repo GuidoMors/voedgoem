@@ -1,10 +1,17 @@
 # Repository Handoff
 
+## Session close: Kin rule decisions of 2026-12-30
+
+- Deploy the server before the frontend. No migrations.
+- Rules: an Access Treaty passes all buildings (Forts, and Walls where a road crosses), tile buildings are no longer the terrain below them, abilities move exhausted armies, Birchawe does not tap, tactics cards are not bartered, the owner chooses the resources of an Oxylium treasure.
+- Also: current power on character cards, space bar for passing, and blocks and ruins in a front corner of their tile.
+- Open: whether Shoulders of Giants and Reconnaissance count as Publicize for Technomancers and Open Source.
+- Validation: 1,042 server tests, 198 frontend tests, both typechecks and the frontend build. Kin was not played in a browser while closing.
+
 ## Session close: Dworf circle around monsters
 
 - Frontend `1aa93e1`. No server changes.
 - Dwarves on the tile of a monster stand in a circle around it (`dworf/layout.ts`), and its next-move arrow is drawn on top of them. The move animation lands on the same spot.
-- Uncommitted Kin work from an earlier session was left out in both repositories.
 - Validation: 198 frontend tests, the typecheck, and the game table in a browser at laptop size with made-up boards. Not checked on a phone.
 
 ## Session close: drawing anywhere, folding top bars, German Wordle

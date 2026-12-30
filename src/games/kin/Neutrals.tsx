@@ -8,12 +8,12 @@ import { NumberInput } from "./NumberInput";
 import { Btn, capital, Choices, PlayerChoices, Popup, resourceOptions } from "./ui";
 import type { KinAbilityOption, KinInfo, KinWorld } from "./types";
 
-export function CharacterChoice({ label, ids = [], value, onChange, kins }: { label: string; ids?: string[]; value: string; onChange: (id: string) => void; kins: KinInfo[] }) {
+export function CharacterChoice({ label, ids = [], value, onChange, kins, powers }: { label: string; ids?: string[]; value: string; onChange: (id: string) => void; kins: KinInfo[]; powers?: Record<string, number> }) {
   return <section className="k-choices" aria-label={label}>
     <h4 className="k-caps">{label}</h4>
     <div className="k-cards small">{ids.map(id => {
       const def = CHARACTERS.find(character => character.id === id);
-      return def && <CharacterCard key={id} def={def} kins={kins} state="claimed" selectable selected={value === id} onPick={() => onChange(id)} />;
+      return def && <CharacterCard key={id} def={def} kins={kins} power={powers?.[id]} state="claimed" selectable selected={value === id} onPick={() => onChange(id)} />;
     })}</div>
   </section>;
 }
@@ -21,7 +21,7 @@ export function CharacterChoice({ label, ids = [], value, onChange, kins }: { la
 // Abilities that need no choice are sent straight away when the ruletext is clicked.
 export const DIRECT_ABILITIES = ["torke", "steen", "eyir", "prishna", "jaggengrog", "koroko", "carvano"];
 
-// The popup with the choices for a tap ability of a character in the player's own court. Using it taps the character and ends the turn.
+// The popup with the choices for a tap ability of a character in the player's own court. Using it taps the character (not Birchawe) and ends the turn.
 export function AbilityForm({ option: raw, world, names, send, onClose }: { option: KinAbilityOption; world: KinWorld; names: Record<string, string>; send: (action: Record<string, unknown>) => void; onClose: () => void }) {
   // Birchawe: the form of the borrowed ability is shown instead of his own.
   const option = { ...raw, character: raw.ability ?? raw.character };
@@ -50,8 +50,8 @@ export function AbilityForm({ option: raw, world, names, send, onClose }: { opti
     sunumo: () => [buildings("Building to wash away", option.targets), "Tsunami (3 mana)", !!target, { building: target }],
     wimblewhisker: () => [resources("Resource"), "Use", true, { resource }],
     arachonos: () => [armies("Army to exhaust", option.targets), "Exhaust it", !!target, { army: target }],
-    ethereal: () => [<><CharacterChoice label="Claim from the character deck" ids={option.take} value={take} onChange={setTake} kins={kins} /><CharacterChoice label="Put into the character deck" ids={option.give} value={give} onChange={setGive} kins={kins} /></>, "Swap them", !!take && !!give, { take, give }],
-    beiliu: () => [<CharacterChoice label="Hostage to convert" ids={option.hostages} value={target} onChange={setTarget} kins={kins} />, "Convert (4 influence)", !!target, { hostage: target }],
+    ethereal: () => [<><CharacterChoice label="Claim from the character deck" ids={option.take} value={take} onChange={setTake} kins={kins} /><CharacterChoice label="Put into the character deck" ids={option.give} value={give} onChange={setGive} kins={kins} powers={world.charPowers} /></>, "Swap them", !!take && !!give, { take, give }],
+    beiliu: () => [<CharacterChoice label="Hostage to convert" ids={option.hostages} value={target} onChange={setTarget} kins={kins} powers={world.charPowers} />, "Convert (4 influence)", !!target, { hostage: target }],
     lumon: () => [<>
       {players("Player", option.players?.map(entry => entry.player), id => { setTarget(id); setTake(""); })}
       {target && <Choices label="Treaty" value={take} onChange={setTake} options={(option.players?.find(entry => entry.player === target)?.types ?? []).map(type => ({ id: type, label: capital(type), icon: "treaty" }))} />}
@@ -75,7 +75,7 @@ export function AbilityForm({ option: raw, world, names, send, onClose }: { opti
     </>, "Arkenax (2 gold)", !!target && !!take, { from: target, to: take }],
     leavavel: () => [<>{resources("Resource to gain", ["gold", "stone", "food"])}{number("Lumber to convert", option.lumber ?? 1)}</>, "Overgrowth (2 mana)", true, { to: resource, amount }],
     maprassil: () => [armies("Army on a forest", option.rejuvenate), "Rejuvenation (2 mana)", !!target, { army: target }],
-    birchawe: () => [<CharacterChoice label="Character to borrow from" ids={option.borrow} value={target} onChange={setTarget} kins={kins} />, "Borrow it (2 mana)", !!target, { target }],
+    birchawe: () => [<CharacterChoice label="Character to borrow from" ids={option.borrow} value={target} onChange={setTarget} kins={kins} powers={world.charPowers} />, "Borrow it (2 mana)", !!target, { target }],
     yewanna: () => [<Choices label="Forest and the tile it swaps with" value={target} onChange={setTarget} options={(option.forests ?? []).flatMap(entry => entry.tiles.map(tile => ({ id: `${entry.forest}:${tile}`, label: `${tileLabel(entry.forest)} with ${tileLabel(tile)}`, icon: "tile-forest" })))} />, "Swap them (2 mana)", !!target, { forest: Number(first), tile: Number(second) }],
     uhzrun: () => [number("Stone to turn into gold", option.refine ?? 1), "Refine", true, { amount }],
     "sha-shi-oq": () => [<><Choices label="Village or city" value={target} onChange={setTarget} options={(option.dedicate ?? []).map(entry => ({ id: entry.building, label: `${buildingLabel(world, names, entry.building)}, now ${entry.current}`, icon: entry.current }))} />{resources("New dedication")}</>, "Change it (1 mana)", !!target, { building: target, resource }],
