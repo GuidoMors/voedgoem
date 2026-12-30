@@ -11,6 +11,7 @@ import { AbilityCardIcon, AbilityIcon, EyeIcon, LanternBrokenIcon, NextIcon, Pic
 import { CampRocks, ClawMarks, Gem, GoalDoor, GoldPile, Grass, MineArt, TunnelTile } from "./Mine";
 import { usePlayback } from "./playback";
 import { ScrollStrip, type StripView } from "./ScrollStrip";
+import { dwarfSpots, monsterSpots, type Spot } from "./layout";
 import type { AbilityType, DworfPlayer, DworfSnapshot, MonsterType, Role } from "./types";
 
 const SIDE_NAMES: Record<string, string> = { N: "up", E: "right", S: "down", W: "left" };
@@ -224,6 +225,10 @@ function Table({ snapshot: latest, userId, isHost, isDisplay, send, hostControls
     const isGem = snapshot.gems.includes(cell);
     const monsters = snapshot.monsters.flatMap((item, index) => item === cell ? [index] : []);
     const occupants = snapshot.players.filter(player => player.cell === cell);
+    // Dwarves on the tile of a monster stand in a circle around it.
+    const ring = monsters.length > 0 && occupants.length > 0;
+    const monsterPlaces = ring ? monsterSpots(monsters.length) : [];
+    const dwarfPlaces = ring ? dwarfSpots(occupants.length) : [];
     const highlight = valid.has(cell);
     // The animation draws the arrow of the monster that is moving.
     const moving = event?.type === "move" ? event : null;
@@ -256,17 +261,17 @@ function Table({ snapshot: latest, userId, isHost, isDisplay, send, hostControls
         {arrows.map(item => {
           const delta = item.to - cell;
           const [angle, shift] = delta === 1 ? [0, "50%, 0"] : delta === -1 ? [180, "-50%, 0"] : delta > 0 ? [90, "0, 50%"] : [270, "0, -50%"];
-          return <svg key={item.to} className={`dworf-arrow ${choosing ? "choosing" : ""}`} viewBox="-50 -50 100 100" aria-hidden style={{ transform: `translate(${shift}) rotate(${angle}deg)` }}><path d={ARROW} stroke="#0a1216" strokeWidth="15" /><path d={ARROW} stroke="#ff6a4a" strokeWidth="7" /></svg>;
+          return <svg key={item.to} className={`dworf-arrow ${choosing ? "choosing" : ""} ${ring ? "above" : ""}`} viewBox="-50 -50 100 100" aria-hidden style={{ transform: `translate(${shift}) rotate(${angle}deg)${ring ? " scale(.65)" : ""}` }}><path d={ARROW} stroke="#0a1216" strokeWidth="15" /><path d={ARROW} stroke="#ff6a4a" strokeWidth="7" /></svg>;
         })}
         {(occupants.length > 0 || monsters.length > 0) && (
-          <span className="dworf-occupants" style={{ "--share": Math.min(1, 2 / occupants.length) } as CSSProperties}>
-            {monsters.map(index => (
-              <span className={`dworf-occupant-monster ${moving?.index === index ? "animating" : ""} ${snapshot.monsterActive === index ? "choosing" : ""}`} key={index} data-piece={`monster-${index}`} title="Monster">
+          <span className={`dworf-occupants ${ring ? "ring" : ""}`} style={{ "--share": Math.min(1, 2 / occupants.length) } as CSSProperties}>
+            {monsters.map((index, order) => (
+              <span className={`dworf-occupant-monster ${moving?.index === index ? "animating" : ""} ${snapshot.monsterActive === index ? "choosing" : ""}`} key={index} style={spotStyle(monsterPlaces[order])} data-piece={`monster-${index}`} title="Monster">
                 {snapshot.monsterTypes[index] && <img src={monsterImage(snapshot.monsterTypes[index])} alt="" />}
               </span>
             ))}
-            {occupants.map(player => (
-              <span className={`dworf-occupant-avatar ${player.dead ? "dead" : ""} ${moving?.killed.includes(player.id) ? "animating" : ""}`} key={player.id} data-piece={`player-${player.id}`} title={player.username}>
+            {occupants.map((player, order) => (
+              <span className={`dworf-occupant-avatar ${player.dead ? "dead" : ""} ${moving?.killed.includes(player.id) ? "animating" : ""}`} key={player.id} style={spotStyle(dwarfPlaces[order], player.dead)} data-piece={`player-${player.id}`} title={player.username}>
                 <Avatar avatar={avatars[player.id] ?? defaultAvatar(player.id)} size={48} />
                 {player.dead && <span className="dworf-avatar-skull" role="img" aria-label="Eliminated"><SkullIcon /></span>}
               </span>
@@ -423,6 +428,11 @@ function CrewMember({ player, isYou, turn, showRole }: { player: DworfPlayer; is
     </li>
   );
 }
+
+// Pieces lower on the tile stand in front, and eliminated dwarves behind the living ones.
+const spotStyle = (spot: Spot | undefined, dead = false) => spot && {
+  left: `${50 + spot.x * 100}%`, top: `${50 + spot.y * 100}%`, "--width": spot.width, "--depth": dead ? 1 : 12 + Math.round(spot.y * 20)
+} as CSSProperties;
 
 // When the mine is wider than the screen, this points to a monster that is out of view.
 function MonsterButton({ snapshot, view, scrollTo }: { snapshot: DworfSnapshot; view: StripView; scrollTo: (left: number) => void }) {

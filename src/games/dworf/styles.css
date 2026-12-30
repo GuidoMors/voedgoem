@@ -768,10 +768,17 @@ body[data-game="dworf"] {
   .dworf-occupant-monster + .dworf-occupant-monster { left: calc(50% - var(--tile) * .2); }
   .dworf-occupant-monster img { width: calc(var(--tile) * .88); height: calc(var(--tile) * .88); object-fit: contain; }
   .dworf-occupant-monster.choosing { transform: scale(1.25); }
+  /* Dwarves around a monster on the same tile, see layout.ts */
+  .dworf-occupants.ring { inset: 0; }
+  .dworf-occupants.ring > span { position: absolute; bottom: auto; margin: 0; translate: -50% -50%; }
+  .dworf-occupants.ring > .dworf-occupant-avatar { --share: calc(var(--width) / .48); z-index: var(--depth); }
+  .dworf-occupants.ring > .dworf-occupant-monster img { width: calc(var(--tile) * var(--width)); height: calc(var(--tile) * var(--width)); }
   .dworf-cell.opening, .dworf-occupants .animating { visibility: hidden; }
 
   /* Where each monster crawls next: on the border between the two tiles, below the pieces */
   .dworf-arrow { position: absolute; z-index: 5; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  /* Smaller and on top where the dwarves around a monster would cover it */
+  .dworf-arrow.above { z-index: 7; }
   .dworf-arrow.choosing { z-index: 7; animation: dworf-arrow-flash .8s ease-in-out infinite; }
   & .dworf-cell:has(.dworf-arrow.choosing) { z-index: 2; }
 

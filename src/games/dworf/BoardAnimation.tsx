@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect, useRef } from "react";
 import { Avatar, AvatarsContext } from "../../avatar/Avatar";
 import { defaultAvatar } from "../../avatar/model";
+import { MONSTER_ALONE, monsterSpots } from "./layout";
 import { GoldPile } from "./Mine";
 import type { DworfEvent, DworfGoalEvent, DworfMoveEvent, MonsterType } from "./types";
 
@@ -12,9 +13,9 @@ export const monsterImage = (type: MonsterType) => `${import.meta.env.BASE_URL}d
 // Plain moves happen after almost every turn, so they go faster than the special moments.
 const MOVE_RATE = 1.5;
 const BACKLOG_RATE = 1.5;
-// The monster is drawn 1.54 tiles wide and stands on the board at 0.88 tiles, or a quarter larger while it waits.
-const SMALL = 0.57;
-const CHOOSING = 1.25;
+// The monster is drawn 1.54 tiles wide and gets smaller again when it stands on the board.
+const MONSTER_TILES = 1.54;
+const DWARF_TILES = 0.48;
 const REVEAL_TILES = 3.34;
 
 const place = ([x, y]: Point, scale = 1, turn = 0) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale}) rotate(${turn}deg)`;
@@ -102,9 +103,11 @@ export function BoardAnimation({ event, names, waiting, onCaption, onDone, onSki
     window.addEventListener("scroll", follow, true);
     window.addEventListener("resize", follow);
     const center = (cell: number): Point => [cells[cell].offsetLeft + cells[cell].offsetWidth / 2, cells[cell].offsetTop + cells[cell].offsetHeight / 2];
+    const pieceOf = (piece: string) => [...board.querySelectorAll<HTMLElement>("[data-piece]")].find(item => item.dataset.piece === piece);
+    const widthOf = (piece: string, fallback: number) => (pieceOf(piece)?.getBoundingClientRect().width ?? 0) / tile || fallback;
     // Where a piece stands on the board below.
     const pieceAt = (piece: string, cell: number): Point => {
-      const element = [...board.querySelectorAll<HTMLElement>("[data-piece]")].find(item => item.dataset.piece === piece);
+      const element = pieceOf(piece);
       if (!element) return center(cell);
       const rect = element.getBoundingClientRect();
       const base = root.getBoundingClientRect();
@@ -146,13 +149,19 @@ export function BoardAnimation({ event, names, waiting, onCaption, onDone, onSki
       const victims = move.killed.map((id, index) => {
         const at = pieceAt(`player-${id}`, move.to);
         dwarves[index].style.transform = place(at);
+        dwarves[index].style.setProperty("--share", String(widthOf(`player-${id}`, DWARF_TILES) / DWARF_TILES));
         return { name: names[id] ?? "A dwarf", element: dwarves[index], at };
       });
       const direction = Math.atan2(end[1] - start[1], end[0] - start[0]) * 180 / Math.PI;
       const arrowAt = (scale: number) => place([(start[0] + end[0]) / 2, (start[1] + end[1]) / 2], scale, direction);
       arrow.style.transform = arrowAt(1);
       // A monster that was waiting for a choice is already shown larger on the board.
-      const before = move.chosen ? SMALL * CHOOSING : SMALL;
+      const before = widthOf(`monster-${move.index}`, MONSTER_ALONE) / MONSTER_TILES;
+      // Where the monster comes to rest: in the middle of the dwarves on that tile, if there are any.
+      const company = move.before.monsters.flatMap((cell, index) => index === move.index || cell === move.to ? [index] : []);
+      const crowded = move.before.players.some(player => player.cell === move.to);
+      const spot = crowded ? monsterSpots(company.length)[company.indexOf(move.index)] : { x: 0, y: 0, width: MONSTER_ALONE };
+      const rest: Point = [end[0] + spot.x * tile, end[1] + spot.y * tile];
       monster.style.transform = place(from, before);
       // On narrow screens the board scrolls sideways: bring the monster into view.
       view.scrollTo({ left: board.offsetLeft - view.offsetLeft + end[0] - view.clientWidth / 2, behavior: calm ? "auto" : "smooth" });
@@ -195,7 +204,7 @@ export function BoardAnimation({ event, names, waiting, onCaption, onDone, onSki
         await run.wait(900);
       }
       await Promise.all([
-        run.play(monster, [{ transform: place(end) }, { transform: place(end, SMALL) }], 350),
+        run.play(monster, [{ transform: place(end) }, { transform: place(rest, spot.width / MONSTER_TILES) }], 350),
         run.play(shade, [{ opacity: 0.5 }, { opacity: 0 }], 350)
       ]);
     }
