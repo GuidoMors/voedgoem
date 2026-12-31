@@ -1,5 +1,11 @@
 # Repository Handoff
 
+## Session close: Kin animations
+
+- Commit `e711467`. All 21 animations of the mock, waving banners, light per phase and Background life. How it works is in the Kin README under Animations.
+- Played cards, council votes, Smite and battle clashes need the server commit `240d220`; without it they are left out.
+- Validation: 218 tests and the build pass; the new animations were checked in a browser with made-up game states, not in a full game.
+
 ## Session close: Kin card review
 
 - Commit `069a77c`. Card texts and rulebook follow the card review; see the same note in the server repository. The rulebook explains that Publicize with a capital is only the action card.
