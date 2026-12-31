@@ -223,6 +223,9 @@ export interface KinBattleReport {
   weakened: string[];
   destroyed: string | null;
   hostages: string[];
+  // The army that attacked, and the players who used Smite.
+  army?: string;
+  smite?: string[];
 }
 
 // A battle waiting for its defender, who picks an optional general and the dice.
@@ -336,8 +339,11 @@ export type KinMessage = { id: number } & (
   | { kind: "found"; found: KinFound }
   | { kind: "council"; council: KinCouncilResult }
   | { kind: "auction"; auction: KinAuctionResult }
-  | { kind: "notice"; text: string }
+  | { kind: "notice"; text: string; card?: KinPlayedCard }
 );
+
+// The tactics or subterfuge card that a notice is about.
+export interface KinPlayedCard { id: string; by: string; against?: string }
 
 export interface KinFound {
   id: number;
@@ -398,6 +404,7 @@ export interface KinCouncilResult {
   tally: Record<string, number>;
   enacted: string | null;
   track?: "rebel" | "kingdom";
+  votes?: { voter: string; law: string; count: number }[];
 }
 
 export interface KinBlock {

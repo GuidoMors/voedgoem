@@ -179,11 +179,19 @@ Each card board has its own backdrop color with a hexagon pattern; the area arou
 
 Animations never hold up the game: the screen already is in its new state, and an animation only shows how it got there. Any click or key finishes everything that is moving and also does what it was meant to do. `motion.ts` keeps the list of what moves (`track`), moves elements of the page (`play`) and holds the setting of the player: Full, Quick (twice as fast) or Off, changed with "Animations" in the top bar and saved in the browser. Without a choice it is Off for who asks their system for less motion.
 
-- Armies and buildings: `BoardScene.update` compares the new board with the previous one (`world3d/moves.ts`). An army on another tile hops there, or sails when it stays at sea, and a new building rises; both have a mesh of their own until then. The number on a banner belongs to the SVG layer and follows through `shifts()`. The first board, another map and more than six changes at once are shown without animation. The flat board without WebGL does not animate.
-- Your turn: `TurnBanner.tsx`, when the turn comes to you or a new phase begins with you.
-- Dice: `Battle.tsx`. Every roll tumbles once; dice that are rolled again tumble again. The totals count up and end on those of the server.
+There are three layers, and all of them use `Timeline` (`timeline.ts`) for their steps:
 
-A new animation has to use `track` or `play`, so that a click can skip it.
+- The board sees most changes itself. `BoardScene.update` compares the new board with the previous one (`world3d/moves.ts`): armies hop, sail, land, fall, jump when they grow and stagger when they shrink; buildings rise and crumble; new tiles and rivers drop into place. Every army is a `Banner` with waving cloth and its own number; the outline to click belongs to the SVG layer and follows through `shifts()`. The first board, another map and more than six changes at once are shown without animation. The flat board without WebGL does not animate.
+- `moments.ts` compares two snapshots and lists what the board cannot know: cards that were played, accepted barters, signed and broken treaties, council votes, harvests, explored ruins, battles, phases, a new world, a collapse and a victory. It only uses what every player may see. `cueOf` turns that list into a `Cue` for the board: who charges, which tile turns over, where lightning strikes, and how long to wait until a card has landed. The server helps with `card` on notices, `votes` on council results and `army` and `smite` on battle reports; without them those animations are left out.
+- `Shows.tsx` plays what lies over the page, one after the other, and the short texts above tiles. `Stage.tsx` covers the page for a few seconds with a board of its own for the three big moments: the world is made, a Kin collapses, somebody wins.
+
+Who fought a battle first sees the report with the dice (`Battle.tsx`). The board waits (`hold`) and shows the clash when the report is closed. `TurnBanner.tsx` waits for the shows.
+
+The light follows the phase (`world3d/light.ts`): dawn, day, noon and dusk. The colour of the sea around the board is in `styles.css`. Movement of the whole board, waving flags and turning tiles are worked out on the graphics card (`world3d/shader.ts`), with the attributes `mark` and `sway` that `Builder` adds to every shape.
+
+Background life (`world3d/life.ts`: smoke, glittering water, clouds and birds, and the wind in flags and banners) never stops, so it has its own switch in the top bar. It starts switched off for who asks for less motion, draws at most 30 pictures per second, and comes to rest by itself on a computer that cannot keep up.
+
+A new animation has to use `perform`, `play` or `track`, so that a click can skip it.
 
 Board navigation order is World, Phase, Building, Technology. Each tab has its own color; the open board has a white border and sticks out.
 

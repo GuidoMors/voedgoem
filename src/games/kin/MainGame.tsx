@@ -11,7 +11,10 @@ import { AbilityForm, DIRECT_ABILITIES } from "./Neutrals";
 import { AREAS, VictoryPanel } from "./Victory";
 import { CommonwealthDecision } from "./Commonwealth";
 import { useMessages } from "./messages";
-import { MOTION_LEVELS, setMotionLevel, useMotionLevel } from "./motion";
+import { MOTION_LEVELS, setLife, setMotionLevel, useLife, useMotionLevel } from "./motion";
+import { Shows } from "./Shows";
+import type { Moments } from "./useMoments";
+import { moodOf } from "./world3d/cue";
 import { TurnBanner } from "./TurnBanner";
 import { foundText, ReclaimPanel, SalvagePanel } from "./Archeology";
 import { councilText, CouncilPanel, LAW_TRACKS, LawCard, QuantumPanel } from "./Council";
@@ -99,7 +102,7 @@ function readOrder(key: string): string[] {
 const toggled = (list: string[], id: string) => list.includes(id) ? list.filter(entry => entry !== id) : [...list, id];
 
 
-export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControls }: { snapshot: KinSnapshot; userId: string; isHost: boolean; send: (action: Record<string, unknown>) => void; hostControls?: ReactNode }) {
+export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControls, moments, staged }: { snapshot: KinSnapshot; userId: string; isHost: boolean; send: (action: Record<string, unknown>) => void; hostControls?: ReactNode; moments: Moments; staged: boolean }) {
   const world = snapshot.world as KinWorld;
   const [board, setBoard] = useState<BoardId>("world");
   const boardViews = useRef<Partial<Record<BoardId, PlaneView>>>({});
@@ -113,6 +116,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const [hostSlot, setHostSlot] = useState<HTMLElement | null>(null);
   useEffect(() => setHostSlot(document.getElementById("kin-host-slot")), []);
   const [openedReport, setOpenedReport] = useState(0);
+  const [showing, setShowing] = useState(false);
   const fold = (side: "left" | "right" | "bottom") => setCollapsed(current => ({ ...current, [side]: !current[side] }));
   const [preferredCourtTab, setCourtTab] = useState<CourtTab>("characters");
   const myId = snapshot.seats.some(seat => seat.id === userId) ? userId : snapshot.order[0];
@@ -682,7 +686,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const botForcePass = controlledBot && controlledBot.forcePass !== false;
   const topPlain = (label: string, props: ButtonHTMLAttributes<HTMLButtonElement>) => <TopButton ref={passButton} label={label} {...props} />;
   const deciding = !!play && (!!play.barter || !!play.battle || !!play.council || !!play.auction || !!play.quantum || !!play.consent || !!play.reaction);
-  const animations = useMotionLevel();
+  const animations = useMotionLevel(), life = useLife();
   const level = MOTION_LEVELS.findIndex(entry => entry.id === animations);
   const turnIsMine = !!play && !snapshot.victory?.result && play.turn === userId && !play.autoEventPass && snapshot.seats.some(seat => seat.id === userId);
   const passing = !myTurn && !!play?.forcePass?.includes(userId);
@@ -734,7 +738,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
 
   return (
     <div className="kin-main">
-      <main className="kin-main-middle" data-board={board}>
+      <main className="kin-main-middle" data-board={board} data-mood={moodOf(play?.phase)}>
         <Plane key={board} fit={board !== "world"} initialView={boardViews.current[board]} onViewChange={view => { boardViews.current[board] = view; }} focusKey={boardNeedsAttention(board) ? JSON.stringify([boardOpen, action, blueprint, armyChoices, spots.map(spot => spot.key), move?.targets, actionCardIds, [...(eventPick?.ids ?? [])], available?.research, available?.publicize]) : undefined}>
           {board === "world" && <>
             <WorldBoard
@@ -744,6 +748,9 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
               movingArmy={move?.army}
               moveTargets={move?.targets}
               spots={spots}
+              cue={moments.cue}
+              hold={!!shown}
+              mood={moodOf(play?.phase)}
               onExplorationTile={canPlaceExploration ? tile => send({ type: "placeExplorationRuins", tile }) : undefined}
               onNeutralVillage={canPlaceVillage ? tile => send({ type: "placeNeutralVillage", tile }) : undefined}
               onMoveTile={move ? tile => { send({ type: "moveStep", tile, ...(carrying.length > 0 ? { blocks: carrying } : {}) }); setLeave([]); } : undefined}
@@ -789,12 +796,13 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
       <aside className={`kin-main-right ${collapsed.right ? "collapsed" : ""}`} aria-label="Players">
         <ol>{snapshot.order.map(id => {
           const seat = snapshot.seats.find(entry => entry.id === id);
-          return seat && <li key={id} className={id === userId ? "mine" : undefined}><PlayerBar id={id} name={seat.username} kin={kinOf(id)} isYou={id === userId} connected={seat.connected} onTurn={activePlayer === id} selected={selected?.id === id} onClick={() => setSelectedId(id)} /></li>;
+          return seat && <li key={id} data-player={id} className={id === userId ? "mine" : undefined}><PlayerBar id={id} name={seat.username} kin={kinOf(id)} isYou={id === userId} connected={seat.connected} onTurn={activePlayer === id} selected={selected?.id === id} onClick={() => setSelectedId(id)} /></li>;
         })}</ol>
         <HexButton arrow={collapsed.right ? "left" : "right"} label={collapsed.right ? "Show the players" : "Fold the players"} open={!collapsed.right} onClick={() => fold("right")} />
       </aside>
 
-      <TurnBanner turn={turnIsMine ? `${snapshot.round} ${play.phase}` : null} ready={myTurn} id={userId} name={names[userId] ?? ""} kin={kinOf(userId)} phase={`${PHASES.find(entry => entry.id === play?.phase)?.name ?? ""} phase`} />
+      <TurnBanner turn={turnIsMine ? `${snapshot.round} ${play.phase}` : null} ready={myTurn && !showing && !staged && !shown} id={userId} name={names[userId] ?? ""} kin={kinOf(userId)} phase={`${PHASES.find(entry => entry.id === play?.phase)?.name ?? ""} phase`} />
+      <Shows moments={moments} quiet={turnIsMine} hold={!!shown || staged} onBusy={setShowing} world={world} names={names} kinOf={kinOf} userId={userId} />
 
       {standingsOpen && victory && <section id="kin-standings" className={`k-standings-panel k-slab ${victory.chapter === "new-dawn" ? "" : "wide"}`} aria-label="Standings">
         <header><h2>{chapterName(victory.chapter)}</h2><button type="button" className="k-x" aria-label="Close the standings" onClick={() => setStandingsOpen(false)}>✕</button></header>
@@ -843,10 +851,10 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
           {courtTab === "tactics" && selected && <TacticsPanel world={world} play={play} names={names} userId={userId} player={selected.id} myTurn={myTurn} graphiscopeSelected={poolKeys.has("tactic:graphiscope")} graphiscopeUsable={!!action && sourceKeys.has("tactic:graphiscope")} onGraphiscope={() => pickSource("tactic", "graphiscope")} send={send} />}
         </div>
         <div className="k-bar">
-          <ul className={`k-purse k-slab ${Object.values(selected?.resources ?? {}).join("").length > 9 || !viewingMyCourt ? "tight" : ""}`} aria-label={`Resources of ${selected?.username ?? "?"}`}>
+          <ul className={`k-purse k-slab ${Object.values(selected?.resources ?? {}).join("").length > 9 || !viewingMyCourt ? "tight" : ""}`} data-player={selected?.id} aria-label={`Resources of ${selected?.username ?? "?"}`}>
             {RESOURCES.filter(entry => (!entry.kin || entry.kin === world.kinPicks[selected?.id ?? ""]) && (!entry.chapter || (entry.chapter === "empire" && !!empire))).map(entry => {
               const amount = selected?.resources[entry.id] ?? 0;
-              if (entry.id !== "relic") return <li key={entry.id} title={`${entry.name}: ${amount}, and ${selected?.production[entry.id] ?? 0} more at Seasons Change`}><Icon id={RESOURCE_ICON[entry.id]} size={34} label={entry.name} /><b>{amount}</b><span>+{selected?.production[entry.id] ?? 0}</span></li>;
+              if (entry.id !== "relic") return <li key={entry.id} data-resource={entry.id} title={`${entry.name}: ${amount}, and ${selected?.production[entry.id] ?? 0} more at Seasons Change`}><Icon id={RESOURCE_ICON[entry.id]} size={34} label={entry.name} /><b>{amount}</b><span>+{selected?.production[entry.id] ?? 0}</span></li>;
               const inside = <><Icon id="relic" size={34} label="Relics" /><b>{amount}</b><span>{selected?.relicsTapped ?? 0}/{amount}</span></>;
               return <li key="relic" title={`${selected?.relicsTapped ?? 0} of ${amount} relics tapped`}>{viewingMyCourt && amount > 0
                 ? <button type="button" aria-label="Tap relics" title={selected?.relicTapReason ?? "Tap relics to gain basic resources"} disabled={chapterDecision || !!selected?.relicTapReason || freeRelics === 0} onClick={() => { setRelicAmount(1); setRelicResource("gold"); setRelicDialog(true); }}>{inside}</button> : inside}</li>;
@@ -855,7 +863,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
           {!viewingMyCourt && <span className="k-viewing">Court of <strong>{selected?.username}</strong></span>}
           <span className="k-grow" />
           <div className="k-tabs">
-            {COURT_TABS.map(tab => <button key={tab.id} type="button" className={`k-tab k-slab ${courtTab === tab.id ? "red" : ""} ${viewingMyCourt && focusCourt === tab.id ? "needed" : ""}`} aria-pressed={courtTab === tab.id} disabled={!hasCards(tab.id)} title={hasCards(tab.id) ? undefined : `No ${tabName(tab).toLowerCase()} in this court`}
+            {COURT_TABS.map(tab => <button key={tab.id} type="button" data-tab={tab.id} className={`k-tab k-slab ${courtTab === tab.id ? "red" : ""} ${viewingMyCourt && focusCourt === tab.id ? "needed" : ""}`} aria-pressed={courtTab === tab.id} disabled={!hasCards(tab.id)} title={hasCards(tab.id) ? undefined : `No ${tabName(tab).toLowerCase()} in this court`}
               onClick={() => { if (courtTab === tab.id) fold("bottom"); else { setCourtTab(tab.id); setCollapsed(current => ({ ...current, bottom: false })); } }}>
               <Icon id={tab.icon} size={28} /><span>{tabName(tab)}</span><b>{courtCounts[tab.id]}</b></button>)}
           </div>
@@ -944,6 +952,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
         <Choices label="You gain" options={resourceOptions(BASIC)} value={relicResource} onChange={setRelicResource} />
       </Popup>}
       {hostSlot && createPortal(<button type="button" className="kin-host-link" title="Change how fast animations go. A click or key always skips what is moving" onClick={() => setMotionLevel(MOTION_LEVELS[(level + 1) % MOTION_LEVELS.length].id)}>Animations: {MOTION_LEVELS[level].label}</button>, hostSlot)}
+      {hostSlot && createPortal(<button type="button" className="kin-host-link" aria-pressed={life} title="Waving flags, smoke, clouds, birds and glittering water on the World board" onClick={() => setLife(!life)}>Background life: {life ? "On" : "Off"}</button>, hostSlot)}
       {hostControls && hostSlot && createPortal(<button type="button" className="kin-host-link" aria-haspopup="dialog" onClick={() => setHostOpen(true)}>Host controls</button>, hostSlot)}
       {hostOpen && <Popup title="Host controls" sub="For the host and for testing" onClose={() => setHostOpen(false)} width={900}>
         <div className="k-host">{hostControls}</div>

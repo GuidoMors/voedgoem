@@ -6,6 +6,9 @@ import { TERRAIN_NAMES, WorldBoard } from "./Board";
 import { ArkBoard } from "./Buildings";
 import { CourtCards } from "./Cards";
 import { MainGame } from "./MainGame";
+import { isStage } from "./moments";
+import { Stage } from "./Stage";
+import { useMoments, type Moments } from "./useMoments";
 import { hasChapterStep, isSimplified, missingLeader } from "./chapters";
 import { ChapterOptions, ChapterStep } from "./ChapterSetup";
 import { ChapterChoice } from "./Commonwealth";
@@ -94,12 +97,23 @@ const STEPS: KinWorld["step"][] = ["tiles", "lastTiles", "rivers", "kin", "setup
 const STEP_TITLES: Partial<Record<KinWorld["step"], string>> = { tiles: "Build the world", lastTiles: "The last tiles", rivers: "Rivers", kin: "Pick your Kin", setup: "Starting setup", characters: "Characters", chapter: "The chapter" };
 const stepTitle = (step: KinWorld["step"]) => STEP_TITLES[step] ?? "Setup";
 
+// A big moment lies over whichever screen comes after it.
 function Started(props: GameLobbyProps<KinSnapshot> & { hostControls?: ReactNode }) {
+  const moments = useMoments(props.snapshot);
+  const [seen, setSeen] = useState(0);
+  const stage = moments.id > seen ? moments.list.find(isStage) : undefined;
+  return <>
+    <StartedScreen {...props} moments={moments} staged={!!stage} />
+    {stage && <Stage key={moments.id} moment={stage} id={moments.id} snapshot={props.snapshot} onDone={() => setSeen(moments.id)} />}
+  </>;
+}
+
+function StartedScreen({ moments, staged, ...props }: GameLobbyProps<KinSnapshot> & { hostControls?: ReactNode; moments: Moments; staged: boolean }) {
   const { snapshot, userId, isHost, send, hostControls } = props;
   if (snapshot.victory?.pending) return <ChapterChoice snapshot={snapshot} userId={userId} send={send} />;
   if (snapshot.world?.step === "done") {
     return (
-      <MainGame snapshot={snapshot} userId={userId} isHost={isHost} send={send} hostControls={hostControls} />
+      <MainGame snapshot={snapshot} userId={userId} isHost={isHost} send={send} hostControls={hostControls} moments={moments} staged={staged} />
     );
   }
   return <SetupScreen {...props} />;

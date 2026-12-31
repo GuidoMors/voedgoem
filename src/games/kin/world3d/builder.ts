@@ -60,6 +60,12 @@ export class Builder {
   private matrix = new Matrix4();
   private local = new Matrix4();
   private step = new Matrix4();
+  // How far each corner of a flag moves in the wind, by the number of the corner; and where smoke comes out.
+  private swaying = new Map<number, number>();
+  readonly chimneys: [number, number, number][] = [];
+  // What the shader has to know about the shapes that follow: their tile, and when and from which height they drop into place.
+  mark = { tile: -1, start: 0, height: 0 };
+  private marks: number[] = [];
 
   // Everything drawn inside `draw` is moved, turned (around y) and scaled first.
   at(x: number, y: number, z: number, turn: number, draw: () => void, size = 1) {
@@ -85,6 +91,7 @@ export class Builder {
       const x = source[i], y = source[i + 1], z = source[i + 2];
       this.positions.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
       this.tints.push(r, g, b);
+      this.marks.push(this.mark.tile, this.mark.start, this.mark.height);
     }
   }
 
@@ -99,6 +106,21 @@ export class Builder {
 
   box(x: number, y: number, z: number, w: number, h: number, d: number, color: string, turn = 0, tipX = 0, tipZ = 0) {
     this.place(BOX(), x, y, z, w, h, d, color, turn, tipX, tipZ);
+  }
+
+  // A box of cloth that is fixed on its left and waves on its right.
+  cloth(x: number, y: number, z: number, w: number, h: number, d: number, color: string) {
+    const first = this.positions.length / 3;
+    this.box(x, y, z, w, h, d, color);
+    const corners = BOX();
+    for (let i = first; i < this.positions.length / 3; i++) this.swaying.set(i, corners[(i - first) * 3] > 0 ? 1 : 0.01);
+  }
+
+  chimney(x: number, y: number, z: number, h: number, color: string) {
+    this.box(x, y, z, 0.7, h, 0.7, color);
+    if (this.muted) return;
+    const m = this.matrix.elements, top = y + h;
+    this.chimneys.push([m[0] * x + m[4] * top + m[8] * z + m[12], m[1] * x + m[5] * top + m[9] * z + m[13], m[2] * x + m[6] * top + m[10] * z + m[14]]);
   }
 
   tube(x: number, y: number, z: number, bottom: number, top: number, h: number, sides: number, color: string, turn = 0, tipX = 0, tipZ = 0) {
@@ -180,6 +202,10 @@ export class Builder {
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(new Float32Array(this.positions), 3));
     geometry.setAttribute("color", new BufferAttribute(new Float32Array(this.tints), 3));
+    const sway = new Float32Array(this.positions.length / 3);
+    for (const [corner, weight] of this.swaying) sway[corner] = weight;
+    geometry.setAttribute("sway", new BufferAttribute(sway, 1));
+    geometry.setAttribute("mark", new BufferAttribute(new Float32Array(this.marks), 3));
     geometry.computeVertexNormals();
     return geometry;
   }

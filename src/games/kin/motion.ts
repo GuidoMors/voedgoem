@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { Timeline } from "./timeline";
 
 // Animations never hold up the game: the screen already is in its new state, and an animation only shows how it got there.
 // Any click or key finishes everything that is still moving, and also does what it was meant to do.
@@ -7,13 +8,14 @@ export type MotionLevel = "full" | "quick" | "off";
 export const MOTION_LEVELS: { id: MotionLevel; label: string }[] = [{ id: "full", label: "Full" }, { id: "quick", label: "Quick" }, { id: "off", label: "Off" }];
 const KEY = "kin-animations";
 
+const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isLevel = (value: unknown): value is MotionLevel => MOTION_LEVELS.some(level => level.id === value);
 function read(): MotionLevel {
   try {
     const saved = localStorage.getItem(KEY);
     if (isLevel(saved)) return saved;
   } catch { /* Without storage the choice lasts until the page is reloaded. */ }
-  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "full";
+  return calm() ? "off" : "full";
 }
 let level: MotionLevel | null = null;
 export const motionLevel = () => level ??= read();
@@ -29,6 +31,24 @@ export function setMotionLevel(next: MotionLevel) {
   for (const listener of [...listeners]) listener();
 }
 export const useMotionLevel = () => useSyncExternalStore(subscribe, motionLevel);
+
+// Background life: waving banners, smoke, clouds, birds and glittering water. It has a switch of its own, because it never stops.
+const LIFE_KEY = "kin-background-life";
+let life: boolean | null = null;
+export function lifeOn(): boolean {
+  if (life !== null) return life;
+  try {
+    const saved = localStorage.getItem(LIFE_KEY);
+    if (saved) return life = saved === "on";
+  } catch { /* See above. */ }
+  return life = !calm();
+}
+export function setLife(on: boolean) {
+  life = on;
+  try { localStorage.setItem(LIFE_KEY, on ? "on" : "off"); } catch { /* See above. */ }
+  for (const listener of [...listeners]) listener();
+}
+export const useLife = () => useSyncExternalStore(subscribe, lifeOn);
 
 // What is moving now, as the functions that finish it.
 const moving = new Set<() => void>();
@@ -75,4 +95,24 @@ export function play(steps: { element: Element; frames: Keyframe[]; ms: number; 
     release();
     for (const one of running) one.stop();
   };
+}
+
+// Plays a timeline that `build` fills. `done` hears whether it was skipped; the returned function stops it without `done`.
+export function perform(build: (time: Timeline) => void, done?: (skipped: boolean) => void): () => void {
+  const time = new Timeline();
+  build(time);
+  if (!motionRate()) { time.finish(); done?.(false); return () => {}; }
+  let frame = 0, last = performance.now();
+  const end = (skipped: boolean) => { cancelAnimationFrame(frame); release(); done?.(skipped); };
+  const release = track(() => { time.finish(); end(true); });
+  const tick = (now: number) => {
+    try { time.advance(Math.max(0, now - last) * (motionRate() || 1)); }
+    catch (error) { console.error("Kin: an animation stopped", error); time.clear(); }
+    last = Math.max(last, now);
+    if (time.busy) frame = requestAnimationFrame(tick);
+    else end(false);
+  };
+  time.advance(0);
+  frame = requestAnimationFrame(tick);
+  return () => { cancelAnimationFrame(frame); release(); };
 }

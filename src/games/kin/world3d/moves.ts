@@ -13,10 +13,20 @@ const sameLand = (a: BoardSpec, b: BoardSpec) => a.tiles.length === b.tiles.leng
 export type Way = "hop" | "sail" | "shift";
 export interface March { army: ArmySpec; from: ArmySpec; way: Way }
 
-// What moves when one board follows another: armies that stand somewhere else now, and buildings that are new.
-export function boardChanges(before: BoardSpec | null, after: BoardSpec): { marches: March[]; risen: BuildingSpec[] } {
-  const nothing = { marches: [], risen: [] };
-  if (!before || !sameLand(before, after)) return nothing;
+export interface Changes {
+  // Armies that stand somewhere else now, that are new, that are gone and whose strength changed.
+  marches: March[];
+  landed: ArmySpec[];
+  lost: ArmySpec[];
+  changed: { army: ArmySpec; by: number }[];
+  risen: BuildingSpec[];
+  crumbled: BuildingSpec[];
+}
+export const NOTHING: Changes = { marches: [], landed: [], lost: [], changed: [], risen: [], crumbled: [] };
+
+// What there is to show when one board follows another. With `all` it does not matter how much it is.
+export function boardChanges(before: BoardSpec | null, after: BoardSpec, all = false): Changes {
+  if (!before || !sameLand(before, after)) return NOTHING;
   const armies = new Map(before.armies.map(army => [army.id, army]));
   const marches = after.armies.flatMap((army): March[] => {
     const from = armies.get(army.id);
@@ -24,9 +34,18 @@ export function boardChanges(before: BoardSpec | null, after: BoardSpec): { marc
     if (from.x !== army.x || from.z !== army.z) return [{ army, from, way: from.afloat && army.afloat ? "sail" : "hop" }];
     return from.offset !== army.offset ? [{ army, from, way: "shift" }] : [];
   });
-  const known = new Set(before.buildings.map(building => building.id));
+  const landed = after.armies.filter(army => !armies.has(army.id));
+  const still = new Set(after.armies.map(army => army.id));
+  const lost = before.armies.filter(army => !still.has(army.id));
+  const changed = after.armies.flatMap(army => {
+    const by = army.strength - (armies.get(army.id)?.strength ?? army.strength);
+    return by ? [{ army, by }] : [];
+  });
+  const known = new Set(before.buildings.map(building => building.id)), kept = new Set(after.buildings.map(building => building.id));
   const risen = after.buildings.filter(building => !known.has(building.id));
-  return marches.length + risen.length > MANY ? nothing : { marches, risen };
+  const crumbled = before.buildings.filter(building => !kept.has(building.id));
+  const count = marches.filter(march => march.way !== "shift").length + landed.length + lost.length + changed.length + risen.length + crumbled.length;
+  return !all && count > MANY ? NOTHING : { marches, landed, lost, changed, risen, crumbled };
 }
 
 export type Place = [x: number, y: number, z: number];

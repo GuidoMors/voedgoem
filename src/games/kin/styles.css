@@ -562,7 +562,50 @@ body[data-game="kin"] {
   & .k-sweep p { display: grid; margin: 0; font-size: 20px; }
   & .k-sweep strong { font: 400 clamp(34px, 7vw, 62px)/1.05 var(--kin-head); }
   & .kin-main { --hud: 1; position: relative; flex: 1; min-height: 0; overflow: clip; }
-  & .kin-main-middle { position: absolute; inset: 0; background: var(--kin-water); }
+  /* Animations over the page (Shows.tsx) and the big moments (Stage.tsx) */
+  & .k-shows { position: absolute; inset: 0; z-index: 70; overflow: clip; pointer-events: none; }
+  & .k-shows > * { position: absolute; left: 0; top: 0; }
+  & .k-tag { display: flex; align-items: center; gap: 7px; width: max-content; padding: 6px 14px; font: 400 23px/1.1 var(--kin-head); white-space: nowrap; --n: 7px; }
+  & .k-tag.big { padding: 13px 26px; font-size: 34px; }
+  & .k-fly { position: absolute; left: 0; top: 0; width: 34px; height: 34px; filter: drop-shadow(0 3px 2px rgba(10, 30, 34, .5)); }
+  & .k-box { width: min(620px, calc(100vw - 24px)); padding: 18px 22px 20px; --n: 16px; }
+  & .k-box h2 { margin: 0; font: 400 30px/1.05 var(--kin-head); text-align: center; }
+  & .k-box .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  & .k-box .pair section { min-height: 128px; padding: 10px 14px 14px; background: var(--kin-white); border-top: 8px solid var(--kin); }
+  & .k-box .pair b { font-size: 20px; }
+  & .k-box .lots { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  & .k-box .lot { display: flex; align-items: center; gap: 5px; }
+  & .k-box .lot.name { padding: 4px 9px; background: var(--kin-paper); border: 2px solid var(--kin-line); font-weight: 700; }
+  & .k-deed { width: 330px; height: 200px; }
+  & .k-deed .paper { position: absolute; inset: 0; padding: 22px 26px; background: #fbf3dc; border: 3px solid #cbb27a; outline: 1px solid #cbb27a; outline-offset: -9px; color: var(--kin-ink); }
+  & .k-deed h3 { margin: 0 0 9px; font: 400 30px/1.05 var(--kin-head); }
+  & .k-deed p { margin: 0; padding-right: 60px; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
+  & .k-deed .seal { position: absolute; right: 22px; bottom: 18px; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 48% 52% 46% 54% / 52% 47% 53% 48%; background: radial-gradient(circle at 36% 30%, #e8584c, #a51f1a 62%, #7d1512); box-shadow: 0 3px 5px rgba(40, 10, 5, .45); }
+  & .k-deed .seal::before { content: ""; width: 34px; height: 39px; clip-path: var(--kin-hex); background: #7d1512; }
+  & .k-council-show > * { position: absolute; left: 0; top: 0; }
+  & .k-council-show .laws { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
+  & .k-council-show .law { flex: 1 1 0; min-width: 0; min-height: 172px; padding: 10px 11px; background: #a9dab1; outline: 0 solid var(--kin-gold); }
+  & .k-council-show .law h3 { min-height: 44px; margin: 0; font: 400 21px/1.05 var(--kin-head); }
+  & .k-council-show .law strong { float: right; margin-left: 8px; font: 400 27px/1 var(--kin-head); }
+  & .k-council-show .votes { display: flex; flex-wrap: wrap; gap: 5px; clear: both; padding-top: 7px; }
+  & .k-council-show .votes i { display: grid; place-items: center; align-content: center; width: 42px; height: 48px; clip-path: var(--kin-hex); background: var(--kin); color: var(--on); font: 700 17px/1 "Fira Sans", sans-serif; }
+  & .k-council-show .votes i span { font-size: 12px; }
+  & .k-scroll .roll { position: relative; z-index: 1; height: 24px; margin: 0 -18px; border-radius: 12px; background: linear-gradient(#caa568, #f0d8a2 45%, #a27f45); box-shadow: inset 12px 0 0 -4px #7a5232, inset -12px 0 0 -4px #7a5232; }
+  & .k-scroll .paper-roll { margin: -8px 0; padding: 18px; background: #fbf3dc; overflow: hidden; box-sizing: border-box; }
+  & .k-stage { position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; overflow: clip; background: var(--kin-water); transition: background-color .5s; }
+  & .k-stage[data-moment="victory"] { background: #17324f; }
+  & .k-stage-camera { width: min(98vw, calc(96dvh * var(--aspect))); }
+  & .k-stage .kin-board-3d svg { pointer-events: none; }
+  & .k-stage .kin-board.is-3d { opacity: 0; }
+  & .k-stage-title { position: absolute; left: 50%; top: 16%; width: max-content; max-width: 94vw; padding: 16px 34px; color: var(--ink); text-align: center; translate: -50% 0; --edge: var(--kin-gold); --side: color-mix(in srgb, var(--face) 60%, #000); opacity: 0; }
+  & .k-stage-title h2 { margin: 0; color: inherit; font: 400 clamp(28px, 5.5vw, 50px)/1.05 var(--kin-head); }
+  & .k-stage-title p { margin: 4px 0 0; font-size: 19px; }
+
+  /* The sea takes the colour of the light (world3d/light.ts). */
+  & .kin-main-middle { position: absolute; inset: 0; background: var(--kin-water); transition: background-color .6s; }
+  & .kin-main-middle[data-mood="dawn"] { --kin-water: #4a7f96; }
+  & .kin-main-middle[data-mood="noon"] { --kin-water: #36a39a; }
+  & .kin-main-middle[data-mood="dusk"] { --kin-water: #58618a; }
   & .kin-main-middle:not([data-board="world"]) { --board: #a48db8; background-color: color-mix(in srgb, var(--board) 93%, #fff); }
   & .kin-main-middle[data-board="building"] { --board: #c9ab74; }
   & .kin-main-middle[data-board="technology"] { --board: #8fa9c2; }
@@ -803,6 +846,8 @@ body[data-game="kin"] {
   & .kin-army .kin-army-badge { font-size: 7px; fill: #ffd84a; }
   & .kin-army-banner polygon { fill: transparent; stroke: none; }
   & .kin-army-banner text { paint-order: stroke; stroke: #14122a; stroke-width: 1.3px; stroke-linejoin: round; }
+  /* The number bends along with the cloth (world3d/banner.ts). This one is for screen readers and the flat board. */
+  & .is-3d .kin-army-banner text:not(.kin-army-badge) { opacity: 0; }
   & .kin-army-pickable { cursor: pointer; filter: drop-shadow(0 0 6px #ffd84a); animation: kin-pulse 1s ease-in-out infinite alternate; }
   & .kin-army-pickable .kin-army-banner polygon { stroke: #ffd84a; stroke-width: 1.4; stroke-linejoin: round; }
   & .kin-army-moving { filter: drop-shadow(0 0 8px var(--kin-red)); }

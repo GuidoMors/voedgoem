@@ -6,7 +6,7 @@ import { Btn, Choices, Popup } from "./ui";
 import type { KinCouncil, KinCouncilResult, KinLaw, KinQuantum } from "./types";
 
 type Names = Record<string, string>;
-const lawName = (laws: KinLaw[], id: string) => laws.find(law => law.id === id)?.name ?? id;
+export const lawName = (laws: KinLaw[], id: string) => laws.find(law => law.id === id)?.name ?? id;
 export const LAW_TRACKS = [{ id: "rebel", label: "Rebel track" }, { id: "kingdom", label: "Kingdom track" }] as const;
 
 // The rulebook also lists the values that the server reads. A card does not show those.

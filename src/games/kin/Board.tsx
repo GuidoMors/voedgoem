@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { BuildingLayer, SpotShape, type Spot } from "./Buildings";
-import { COLS, HALF_H, HALF_W, ROWS, cornersOf } from "./geometry";
+import { COLS, HALF_H, HALF_W, ROWS, cornersOf, tileCenter } from "./geometry";
 import type { KinTerrain, KinWorld } from "./types";
 import { useBoard3D } from "./useBoard3D";
+import type { Cue, Mood } from "./world3d/cue";
 
 export const TERRAIN_COLORS: Record<KinTerrain, string> = {
   ocean: "#2a9d9f",
@@ -43,21 +44,35 @@ interface BoardProps {
   // Empire: where a neutral village can be placed, or which village or city becomes one.
   onNeutralVillage?: (tile: number) => void;
   spots?: Spot[];
+  // What the 3D board shows besides the change itself, and what makes it wait with the change.
+  cue?: Cue | null;
+  hold?: boolean;
+  mood?: Mood;
+  // A board of its own for a big moment, instead of the one of the game.
+  stage?: boolean;
+  onReady?: () => void;
 }
 
-export function WorldBoard({ world, onTile, tileAllowed, onVertex, onSetupTile, onSetupSide, pickableArmies, onArmy, movingArmy, moveTargets, onMoveTile, onExplorationTile, onNeutralVillage, spots }: BoardProps) {
+const LEFT = -HALF_W - 4;
+// Room for the mountains of the first row and the thickness of the last row.
+const TOP = -2 * HALF_H - 6;
+const WIDTH = 41 * HALF_W + 8;
+const HEIGHT = 43 * HALF_H + 14;
+export const BOARD_ASPECT = WIDTH / HEIGHT;
+// Where the middle of a tile is on the board, as a part of its width and height.
+export const boardSpot = (tile: number): [number, number] => {
+  const [x, y] = tileCenter(tile);
+  return [(x - LEFT) / WIDTH, (y - TOP) / HEIGHT];
+};
+
+export function WorldBoard({ world, onTile, tileAllowed, onVertex, onSetupTile, onSetupSide, pickableArmies, onArmy, movingArmy, moveTargets, onMoveTile, onExplorationTile, onNeutralVillage, spots, cue, hold, mood, stage, onReady }: BoardProps) {
   const placing = world.exploration?.placing && onExplorationTile ? { tiles: world.exploration.tiles, label: "Place Exploration ruins", place: onExplorationTile }
     : world.empire?.placing && onNeutralVillage ? { tiles: world.empire.tiles, label: world.empire.takeover ? "Make this village or city neutral" : "Place a neutral village", place: onNeutralVillage } : null;
-  const { host, svg, ready } = useBoard3D("world", world);
+  const { host, svg, ready } = useBoard3D(stage ? "stage" : "world", world, { cue, hold, mood, onReady });
   const polygons = useMemo(() => Array.from({ length: ROWS * COLS }, (_, index) => cornersOf(index).map(point)), []);
-  const minX = -HALF_W - 4;
-  // Room for the mountains of the first row and the thickness of the last row.
-  const minY = -2 * HALF_H - 6;
-  const width = 41 * HALF_W + 8;
-  const height = 43 * HALF_H + 14;
   return (
     <div className="kin-board-3d" ref={host}>
-    <svg ref={svg} className={`kin-board ${ready ? "is-3d" : ""}`} viewBox={`${minX} ${minY} ${width} ${height}`} role="img" aria-label="World board">
+    <svg ref={svg} className={`kin-board ${ready ? "is-3d" : ""}`} viewBox={`${LEFT} ${TOP} ${WIDTH} ${HEIGHT}`} data-world role="img" aria-label="World board">
       <g>
         {polygons.map((corners, index) => {
           const terrain = world.board[index];

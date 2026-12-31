@@ -27,7 +27,7 @@ function house(b: Builder, x: number, z: number, w: number, d: number, h: number
     b.gable(0, h, 0, w + 0.9, d * 0.62, d + 1.1, roof);
     b.box(-w * 0.2, 0, d / 2, w * 0.24, h * 0.62, 0.2, TIMBER);
     b.box(w * 0.22, h * 0.4, d / 2, w * 0.2, h * 0.32, 0.2, WINDOW);
-    b.box(w * 0.28, h + d * 0.1, -d * 0.18, 0.7, d * 0.66, 0.7, DARK_STONE);
+    b.chimney(w * 0.28, h + d * 0.1, -d * 0.18, d * 0.66, DARK_STONE);
   });
 }
 
@@ -39,8 +39,8 @@ function battlements(b: Builder, x: number, y: number, z: number, w: number, d: 
 
 function flag(b: Builder, x: number, y: number, z: number, h: number, color: string, size = 1) {
   b.tube(x, y, z, 0.2, 0.16, h, 5, "#5b4630");
-  b.box(x + 1.35 * size, y + h - 1.9 * size, z, 2.7 * size, 1.7 * size, 0.18, color);
-  b.box(x + 1.35 * size, y + h - 1.25 * size, z, 2.72 * size, 0.4 * size, 0.24, "#f6ecd0");
+  b.cloth(x + 1.35 * size, y + h - 1.9 * size, z, 2.7 * size, 1.7 * size, 0.18, color);
+  b.cloth(x + 1.35 * size, y + h - 1.25 * size, z, 2.72 * size, 0.4 * size, 0.24, "#f6ecd0");
 }
 
 function tower(b: Builder, x: number, z: number, r: number, h: number, roof: string, stone = STONE) {
@@ -556,6 +556,7 @@ const fallback: Model = ({ b }, color) => house(b, 0, 0, 7, 5, 4, color);
 
 export interface BuildingSpec {
   id: string;
+  tile: number;
   def: string;
   kind: "tile" | "center" | "slice" | "cross" | "edge";
   x: number;
@@ -573,7 +574,7 @@ export interface BuildingSpec {
   crossing?: boolean;
 }
 
-const road = ({ b }: Pen, { x, z, to, crossing }: Omit<BuildingSpec, "id">) => {
+const road = ({ b }: Pen, { x, z, to, crossing }: Omit<BuildingSpec, "id" | "tile">) => {
   const [tx, tz] = to!;
   const length = Math.hypot(tx - x, tz - z);
   const path = Array.from({ length: 9 }, (_, i): Point => [x + (tx - x) * (i / 8), z + (tz - z) * (i / 8)]);
@@ -592,7 +593,7 @@ const road = ({ b }: Pen, { x, z, to, crossing }: Omit<BuildingSpec, "id">) => {
   });
 };
 
-const wall = ({ b }: Pen, { side, color, crossing }: Omit<BuildingSpec, "id">) => {
+const wall = ({ b }: Pen, { side, color, crossing }: Omit<BuildingSpec, "id" | "tile">) => {
   const angle = sideAngle(side);
   b.at(Math.cos(angle) * INNER, -0.6, Math.sin(angle) * INNER, Math.PI / 2 - angle, () => {
     const part = (x: number, w: number) => {
@@ -615,7 +616,7 @@ const wall = ({ b }: Pen, { side, color, crossing }: Omit<BuildingSpec, "id">) =
   });
 };
 
-export function drawBuilding(pen: Pen, spec: Omit<BuildingSpec, "id">) {
+export function drawBuilding(pen: Pen, spec: Omit<BuildingSpec, "id" | "tile">) {
   const { b } = pen;
   if (spec.kind === "cross") return road(pen, spec);
   both(pen, spec.x, 0, spec.z, 0, () => {
@@ -639,6 +640,7 @@ export function drawBuilding(pen: Pen, spec: Omit<BuildingSpec, "id">) {
 }
 
 export interface BlockSpec {
+  tile: number;
   kind: KinBlock["kind"];
   // The land around it, which covers part of the ruins.
   terrain: KinTerrain;
@@ -682,7 +684,7 @@ function ruins(b: Builder, terrain: KinTerrain) {
   b.box(2.8, 4.75, -2, 1.1, 0.3, 1.1, cover);
 }
 
-export function drawBlock(pen: Pen, { kind, terrain, x, z, turn }: BlockSpec) {
+export function drawBlock(pen: Pen, { kind, terrain, x, z, turn }: Omit<BlockSpec, "tile">) {
   const { b, glow } = pen;
   // An army can carry a block over sea.
   both(pen, x, terrain === "ocean" ? SEA + 0.1 : 0.12, z, kind === "ruins" ? turn : 0, () => {
@@ -704,6 +706,11 @@ export function drawBlock(pen: Pen, { kind, terrain, x, z, turn }: BlockSpec) {
 
 export interface ArmySpec {
   id: string;
+  owner: string;
+  tile: number;
+  strength: number;
+  // The colour of the number on the cloth.
+  ink: string;
   // The middle of the tile, and how far to the side the banner stands.
   x: number;
   z: number;
@@ -713,10 +720,9 @@ export interface ArmySpec {
   afloat: boolean;
 }
 
-// The banner of an army. Its number is drawn by the SVG layer, so it stays sharp and upright.
-export function drawArmy({ b }: Pen, { x, z, offset, color, tired, afloat }: Omit<ArmySpec, "id">) {
-  const { foot, half, tails, bottom, top } = BANNER;
-  const cloth = tired ? shade(color, -0.35) : color;
+// The pole and foot of a banner; its cloth waves and is a mesh of its own (banner.ts).
+export function drawArmy({ b }: Pen, { x, z, offset, color, afloat }: Pick<ArmySpec, "x" | "z" | "offset" | "color" | "afloat">) {
+  const { foot, half, top } = BANNER;
   b.at(x + offset, 0, z + foot / TILT, 0, () => {
     if (afloat) {
       b.slab([[-4.6, -1.7], [3, -1.7], [5.4, 0], [3, 1.7], [-4.6, 1.7]], SEA + 0.1, 0.4, "#6b4a2e", "#8a5a33", 1.1);
@@ -729,12 +735,5 @@ export function drawArmy({ b }: Pen, { x, z, offset, color, tired, afloat }: Omi
     b.tube(-half - 0.7, top, 0, 0.35, 0.35, half * 2 + 1.4, 6, "#6b4a2e", 0, 0, -Math.PI / 2);
     for (const s of [-1, 1]) b.ball(s * (half + 0.8), top, 0, 0.7, GOLD, 1, 0);
     b.cone(0, top + 1.4, 0, 0.9, 2.4, 6, GOLD);
-    // A swallow-tailed cloth on a slightly larger golden one.
-    const sheet = (w: number, low: number, notch: number, high: number, depth: number, tint: string) => b.triangles([
-      -w, high, depth, -w, notch, depth, w, notch, depth, -w, high, depth, w, notch, depth, w, high, depth,
-      -w, notch, depth, -w, low, depth, 0, notch, depth, w, notch, depth, 0, notch, depth, w, low, depth
-    ], tint);
-    sheet(half, tails, bottom, top, 0.5, GOLD);
-    sheet(half - 0.6, tails + 1.5, bottom + 0.7, top - 0.5, 0.75, cloth);
   });
 }

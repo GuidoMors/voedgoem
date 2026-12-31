@@ -1,4 +1,5 @@
 import { buildingById } from "../buildings.data";
+import { CITY_STATES, INK, kinInk } from "../colors";
 import { colorOf } from "../Buildings";
 import { bannerOffsets, blockSpots, cornersOf, sideNeighborOf, tileCenter, TILT } from "../geometry";
 import type { KinBuilding, KinTerrain, KinWorld } from "../types";
@@ -15,6 +16,7 @@ export interface BoardSpec {
 }
 
 const SIDES = [0, 1, 2, 3, 4, 5];
+const inkOf = (world: KinWorld, owner: string) => owner === CITY_STATES ? INK : kinInk(world.kins.find(kin => kin.id === world.kinPicks[owner]));
 // The clickable layer is flattened by TILT; the models stand on the real, regular board.
 const ground = (tile: number): Point => {
   const [x, y] = tileCenter(tile);
@@ -94,7 +96,7 @@ export function describeWorld(world: KinWorld): BoardSpec {
       const side = building.side ?? 0;
       const road = kind === "cross" ? sideTowards(building.tile, building.to ?? -1) : undefined;
       return {
-        id: building.id, def: building.def, kind, x, z, side,
+        id: building.id, tile: building.tile, def: building.def, kind, x, z, side,
         color: colorOf(world, building.owner),
         to: kind === "cross" ? ground(building.to ?? building.tile) : undefined,
         worksite: building.def === "worksite" ? worksiteOf(world, building) : undefined,
@@ -107,11 +109,11 @@ export function describeWorld(world: KinWorld): BoardSpec {
       const [x, z] = ground(block.tile);
       const before = world.blocks.slice(0, index).filter(other => other.tile === block.tile).length;
       const [dx, dz] = spotsOn(block.tile)[before];
-      return { kind: block.kind, terrain: world.board[block.tile], x: x + dx, z: z + dz, turn: dx > 0 ? -0.18 : 0.18 };
+      return { tile: block.tile, kind: block.kind, terrain: world.board[block.tile], x: x + dx, z: z + dz, turn: dx > 0 ? -0.18 : 0.18 };
     }),
     armies: world.armies.map((army): ArmySpec => {
       const [x, z] = ground(army.tile);
-      return { id: army.id, x, z, offset: offsets[army.id], color: colorOf(world, army.owner), tired: !!army.status, afloat: !!army.embarked };
+      return { id: army.id, owner: army.owner, tile: army.tile, strength: army.strength, ink: inkOf(world, army.owner), x, z, offset: offsets[army.id], color: colorOf(world, army.owner), tired: !!army.status, afloat: !!army.embarked };
     })
   };
 }
@@ -129,7 +131,7 @@ export function describeArk(world: KinWorld): BoardSpec {
     blocks: [],
     armies: [],
     buildings: mine.map((building): BuildingSpec => ({
-      id: building.id, def: building.def, kind: buildingById(building.def)!.kind, x: spotOf(building).tile * 52, z: 0, side: spotOf(building).side,
+      id: building.id, tile: building.tile, def: building.def, kind: buildingById(building.def)!.kind, x: spotOf(building).tile * 52, z: 0, side: spotOf(building).side,
       color: colorOf(world, building.owner), worksite: building.def === "worksite" ? worksiteOf(world, building) : undefined
     }))
   };

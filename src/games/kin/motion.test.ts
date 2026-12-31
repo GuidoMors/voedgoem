@@ -3,7 +3,7 @@ import { beforeEach, test } from "node:test";
 import { faceIcons, rollingFaces } from "./dice";
 import { finishMotion, motionRate, play, setMotionLevel, track } from "./motion";
 import type { BoardSpec } from "./world3d/describe";
-import { boardChanges, marchAt, riseAt, shiftOf } from "./world3d/moves";
+import { boardChanges, marchAt, NOTHING, riseAt, shiftOf } from "./world3d/moves";
 
 const listeners = new Map<string, () => void>();
 Object.assign(globalThis, { window: {
@@ -56,15 +56,23 @@ test("a die shows the icons of its face", () => {
   assert.deepEqual(rollingFaces(4), [4, 1, 2, 3, 5, 6]);
 });
 
-const army = (id: string, x: number, offset = 0) => ({ id, x, z: 0, offset, color: "#fff", tired: false, afloat: false });
+const army = (id: string, x: number, offset = 0) => ({ id, owner: "p1", tile: x, strength: 2, ink: "#000", x, z: 0, offset, color: "#fff", tired: false, afloat: false });
 const building = (id: string) => ({ id }) as BoardSpec["buildings"][number];
 const board = (armies: BoardSpec["armies"], buildings: BoardSpec["buildings"] = []): BoardSpec => ({ tiles: [], rivers: [], blocks: [], armies, buildings });
 
 test("only armies that moved and buildings that are new are shown moving", () => {
-  assert.deepEqual(boardChanges(null, board([army("a", 0)], [building("x")])), { marches: [], risen: [] });
+  assert.deepEqual(boardChanges(null, board([army("a", 0)], [building("x")])), NOTHING);
   const changes = boardChanges(board([army("a", 0), army("b", 5), army("c", 9)], [building("x")]), board([army("a", 50), army("b", 5, 4), army("c", 9), army("new", 1)], [building("x"), building("y")]));
   assert.deepEqual(changes.marches.map(march => [march.army.id, march.way]), [["a", "hop"], ["b", "shift"]]);
   assert.deepEqual(changes.risen.map(entry => entry.id), ["y"]);
+  assert.deepEqual(changes.landed.map(entry => entry.id), ["new"]);
+});
+
+test("armies and buildings that are gone, and armies that grew or shrank, are shown too", () => {
+  const changes = boardChanges(board([army("a", 0), army("b", 5)], [building("x")]), board([{ ...army("b", 5), strength: 1 }]));
+  assert.deepEqual(changes.lost.map(entry => entry.id), ["a"]);
+  assert.deepEqual(changes.crumbled.map(entry => entry.id), ["x"]);
+  assert.deepEqual(changes.changed.map(({ army: { id }, by }) => [id, by]), [["b", -1]]);
 });
 
 test("an army that stays at sea sails, and one that goes on board hops", () => {
@@ -76,7 +84,8 @@ test("an army that stays at sea sails, and one that goes on board hops", () => {
 
 test("another game or a loaded save does not animate", () => {
   const many = Array.from({ length: 7 }, (_, index) => `army${index}`);
-  assert.deepEqual(boardChanges(board(many.map(id => army(id, 0))), board(many.map(id => army(id, 50)))), { marches: [], risen: [] });
+  assert.deepEqual(boardChanges(board(many.map(id => army(id, 0))), board(many.map(id => army(id, 50)))), NOTHING);
+  assert.equal(boardChanges(board(many.map(id => army(id, 0))), board([]), true).lost.length, 7);
 });
 
 test("moves end exactly where the board says, with the number on the banner", () => {
