@@ -59,6 +59,8 @@ export interface WordlePvpSnapshot extends BaseSnapshot {
   current: {
     puzzleId: number;
     waiting: boolean;
+    /** Time until a waiting player moves on. Null without another Wordle to go to; missing on an older server. */
+    waitingMs?: number | null;
     history: WordleGuess[];
     feedback: {
       guess: string;
@@ -78,6 +80,8 @@ export interface WordlePvpSnapshot extends BaseSnapshot {
     join: boolean;
     leave: boolean;
     setLanguage?: boolean;
+    /** Missing when the server is older than this page: then there is no scramble button. */
+    scramble?: boolean;
     start: boolean;
     guess: boolean;
     endGame: boolean;

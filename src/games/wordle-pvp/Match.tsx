@@ -30,6 +30,18 @@ function LastMinute({ snapshot, team }: { snapshot: WordlePvpSnapshot; team: Wor
   </strong>;
 }
 
+/** What a waiting player sees: the seconds until the server moves them to the next Wordle. */
+function WaitStatus({ snapshot }: { snapshot: WordlePvpSnapshot }) {
+  const now = useGameNow(snapshot);
+  const waitingMs = snapshot.current?.waitingMs ?? null;
+  if (waitingMs === null) return <h2 className="wp-waiting-status" role="status">Waiting for this Wordle<WaitDots /></h2>;
+  const seconds = Math.max(0, Math.ceil((waitingMs - Math.max(0, now - snapshot.now)) / 1000));
+  // The seconds are hidden from screen readers, which would otherwise read out every one of them.
+  return <h2 className="wp-waiting-status" role="status">
+    Waiting<WaitDots /> <span aria-hidden="true">next Wordle in <span className="wp-wait-seconds">{seconds}</span></span>
+  </h2>;
+}
+
 /** One team's side of one Wordle: its last guesses and who is on or waiting for the spot. */
 function LaneHalf({ puzzle, team }: { puzzle: WordlePuzzleSnapshot; team: WordleTeamId }) {
   const people = (puzzle.player || puzzle.waitingPlayers.length > 0) && <div className="wp-lane-people">
@@ -146,7 +158,7 @@ function GuessBoard({ snapshot, send }: { snapshot: WordlePvpSnapshot; send: Sen
     </p>
     <div className="wp-current">
       {snapshot.matchOver && <h2 className="wp-waiting-status" role="status">Wordling is over</h2>}
-      {waiting && <h2 className="wp-waiting-status" role="status">Waiting for this Wordle<WaitDots /></h2>}
+      {waiting && <WaitStatus snapshot={snapshot} />}
       <div className={`wp-board ${rows > 5 ? "wp-board-many" : ""}`} ref={boardRef} aria-label="Wordle guesses">
         {current.history.map((item, row) => <div className="wp-board-row" key={`${row}-${item.guess}`} title={item.username ? `Guessed by ${item.username}` : undefined}>
           {item.guess.split("").map((letter, index) => <span className={`wp-tile wp-tile-${item.result[index]}`} key={index} role="img" aria-label={`${letter}, ${FEEDBACK_NAMES[item.result[index]]}`}>

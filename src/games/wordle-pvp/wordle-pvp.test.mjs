@@ -18,6 +18,7 @@ test("Wordle lobby wires theme, guess, feedback, waiting, and results states", a
   assert.ok(source.includes("Word solved!"), "solved feedback must be visible");
   assert.ok(source.includes("Moving to the next Wordle spot..."), "movement feedback must be visible");
   assert.ok(source.includes("wp-wait-dots"), "waiting state must have an animated indicator");
+  assert.ok(source.includes("snapshot.current?.waitingMs"), "a waiting player must see the time until the next Wordle");
   assert.ok(source.includes("wp-puzzle-waiting"), "occupied spots must show waiting players");
   assert.ok(source.includes("player.stats.solved"), "results must show each player's solved Wordles");
   assert.ok(source.includes('puzzle.solved ? "wp-half-solved"'), "a solved Wordle must stand out in the strip");
@@ -29,6 +30,7 @@ test("Wordle lobby wires theme, guess, feedback, waiting, and results states", a
   assert.ok(source.includes("previous && keyPriority[state] <= keyPriority[previous]"), "stronger keyboard feedback must not be downgraded");
   assert.ok(source.includes('send({ type: "set_language", language: event.target.value })'), "the host must be able to choose the language in the lobby");
   assert.ok(!source.includes(".toUpperCase()}"), "capitals() must be used, because toUpperCase() makes two letters of ß");
+  assert.ok(source.includes('send({ type: "scramble_teams" })'), "the host must be able to scramble the teams in the lobby");
   assert.ok(!source.includes("set_single_team"), "one-team mode is automatic, not a host option");
   assert.ok(source.includes("`Start with ${TEAM_NAMES[filled[0]]} only`"), "the host must see when the game will be one-team");
   assert.ok(source.includes("shownTeams(snapshot)") && source.includes("snapshot.singleTeamId"), "a one-team game must show only the playing team");

@@ -62,6 +62,8 @@ function LobbyView(props: LobbyProps) {
             <button type="button" className="wp-primary wp-start" disabled={!snapshot.options.start} onClick={() => send({ type: "start" })}>
               {filled.length === 1 ? `Start with ${TEAM_NAMES[filled[0]]} only` : "Start game"}
             </button>
+            {snapshot.options.scramble !== undefined && <button type="button" className="wp-scramble" disabled={!snapshot.options.scramble}
+              title="Put everyone, spectators too, in two random teams" onClick={() => send({ type: "scramble_teams" })}>Scramble teams</button>}
             {snapshot.options.setLanguage && <select className="wp-language" aria-label="Language of the words" value={language}
               onChange={event => send({ type: "set_language", language: event.target.value })}>
               {(Object.keys(LANGUAGE_NAMES) as WordleLanguage[]).map(id => <option key={id} value={id}>{LANGUAGE_NAMES[id]}</option>)}

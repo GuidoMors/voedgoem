@@ -430,6 +430,14 @@ body[data-game="wordle-pvp"] {
     font-weight: 700;
   }
 
+  html & .wordle-pvp .wp-scramble {
+    min-height: 56px;
+    padding: 0 20px !important;
+    border-radius: 5px !important;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
   .wp-go-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
   html & .wordle-pvp .wp-language {
@@ -683,6 +691,8 @@ body[data-game="wordle-pvp"] {
 
   .wordle-pvp .wp-waiting-status { font-size: 20px; line-height: 1.2; }
 
+  .wp-wait-seconds { display: inline-block; min-width: 2ch; font-variant-numeric: tabular-nums; }
+
   .wp-keyboard { display: grid; width: 100%; max-width: 520px; gap: 6px; }
 
   .wp-keyboard-off { opacity: .45; }
@@ -880,8 +890,9 @@ body[data-game="wordle-pvp"] {
     .wp-spectators { margin-top: 10px; }
     .wp-go { margin-top: 14px; }
     .wp-go-row { width: 100%; }
-    html & .wordle-pvp .wp-start,
-    html & .wordle-pvp .wp-language { width: 100%; }
+    html & .wordle-pvp .wp-start { width: 100%; }
+    html & .wordle-pvp .wp-scramble,
+    html & .wordle-pvp .wp-language { min-width: 0; flex: 1 1 0; }
     .wp-match-results ~ .wp-go { position: sticky; z-index: 2; bottom: 0; margin-top: 10px; padding: 8px 0; background: var(--wp-bg); }
 
     .wp-match { grid-template-columns: 1fr 1fr; gap: 6px 10px; }
