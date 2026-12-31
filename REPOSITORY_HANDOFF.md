@@ -1,5 +1,10 @@
 # Repository Handoff
 
+## Session close: Wordle PvP wait countdown and scramble teams
+
+- Commit `ed43b7e`. A waiting player sees the seconds until the next Wordle, and the host has Scramble teams in the lobby. Both stay hidden with an older server.
+- Validation: 218 tests and the build pass; checked in a browser on desktop and phone size.
+
 ## Session close: Kin tile card, clouds and building selection
 
 - Commit `f70e28b`. Frontend only. Clicking a tile shows its terrain, blocks, row and column; clouds as in the mock with real shadows; buildings light up in their own shape.
