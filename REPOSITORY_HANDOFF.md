@@ -1,5 +1,11 @@
 # Repository Handoff
 
+## Session close: Kin card review
+
+- Commit `069a77c`. Card texts and rulebook follow the card review; see the same note in the server repository. The rulebook explains that Publicize with a capital is only the action card.
+- Move only offers cards that can move an army, and only the armies that the chosen card can move (`armiesByPower` from the server).
+- Validation: 209 tests and the build pass; not checked in the browser during this close.
+
 ## Session close: the first Kin animations
 
 - Frontend only: no server deploy, no migrations.
