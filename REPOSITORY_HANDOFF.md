@@ -1,5 +1,10 @@
 # Repository Handoff
 
+## Session close: Droewgoem drawing time per word
+
+- Commit `dc871f7`. The lobby has Drawing seconds and Extra seconds per word, also for a host who is not an admin. Needs the server commit of the same name. The browser no longer suggests earlier guesses in the guess field.
+- Validation: 219 tests and the build pass; checked in a browser, except the suggestions.
+
 ## Session close: Wordle PvP wait countdown and scramble teams
 
 - Commit `ed43b7e`. A waiting player sees the seconds until the next Wordle, and the host has Scramble teams in the lobby. Both stay hidden with an older server.
