@@ -28,6 +28,9 @@
 
 You may activate cards of the current phase on the phase board and cards of the current phase in your court.
 
+## Action or rule
+The name of an action with a capital letter, such as Publicize, means only the action card. Without a capital letter, such as publicize, it means that it happens in any way: with the action card, or with another card or rule.
+
 ## Move | action card
 > Move an [[army]] to other tiles. 
 >> How far an army can move depends on the power of the activating card, and the difficulty of the terrain.
@@ -58,7 +61,7 @@ You may activate cards of the current phase on the phase board and cards of the 
 // Condition: There is a technology you could publicize.
 // On trigger: Select an untapped Discovery Character/Activation Card. Select a technology in any player's court.
 // Payment: Tap the selected character/activation card. If the selected technology belongs to another player, pay its gear cost plus 1 gear. Publicizing your own technology costs no gear.
-// Effect: Make the selected technology [[public]].
+// Effect: The selected technology is publicized: it becomes [[public]].
 
 ## Barter | action card
 > Trade resources, treaties, and characters with another player.

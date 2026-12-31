@@ -61,6 +61,8 @@ type CourtTab = (typeof COURT_TABS)[number]["id"];
 // Actions that are used as soon as they are confirmed, without another choice, and actions whose target is chosen in the list of hotkeys.
 const DIRECT = ["oppose", "overthrow", "rebel", "craftdwarves"];
 const LISTED = ["research", "publicize", "dissolve", "revoke", "iron-grip", "ruthless-capitalists"];
+// Loong's power for a Move when 1 influence is paid.
+const LONG_REACH_POWER = 6;
 type ActionId = "move" | "nomads" | "drifting-citadel" | "research" | "publicize" | "barter" | "dissolve" | "build" | "deploy" | "demolish" | "reclaim" | "revoke" | "iron-grip" | "rebel" | "craftdwarves" | "recruit" | "reinforce" | "harvest" | "embark" | "battle" | "explore" | "ruthless-capitalists" | "oppose" | "overthrow" | "unify" | "surpress";
 const ACTIONS: ActionId[] = ["move", "nomads", "drifting-citadel", "research", "publicize", "barter", "dissolve", "build", "deploy", "demolish", "reclaim", "revoke", "iron-grip", "rebel", "craftdwarves", "recruit", "reinforce", "harvest", "embark", "battle", "explore", "ruthless-capitalists", "oppose", "overthrow", "unify", "surpress"];
 
@@ -195,7 +197,14 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const [deep, setDeep] = useState({ character: "", to: "", card: "" });
   const available = myTurn && !move && play.options ? play.options : null;
   // The cards that can pay for an action: those of the phase, or for Surpress every untapped card.
-  const sourcesOf = (def: string | null) => !available ? [] : def === "surpress" ? available.surpressSources ?? [] : def === "battle" ? available.battleSources ?? available.sources : available.sources;
+  // The armies that can move with a card of this power.
+  const movers = (power: number): string[] => available?.armiesByPower?.[power] ?? available?.armies ?? [];
+  // Only the cards that can move an army; Loong can also do it with Long Reach.
+  const moveSources = () => {
+    const able = available!.sources.filter(source => movers(source.power).length > 0 || (source.kind === "character" && source.id === "loong" && !!available!.longReach && movers(LONG_REACH_POWER).length > 0));
+    return able.length > 0 ? able : available!.sources;
+  };
+  const sourcesOf = (def: string | null) => !available ? [] : def === "move" ? moveSources() : def === "surpress" ? available.surpressSources ?? [] : def === "battle" ? available.battleSources ?? available.sources : available.sources;
   const sources = action ? courtOrder(sourcesOf(action), world.items, courtSaved) : [];
   // Only what the untapped cards together have enough power for.
   const totalPower = (available?.sources ?? []).reduce((sum, source) => sum + source.power, 0);
@@ -448,7 +457,7 @@ export function MainGame({ snapshot, userId, isHost, send: dispatch, hostControl
   const canLongReach = action === "move" && picked?.kind === "character" && picked.id === "loong" && !!available?.longReach;
   // The armies that can be clicked for the chosen Control action.
   const armyChoices: string[] | undefined = !picked ? undefined
-    : action === "move" ? play?.options?.armies
+    : action === "move" ? movers(canLongReach && longReach ? LONG_REACH_POWER : picked.power)
     : action === "recruit" ? available?.recruit
     : action === "surpress" ? available?.surpress
     : action === "harvest" ? available?.harvest

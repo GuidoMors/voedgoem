@@ -50,9 +50,10 @@ Kin began to worship it as a God, which it seemed to enjoy. It ordered its belie
 # Faction Effects
 
 ## Open Source | effect card | core
-> When you [[Publicize]], gain 1 [[gear]].
-// Trigger: Publicize, after it resolves fully.
+> When you use the [[Publicize]] action, gain 1 [[gear]].
+// Trigger: The Publicize action, after it resolves fully.
 // Effect: Gain 1 gear.
+// Extra Rules: Other cards that publicize a technology, such as Shoulders of Giants and Reconnaissance, do not count.
 
 ## Otherworldly Presence | effect card 
 > You must draft the [[Ethereal]] as the first character in the character draft. The Ethereal cannot be used as a [[general]], held [[hostage]] by other players, or traded through [[Barter]].

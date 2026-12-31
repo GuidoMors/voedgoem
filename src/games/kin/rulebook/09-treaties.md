@@ -51,7 +51,7 @@ An attack breaks treaties only after it has fully resolved. A [[Battle]] that wa
 
 # Bans
 
-If you break a Treaty you may end up with a Ban card. All Ban cards work the same: upon acquiring it all treaties of that type that you hold or have given out are dissolved. Then you may never receive or give that treaty for the rest of the game.
+If you break a Treaty you may end up with a Ban card. All Ban cards work the same: upon acquiring it all treaties of that type that you hold or have given out are dissolved. Then you may never receive or give that treaty for the rest of the game. A treaty of that type in a [[Barter]] that is still waiting for an answer is taken out of the offer.
 
 ## Trade Ban
 > Effect: You may no longer give or receive the [[Trade Treaty]].

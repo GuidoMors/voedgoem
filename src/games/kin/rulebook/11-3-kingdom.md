@@ -4,7 +4,7 @@ Color: dark yellow
 
 ## Rules: 
 The leader is the King. 
-Publicize the [[Vassal Diplomacy]] technology if it isn't already. This chapter does not publicize [[Council Science]].
+The [[Vassal Diplomacy]] technology is publicized if it isn't [[public]] already. This chapter does not publicize [[Council Science]].
 All treaties and bans have been dissolved, as at the start of every chapter. Then every player other than the King automatically gives their Vassal Treaty to the King, without Barter, payment, or consent.
 Discard the currently enacted law, then shuffle the law deck discard pile into the law deck.
 

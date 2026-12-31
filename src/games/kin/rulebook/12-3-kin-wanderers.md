@@ -52,6 +52,7 @@ The most adventurous of these critters were the foxes of the poles, who with the
 // 1 - Effect: The tile speed cost for moving from snow to snow is reduced to ½.
 // 2 - Trigger: Move, when checking tile adjacency.
 // 2 - Effect: For you, the top tile and the bottom tile of the same column count as adjacent.
+// Extra Rules: This is only for the Move action. You cannot Battle or use an ability across the top and bottom of the board.
 
 ## Nomads | action card
 > Move a [[village]] you own to an adjacent [[snow]] tile.

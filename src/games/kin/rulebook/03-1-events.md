@@ -9,7 +9,7 @@ These are the event phases available to all Kin, some might require a [[technolo
 |---|---|
 | [[Seasons Change]] |   |
 | [[Attrition]] |  |
-| [[Lapsed Treaties]] | [[Trade Diplomacy]] |
+| [[Lapsed Treaties]] |  |
 | [[Archeology]] | [[Archeology Science]] |
 | [[Council]] | [[Council Science]] |
 | [[Tactician]] | [[Tactician Science]] OR [[Subterfuge Science]] |
@@ -36,6 +36,7 @@ These are the event phases available to all Kin, some might require a [[technolo
 > All [[Trade Treaty]] cards held by players who are no longer connected are dissolved. 
 > Arbiters decide whether the promises on [[Promise Treaty]] cards were broken.
 // When activated, remove all Trade Treaties from the Courts of players who are no longer connected. For each Promise Treaty with an arbiter, that arbiter submits whether they believe the treaty was broken last round. If an arbiter says yes, the giver of the treaty breaks it. This card taps.
+// Extra Rules: This event is always on the phase board. It can only be activated when there is a Trade Treaty that lapses, or a Promise Treaty with an arbiter to judge.
 
 ## Archeology | event card
 > A [[ruins]] is placed on a random tile.

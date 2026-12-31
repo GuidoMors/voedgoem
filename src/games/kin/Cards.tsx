@@ -199,8 +199,8 @@ export function GameCard({ def, kins, owner, details, powers, reason, gearCost =
   const type = (playForm || def.kind === "action" || def.kind === "event" ? (def.form === "event" || def.kind === "event" ? "event" : def.phase ?? "discovery") : def.kind) as CardType;
   const stats = def.stats;
   const effectOf = def.kind === "faction" && kin ? `${def.core ? "Core effect" : "Effect"} of ${kin.name}.` : undefined;
-  const grants = def.grants?.map(id => cardDef(id)?.name ?? id);
-  const text = def.text || (grants?.length ? `Unlocks ${def.kind === "technology" && def.category === "Construction" ? `the ${grants.join(" and ")} blueprint` : grants.join(", ")}.` : "");
+  const grants = def.grants?.map(id => `${cardDef(id)?.name ?? id}${def.category !== "Construction" ? "" : cardDef(id)?.kind === "action" ? " action" : " blueprint"}`);
+  const text = def.text || (grants?.length ? `Unlocks ${def.kind === "technology" && def.category === "Construction" ? `the ${grants.join(" and the ")}` : grants.join(", ")}.` : "");
   const info = <>
     {effectOf && <p><strong>{effectOf}</strong></p>}
     {stats && <p><RuleText text={stats.effects} /></p>}

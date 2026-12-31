@@ -74,9 +74,10 @@ export const CARDS: readonly CardDef[] = [
     "name": "Lapsed Treaties",
     "text": "All [[Trade Treaty]] cards held by players who are no longer connected are dissolved.\nArbiters decide whether the promises on [[Promise Treaty]] cards were broken.",
     "kin": null,
-    "start": false,
+    "start": true,
     "notes": [
-      "When activated, remove all Trade Treaties from the Courts of players who are no longer connected. For each Promise Treaty with an arbiter, that arbiter submits whether they believe the treaty was broken last round. If an arbiter says yes, the giver of the treaty breaks it. This card taps."
+      "When activated, remove all Trade Treaties from the Courts of players who are no longer connected. For each Promise Treaty with an arbiter, that arbiter submits whether they believe the treaty was broken last round. If an arbiter says yes, the giver of the treaty breaks it. This card taps.",
+      "Extra Rules: This event is always on the phase board. It can only be activated when there is a Trade Treaty that lapses, or a Promise Treaty with an arbiter to judge."
     ]
   },
   {
@@ -176,7 +177,7 @@ export const CARDS: readonly CardDef[] = [
       "Condition: There is a technology you could publicize.",
       "On trigger: Select an untapped Discovery Character/Activation Card. Select a technology in any player's court.",
       "Payment: Tap the selected character/activation card. If the selected technology belongs to another player, pay its gear cost plus 1 gear. Publicizing your own technology costs no gear.",
-      "Effect: Make the selected technology public."
+      "Effect: The selected technology is publicized: it becomes public."
     ]
   },
   {
@@ -757,13 +758,14 @@ export const CARDS: readonly CardDef[] = [
     "id": "open-source",
     "kind": "faction",
     "name": "Open Source",
-    "text": "When you [[Publicize]], gain 1 [[gear]].",
+    "text": "When you use the [[Publicize]] action, gain 1 [[gear]].",
     "kin": "ethereal",
     "form": "passive",
     "core": true,
     "notes": [
-      "Trigger: Publicize, after it resolves fully.",
-      "Effect: Gain 1 gear."
+      "Trigger: The Publicize action, after it resolves fully.",
+      "Effect: Gain 1 gear.",
+      "Extra Rules: Other cards that publicize a technology, such as Shoulders of Giants and Reconnaissance, do not count."
     ]
   },
   {
@@ -955,7 +957,8 @@ export const CARDS: readonly CardDef[] = [
       "1 - Trigger: Move, when calculating tile speed cost.",
       "1 - Effect: The tile speed cost for moving from snow to snow is reduced to ½.",
       "2 - Trigger: Move, when checking tile adjacency.",
-      "2 - Effect: For you, the top tile and the bottom tile of the same column count as adjacent."
+      "2 - Effect: For you, the top tile and the bottom tile of the same column count as adjacent.",
+      "Extra Rules: This is only for the Move action. You cannot Battle or use an ability across the top and bottom of the board."
     ]
   },
   {
@@ -1192,13 +1195,13 @@ export const CARDS: readonly CardDef[] = [
     "id": "technomancers",
     "kind": "faction",
     "name": "Technomancers",
-    "text": "When someone [[Publicize]]s one of your [[technology|technologies]], gain 1 [[gear]].",
+    "text": "When one of your [[technology|technologies]] becomes [[public]], gain 1 [[gear]].",
     "kin": "ark",
     "form": "passive",
     "core": true,
     "notes": [
-      "Trigger: Any player Publicizes one of your technologies, you included, when it resolves.",
-      "Effect: Gain 1 gear."
+      "Trigger: One of your technologies becomes public: by the Publicize action of any player, you included, or in another way, such as Shoulders of Giants or Reconnaissance.",
+      "Effect: Gain 1 gear for each technology that becomes public."
     ]
   },
   {
@@ -1227,7 +1230,7 @@ export const CARDS: readonly CardDef[] = [
       "Condition: The Ark has an adjacent unbuilt tile.",
       "On trigger: Select a untapped Discovery Character/Activation Card. Select an unbuilt tile adjacent to the Ark.",
       "Effect: Move the Ark to the selected tile.",
-      "Extra Rules: Character power does not change the distance the Ark moves. The Ark cannot move onto a tile with an army of another player."
+      "Extra Rules: Character power does not change the distance the Ark moves. The Ark cannot move onto a tile with an army of another player. An army on the Ark moves along with it, also when it is exhausted; then the tile must have no army at all."
     ]
   },
   {
@@ -1627,10 +1630,11 @@ export const CARDS: readonly CardDef[] = [
     "gearCost": 2,
     "category": "Construction",
     "grants": [
-      "harbor"
+      "harbor",
+      "embark"
     ],
     "notes": [
-      "Cards: Harbor building blueprint."
+      "Cards: Harbor building blueprint, Embark action card."
     ]
   },
   {

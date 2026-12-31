@@ -5,7 +5,7 @@ Color: dark light blue
 > Parameters: additional-ruins=9
 
 ## Rules:
-At the start of this chapter, [[Archeology Science]] becomes public permanently.
+At the start of this chapter, [[Archeology Science]] becomes public permanently. If a player had it in their [[court]], it is publicized.
 
 Place 9 additional ruins, one at a time, starting with the first Kin in natural order and cycling through that order. Existing ruins remain. Each ruins block must be placed on a non-ocean, unbuilt tile without an army or an existing ruins block on it. Relic and treasure blocks do not prohibit placement. If there are insufficient legal tiles, place as many as possible. No ordinary actions or passing are allowed until this placement is finished.
 

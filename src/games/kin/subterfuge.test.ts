@@ -8,7 +8,8 @@ const fits = (card: string, holder: string, give: KinGoods, take: KinGoods, mint
   barterCardOff(card, { from: "a", to: "b", give, take, mint }, holder, { items: items as KinItem[] }) === null;
 
 test("the barter cards fit on the side of their holder", () => {
-  assert.deepEqual(["a", "b"].map(holder => fits("bank-heist", holder, goods(1), goods())), [true, false]);
+  assert.deepEqual(["a", "b"].map(holder => fits("bank-heist", holder, goods(1), goods())), [true, true]);
+  assert.equal(fits("bank-heist", "a", goods(), goods()), false);
   assert.deepEqual(["a", "b"].map(holder => fits("trojan-trade", holder, goods(1), goods())), [true, false]);
   assert.equal(fits("trojan-trade", "a", goods(1), goods(1)), false);
   assert.equal(fits("counterattack", "a", goods(1), goods()), false);

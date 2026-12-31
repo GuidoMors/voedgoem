@@ -42,9 +42,9 @@ In recent years, their power has evolved beyond mere intelligence, allowing them
 # Faction Effects
 
 ## Technomancers | effect card | core
-> When someone [[Publicize]]s one of your [[technology|technologies]], gain 1 [[gear]].
-// Trigger: Any player Publicizes one of your technologies, you included, when it resolves.
-// Effect: Gain 1 gear.
+> When one of your [[technology|technologies]] becomes [[public]], gain 1 [[gear]].
+// Trigger: One of your technologies becomes public: by the Publicize action of any player, you included, or in another way, such as Shoulders of Giants or Reconnaissance.
+// Effect: Gain 1 gear for each technology that becomes public.
 
 ## Calculators | event card
 > Secretly predict an action another player will make with a [[character]] this round. If it turns out to be true, gain 1 [[gear]] for each technology that only you know. (can only trigger once per round)
@@ -56,7 +56,7 @@ In recent years, their power has evolved beyond mere intelligence, allowing them
 // Condition: The Ark has an adjacent unbuilt tile.
 // On trigger: Select a untapped Discovery Character/Activation Card. Select an unbuilt tile adjacent to the Ark.
 // Effect: Move the Ark to the selected tile.
-// Extra Rules: Character power does not change the distance the Ark moves. The Ark cannot move onto a tile with an army of another player.
+// Extra Rules: Character power does not change the distance the Ark moves. The Ark cannot move onto a tile with an army of another player. An army on the Ark moves along with it, also when it is exhausted; then the tile must have no army at all.
 
 ## The Eternal Ark | effect card
 > The Archive Ark has its own board: the ark board, which contains 2 tiles considered [[tile buildings]]. Each supports up to 6 [[slice buildings]], one per edge, regardless of their Building Conditions. [[Worksite]]s on the ark board do not produce normally, but can be built there. You cannot Deploy armies on the ark board.

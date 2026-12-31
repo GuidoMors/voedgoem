@@ -36,12 +36,12 @@ These cards are shuffled into the [[tactics deck]] upon someone researching the 
 > Effect: this behaves as an universal activation card of power 2 with the effect that when used as an activation card it goes to the tactics deck discard pile.
 
 ## Shoulders of Giants | 🕀
-> Short description: [[Publicize]] a [[technology]].
+> Short description: A [[technology]] of your choice is publicized.
 > Condition: discovery, expansion, or control phase
 > Trigger: click the activate button on the card.
 > On trigger: select a technology in a court.
 > Payment: this card goes to the tactics deck discard pile.
-> Effect: Publicize the technology, free of charge.
+> Effect: The technology is publicized, free of charge. This is not the Publicize action.
 > Extra rules: you cannot publicize Steampower
 
 ## Great Archeologist | 🕀
@@ -59,19 +59,19 @@ Subterfuge cards are cards you hold unreaveled in your [[court]]. Only you know 
 
 ## Reconnaissance | ☽
 > Short description: When a succesful [[Barter]] offer includes: an [[Access Treaty]] or [[Promise Treaty]]
-> Then: play this to [[Publicize]] all their technologies. You gain all their [[Tactics Card]]s
+> Then: play this and all their technologies are publicized. You gain all their [[Tactics Card]]s
 > Condition: A barter this player is involved in includes an access treaty or promise treaty as a bartering good.
 > Trigger: Barter, after succesful activation
 > Payment: this card goes to the tactics deck discard pile.
-> Effect: all their technologies are publicized (Except Steampower). You gain all their tactics cards.
+> Effect: all their technologies are publicized (Except Steampower). This is not the Publicize action. You gain all their tactics cards.
 
 ## Bank Heist | ☽
 > Short description: When a succesful [[Barter]] offer includes: [[gold]]
 > Then: play this to take all the [[gold]] they have in their bank.
-> Condition: A barter this player is involved in includes gold as a bartering good.
+> Condition: A barter this player is involved in includes gold as a bartering good, no matter which of the two players gives it.
 > Trigger: Barter, after succesful activation
 > Payment: this card goes to the tactics deck discard pile.
-> Effect: remove all the gold from the receiver of the Bartered gold, this player gains that much gold
+> Effect: remove all the gold from the other player in the Barter, this player gains that much gold
 
 ## Feigned Allegiance | ☽
 > Short description: When a succesful [[Barter]] offer includes: a [[Faction Treaty]]

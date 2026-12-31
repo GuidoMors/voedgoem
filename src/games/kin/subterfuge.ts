@@ -7,7 +7,7 @@ const some = (goods: KinGoods) => Object.values(goods.resources).some(amount => 
 // here they show what is possible while an offer is still being made.
 export const BARTER_CARDS: Record<string, string> = {
   reconnaissance: "The Barter must include an Access Treaty or a Promise Treaty",
-  "bank-heist": "You must give gold",
+  "bank-heist": "The Barter must include gold",
   "feigned-allegiance": "You must give a Faction Treaty, and have none of theirs",
   "trojan-trade": "You must give something and get nothing"
 };
@@ -22,7 +22,7 @@ export function barterCardOff(card: string, terms: Terms, holder: string, world:
   const minted = (mine: boolean) => terms.mint.filter(entry => (entry.giver === side) === mine).map(entry => entry.def);
   const fits: Record<string, boolean> = {
     reconnaissance: terms.mint.some(entry => entry.def === "access-treaty" || entry.def === "promise-treaty"),
-    "bank-heist": (gives.resources.gold ?? 0) > 0,
+    "bank-heist": [gives, gets].some(goods => (goods.resources.gold ?? 0) > 0),
     "feigned-allegiance": minted(true).includes("faction-treaty") && !minted(false).includes("faction-treaty")
       && !world.items.some(item => item.def === "faction-treaty" && item.zone === `court:${holder}` && item.giver === other),
     "trojan-trade": (some(gives) || minted(true).length > 0) && !some(gets) && minted(false).length === 0

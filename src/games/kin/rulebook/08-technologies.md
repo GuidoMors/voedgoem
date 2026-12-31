@@ -10,7 +10,7 @@ Technologies can be in one of three states:
 When you [[Research]] an unknown technology you claim the cards as written on the technology.
 For Research the only exception is event cards: they immedaitely go on the event track of the phase board.
 
-When you Publicize a claimed technology you make the cards as written on the technology public.
+When a claimed technology is publicized, by the [[Publicize]] action or in another way, you make the cards as written on the technology public.
 Public buildings go on the building board. 
 Public action cards go on their respective track of the phase board.
 
@@ -53,8 +53,8 @@ Public action cards go on their respective track of the phase board.
 ## Harbor Construction | technology card
 > Gear cost: 2
 > Category: Construction
-> Learn how to build the [[Harbor]].
-// Cards: Harbor building blueprint.
+> Learn how to build the [[Harbor]], and unlock the action [[Embark]].
+// Cards: Harbor building blueprint, Embark action card.
 
 ## Wall Construction | technology card
 > Gear cost: 1
