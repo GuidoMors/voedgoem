@@ -19,9 +19,11 @@ stand in a row on a white line, you slightly larger; spectators are shown
 separately and lean in from the right on wide screens. The question and the
 button to spectate or join are on the left and the settings on the right.
 People who are neither host nor admin see a summary of the settings instead.
-The host sees the current settings and Start game together; only admins can
+The host sees the settings and Start game together; besides the drawing time, only admins can
 edit settings. Mode changes apply immediately, and valid numeric changes
 apply when the field loses focus or Enter is pressed.
+The drawing time is a flat number of seconds plus extra seconds per word; the
+host can change both without being an admin.
 Admins can also enable Blind mode for either game mode.
 In Telephone, admins choose 1–4 words per starting sentence, defaulting to 2.
 

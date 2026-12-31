@@ -13,8 +13,8 @@ import type { DroewgoemSnapshot } from "./types";
 const snapshot: DroewgoemSnapshot = {
   type: "snapshot", game: "droewgoem", phase: "lobby", name: "Test",
   host: { id: "host", name: "Host" }, maxPlayers: 20, spectators: [], bots: [],
-  mode: "rounds", blindMode: false, step: "select", rounds: 3, drawSeconds: 60,
-  telephoneWords: 2, telephoneDrawSeconds: 120, telephoneGuessSeconds: 40, round: 1, stage: 0,
+  mode: "rounds", blindMode: false, step: "select", rounds: 3, drawBaseSeconds: 30, drawWordSeconds: 30, drawSeconds: 60,
+  telephoneWords: 2, telephoneGuessSeconds: 40, round: 1, stage: 0,
   deadline: 0, now: 0, error: null, players: [], drawerId: null, myQuestion: null,
   selectingPlayerIds: [], selection: null, prompt: null, hints: [], strokes: [], victoryChat: false, messages: [], reactions: [], reactionOptions: [],
   telephone: null, reveal: null, revealDone: false, recommendations: []
@@ -28,16 +28,18 @@ function render(isHost: boolean, isAdmin: boolean) {
 
 test("Admin settings and the start button share one lobby section", () => {
   const html = render(true, true);
-  assert.match(html, /<section class="droew-settings" aria-label="Game settings">[\s\S]*aria-label="Mode"[\s\S]*Rounds[\s\S]*Drawing seconds[\s\S]*At least two players must join[\s\S]*Start game[\s\S]*<\/section>/);
+  assert.match(html, /<section class="droew-settings" aria-label="Game settings">[\s\S]*aria-label="Mode"[\s\S]*Rounds[\s\S]*Drawing seconds[\s\S]*Extra seconds per word[\s\S]*At least two players must join[\s\S]*Start game[\s\S]*<\/section>/);
   assert.equal((html.match(/class="droew-settings"/g) ?? []).length, 1);
   assert.doesNotMatch(html, /Save settings|Host controls/);
 });
 
-test("Lobby control permissions remain unchanged", () => {
+test("The host can change the drawing time, but other settings are for admins", () => {
   const host = render(true, false);
   assert.match(host, /aria-label="Game settings"/);
   assert.match(host, /<button type="button" aria-pressed="false" disabled="">Telephone<\/button>/);
   assert.match(host, /aria-label="More: Rounds" disabled=""/);
+  assert.match(host, /aria-label="More: Drawing seconds">/);
+  assert.match(host, /aria-label="More: Extra seconds per word">/);
   assert.match(host, /Start game/);
   const admin = render(false, true);
   assert.match(admin, /<button type="button" aria-pressed="false">Telephone<\/button>/);
@@ -45,7 +47,25 @@ test("Lobby control permissions remain unchanged", () => {
   assert.doesNotMatch(admin, /Start game/);
   const player = render(false, false);
   assert.doesNotMatch(player, /aria-label="Mode"|Start game/);
-  assert.match(player, /Waiting for Host to start[\s\S]*3 rounds, 60 seconds per drawing/);
+  assert.match(player, /Waiting for Host to start[\s\S]*3 rounds, 30 seconds per drawing plus 30 per word/);
+});
+
+test("The longest game time counts one, two and then three words per round", () => {
+  const players = ["host", "other"].map(id => ({ id, username: id, active: true, connected: true, score: 0, correct: 0 }));
+  const time = (settings: Partial<DroewgoemSnapshot>) => renderToStaticMarkup(createElement(DroewgoemLobby, {
+    snapshot: { ...snapshot, players, ...settings }, userId: "host", isHost: true, isAdmin: true, send: () => {}
+  })).match(/At most (\d+) minutes/)?.[1];
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { value: { devicePixelRatio: 1 }, configurable: true });
+  try {
+    // Two players: 2 × (60 + 90 + 120 + 120 drawing, and 4 × 35 for choosing and the answer) = 1060 seconds.
+    assert.equal(time({ rounds: 4 }), "18");
+    // 30 choosing + 90 drawing + 40 guessing.
+    assert.equal(time({ mode: "telephone" }), "3");
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
 });
 
 test("Telephone lobby shows its word count and drawing and guessing timers", () => {
@@ -219,6 +239,7 @@ test("Victory chat replaces the guess input for finished players, and the drawer
         snapshot: game, userId, isHost: userId === "host", isAdmin: false, send: () => {}
       }));
       assert.equal(/Victory chat/.test(html), userId === "other");
+      if (html.includes("droew-guess-input")) assert.match(html, /id="droew-guess-input" autoComplete="off"/, "the browser must not suggest earlier guesses");
       assert.equal(/<button[^>]*>Send<\/button>/.test(html), userId === "other");
       assert.doesNotMatch(html, /Your guess/);
       assert.match(html, /ordinary guess/);

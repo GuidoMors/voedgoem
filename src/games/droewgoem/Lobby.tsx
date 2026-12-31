@@ -10,7 +10,7 @@ import type { DroewgoemSnapshot } from "./types";
 const SELECT_SECONDS = 30;
 const ANSWER_SECONDS = 5;
 
-type NumberSetting = "rounds" | "drawSeconds" | "telephoneWords" | "telephoneDrawSeconds" | "telephoneGuessSeconds";
+type NumberSetting = "rounds" | "drawBaseSeconds" | "drawWordSeconds" | "telephoneWords" | "telephoneGuessSeconds";
 
 function Settings({ snapshot, isHost, isAdmin, isDisplay, connected, send }: {
   snapshot: DroewgoemSnapshot; isHost: boolean; isAdmin: boolean; isDisplay?: boolean; connected?: boolean; send: Send;
@@ -18,50 +18,60 @@ function Settings({ snapshot, isHost, isAdmin, isDisplay, connected, send }: {
   const [invalid, setInvalid] = useState<Partial<Record<NumberSetting, { value: number; invalid: boolean }>>>({});
   useEffect(() => setInvalid({}), [snapshot.mode, connected]);
   const editable = isAdmin && !isDisplay && connected !== false;
+  // The host may also change the drawing time.
+  const timeEditable = (isAdmin || isHost) && !isDisplay && connected !== false;
   const players = snapshot.players.filter(player => player.active).length;
+  const drawSeconds = (words: number) => snapshot.drawBaseSeconds + words * snapshot.drawWordSeconds;
+  // Round 1 has one word, round 2 has two, and later rounds have three.
+  const allRounds = Array.from({ length: snapshot.rounds }, (_, round) => SELECT_SECONDS + drawSeconds(Math.min(round + 1, 3)) + ANSWER_SECONDS)
+    .reduce((sum, time) => sum + time, 0);
   const seconds = snapshot.mode === "rounds"
-    ? players * snapshot.rounds * (SELECT_SECONDS + snapshot.drawSeconds + ANSWER_SECONDS)
-    : 30 + Math.ceil(players / 2) * snapshot.telephoneDrawSeconds + Math.floor(players / 2) * snapshot.telephoneGuessSeconds;
+    ? players * allRounds
+    : 30 + Math.ceil(players / 2) * drawSeconds(snapshot.telephoneWords) + Math.floor(players / 2) * snapshot.telephoneGuessSeconds;
   const visibleFields: NumberSetting[] = snapshot.mode === "rounds"
-    ? ["rounds", "drawSeconds"] : ["telephoneWords", "telephoneDrawSeconds", "telephoneGuessSeconds"];
+    ? ["rounds", "drawBaseSeconds", "drawWordSeconds"] : ["telephoneWords", "drawBaseSeconds", "drawWordSeconds", "telephoneGuessSeconds"];
   const isInvalid = (field: NumberSetting) => invalid[field]?.value === snapshot[field] && !!invalid[field]?.invalid;
   const hasInvalid = visibleFields.some(isInvalid);
   const bump = (field: NumberSetting, by: number, min: number, max: number) =>
     send({ type: "settings", [field]: Math.min(max, Math.max(min, snapshot[field] + by)) });
-  function numberSetting(field: NumberSetting, label: string, min: number, max: number, step = 1) {
+  function numberSetting(field: NumberSetting, label: string, min: number, max: number, step = 1, canEdit = editable) {
     const value = snapshot[field];
     return <div className="droew-setting" key={field}>
       <span>{label}</span>
-      <button type="button" aria-label={`Less: ${label}`} disabled={!editable || value <= min} onClick={() => bump(field, -step, min, max)}>−</button>
+      <button type="button" aria-label={`Less: ${label}`} disabled={!canEdit || value <= min} onClick={() => bump(field, -step, min, max)}>−</button>
       <input key={`${field}-${value}-${connected === false ? "offline" : "online"}`} type="number" min={min} max={max} step="1" required
-        defaultValue={value} disabled={!editable} aria-label={label} aria-invalid={isInvalid(field)}
+        defaultValue={value} disabled={!canEdit} aria-label={label} aria-invalid={isInvalid(field)}
         aria-describedby={isInvalid(field) ? `droew-${field}-error` : undefined}
         onChange={event => {
           const invalidValue = !event.currentTarget.validity.valid;
           setInvalid(current => ({ ...current, [field]: { value, invalid: invalidValue } }));
         }}
         onBlur={event => {
-          if (editable && event.currentTarget.validity.valid && event.currentTarget.valueAsNumber !== value) {
+          if (canEdit && event.currentTarget.validity.valid && event.currentTarget.valueAsNumber !== value) {
             const next = event.currentTarget.valueAsNumber;
             event.currentTarget.value = String(value);
             send({ type: "settings", [field]: next });
           }
         }}
         onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} />
-      <button type="button" aria-label={`More: ${label}`} disabled={!editable || value >= max} onClick={() => bump(field, step, min, max)}>+</button>
+      <button type="button" aria-label={`More: ${label}`} disabled={!canEdit || value >= max} onClick={() => bump(field, step, min, max)}>+</button>
       {isInvalid(field) && <span id={`droew-${field}-error`} className="error">Enter a whole number from {min} to {max}.</span>}
     </div>;
   }
+  const drawTime = <>
+    {numberSetting("drawBaseSeconds", "Drawing seconds", 15, 300, 5, timeEditable)}
+    {numberSetting("drawWordSeconds", "Extra seconds per word", 0, 120, 5, timeEditable)}
+  </>;
   const mode = (value: DroewgoemSnapshot["mode"], label: string) => <button type="button" aria-pressed={snapshot.mode === value}
     disabled={!editable} onClick={() => snapshot.mode !== value && send({ type: "settings", mode: value })}>{label}</button>;
   return <section className="droew-settings" aria-label="Game settings">
     <div className="droew-modes" role="group" aria-label="Mode">{mode("rounds", "Rounds")}{mode("telephone", "Telephone")}</div>
     {snapshot.mode === "rounds" ? <>
       {numberSetting("rounds", "Rounds", 1, 10)}
-      {numberSetting("drawSeconds", "Drawing seconds", 15, 300, 5)}
+      {drawTime}
     </> : <>
       {numberSetting("telephoneWords", "Words per sentence", 1, 4)}
-      {numberSetting("telephoneDrawSeconds", "Drawing seconds", 15, 300, 5)}
+      {drawTime}
       {numberSetting("telephoneGuessSeconds", "Guessing seconds", 15, 300, 5)}
     </>}
     <label className="droew-setting droew-switch"><span>Blind mode</span><input type="checkbox" checked={snapshot.blindMode ?? false}
@@ -100,8 +110,8 @@ function Lobby({ snapshot, userId, isHost, isAdmin, isDisplay, send, connected }
         : <section className="droew-settings droew-waiting" aria-label="Game settings">
           <h2>Waiting for {snapshot.host.name} to start</h2>
           <p>{snapshot.mode === "rounds"
-            ? `Rounds: ${snapshot.rounds} ${snapshot.rounds === 1 ? "round" : "rounds"}, ${snapshot.drawSeconds} seconds per drawing`
-            : `Telephone: ${snapshot.telephoneWords} ${snapshot.telephoneWords === 1 ? "word" : "words"} per sentence, ${snapshot.telephoneDrawSeconds} seconds to draw and ${snapshot.telephoneGuessSeconds} to guess`}
+            ? `Rounds: ${snapshot.rounds} ${snapshot.rounds === 1 ? "round" : "rounds"}, ${snapshot.drawBaseSeconds} seconds per drawing plus ${snapshot.drawWordSeconds} per word`
+            : `Telephone: ${snapshot.telephoneWords} ${snapshot.telephoneWords === 1 ? "word" : "words"} per sentence, ${snapshot.drawBaseSeconds + snapshot.telephoneWords * snapshot.drawWordSeconds} seconds to draw and ${snapshot.telephoneGuessSeconds} to guess`}
             {snapshot.blindMode && ". Blind mode is on"}.</p>
         </section>}
     </div>
@@ -144,7 +154,7 @@ function GuessForm({ send, messages, username, victory = false }: {
   }
   return <form className={`droew-guess${victory ? " droew-victory-form" : ""}`} onSubmit={submit} data-draw-control>
     <label htmlFor="droew-guess-input">{victory ? "Victory chat" : "Your guess"}</label>
-    <div className="row"><input ref={input} id="droew-guess-input" maxLength={120} value={text} onChange={event => setText(event.target.value)} />
+    <div className="row"><input ref={input} id="droew-guess-input" autoComplete="off" maxLength={120} value={text} onChange={event => setText(event.target.value)} />
       <button className="primary" disabled={!text.trim()}>{victory ? "Send" : "Guess"}</button></div>
   </form>;
 }
@@ -221,7 +231,7 @@ function GameScreen({ snapshot, userId, isDisplay, send, connected, drawingError
   const standing = rounds ? drawer?.active ? drawer : undefined : player;
   const choosing = snapshot.step === "select" && !!snapshot.selection?.choices.length;
   const total = snapshot.step === "select" ? SELECT_SECONDS : snapshot.step === "answer" ? ANSWER_SECONDS
-    : rounds ? snapshot.drawSeconds : snapshot.step === "draw" ? snapshot.telephoneDrawSeconds : snapshot.telephoneGuessSeconds;
+    : snapshot.step === "draw" ? snapshot.drawSeconds : snapshot.telephoneGuessSeconds;
   const strokes = answer ? snapshot.strokes : snapshot.step === "draw"
     ? rounds ? snapshot.strokes : assignment?.draft.strokes ?? []
     : !rounds && snapshot.step === "guess" && assignment?.source?.kind === "draw" ? assignment.source.strokes : [];

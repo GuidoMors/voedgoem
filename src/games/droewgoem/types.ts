@@ -17,9 +17,12 @@ export interface DroewgoemSnapshot extends BaseSnapshot {
   blindMode: boolean;
   step: "select" | "draw" | "answer" | "guess" | "reveal" | "error";
   rounds: number;
+  /** The drawing time in both modes is the base plus the seconds for every word. */
+  drawBaseSeconds: number;
+  drawWordSeconds: number;
+  /** The whole time for the current drawing. */
   drawSeconds: number;
   telephoneWords: number;
-  telephoneDrawSeconds: number;
   telephoneGuessSeconds: number;
   round: number;
   stage: number;
