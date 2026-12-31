@@ -1,5 +1,10 @@
 # Repository Handoff
 
+## Session close: Kin tile card, clouds and building selection
+
+- Commit `f70e28b`. Frontend only. Clicking a tile shows its terrain, blocks, row and column; clouds as in the mock with real shadows; buildings light up in their own shape.
+- Validation: 218 tests and the build pass; checked in a browser, except the tile card on a treasure or relic block.
+
 ## Session close: Kin animations
 
 - Commit `e711467`. All 21 animations of the mock, waving banners, light per phase and Background life. How it works is in the Kin README under Animations.
