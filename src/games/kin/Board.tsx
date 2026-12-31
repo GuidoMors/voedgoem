@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { BuildingLayer, SpotShape, type Spot } from "./Buildings";
 import { COLS, HALF_H, HALF_W, ROWS, cornersOf, tileCenter } from "./geometry";
+import { TileNote, type TileNoteAt } from "./TileNote";
 import type { KinTerrain, KinWorld } from "./types";
 import { useBoard3D } from "./useBoard3D";
 import type { Cue, Mood } from "./world3d/cue";
@@ -70,9 +71,15 @@ export function WorldBoard({ world, onTile, tileAllowed, onVertex, onSetupTile, 
     : world.empire?.placing && onNeutralVillage ? { tiles: world.empire.tiles, label: world.empire.takeover ? "Make this village or city neutral" : "Place a neutral village", place: onNeutralVillage } : null;
   const { host, svg, ready } = useBoard3D(stage ? "stage" : "world", world, { cue, hold, mood, onReady });
   const polygons = useMemo(() => Array.from({ length: ROWS * COLS }, (_, index) => cornersOf(index).map(point)), []);
+  const [note, setNote] = useState<TileNoteAt | null>(null);
+  // Only what does nothing else when it is clicked carries a `data-tile`.
+  const showNote = (event: MouseEvent) => {
+    const tile = (event.target as Element).closest<SVGElement>("[data-tile]")?.dataset.tile;
+    if (tile !== undefined) setNote({ tile: Number(tile), x: event.clientX, y: event.clientY });
+  };
   return (
     <div className="kin-board-3d" ref={host}>
-    <svg ref={svg} className={`kin-board ${ready ? "is-3d" : ""}`} viewBox={`${LEFT} ${TOP} ${WIDTH} ${HEIGHT}`} data-world role="img" aria-label="World board">
+    <svg ref={svg} className={`kin-board ${ready ? "is-3d" : ""}`} viewBox={`${LEFT} ${TOP} ${WIDTH} ${HEIGHT}`} data-world onClick={showNote} role="img" aria-label="World board">
       <g>
         {polygons.map((corners, index) => {
           const terrain = world.board[index];
@@ -85,10 +92,9 @@ export function WorldBoard({ world, onTile, tileAllowed, onVertex, onSetupTile, 
               className={`kin-tile ${clickable ? "clickable" : ""} ${blocked ? "blocked" : ""}`}
               points={corners.map(([x, y]) => `${x},${y}`).join(" ")}
               fill={TERRAIN_COLORS[terrain]}
+              data-tile={clickable ? undefined : index}
               onClick={clickable ? () => onTile(index) : undefined}
-            >
-              <title>{`${TERRAIN_NAMES[terrain]} (row ${Math.floor(index / COLS) + 1}, column ${(index % COLS) + 1})`}</title>
-            </polygon>
+            />
           );
         })}
       </g>
@@ -124,6 +130,7 @@ export function WorldBoard({ world, onTile, tileAllowed, onVertex, onSetupTile, 
         );
       })}
     </svg>
+    {note && <TileNote at={note} name={TERRAIN_NAMES[world.board[note.tile]]} blocks={(world.blocks ?? []).filter(block => block.tile === note.tile).map(block => block.kind)} onClose={() => setNote(null)} />}
     </div>
   );
 }

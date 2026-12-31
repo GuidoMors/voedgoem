@@ -1,10 +1,16 @@
-import type { Material } from "three";
+import { ShaderChunk, Vector3, Vector4, type Material } from "three";
 import { BANNER } from "../geometry";
+
+// Three clouds of four balls, which are this much lower than they are wide.
+const PUFFS = 12;
+export const PUFF_HEIGHT = 0.6;
 
 // Movement that is worked out on the graphics card, so that a whole board can move without being built again.
 export const uniforms = () => ({
   uTime: { value: 0 },      // Seconds, for the wind.
   uWave: { value: 0 },      // 1 while the wind blows.
+  uPuffs: { value: Array.from({ length: PUFFS }, () => new Vector4()) }, // The balls of the clouds: middle and radius, 0 without clouds.
+  uSun: { value: new Vector3(0, 1, 0) }, // Towards the sun.
   uAge: { value: 1e9 },     // Milliseconds since the pieces of the board began to drop into place.
   uFlip: { value: [-9, 0, 0, 0] } // The tile that turns over: its number, the angle, how high it is lifted and its middle (z).
 });
@@ -41,11 +47,44 @@ const TURN = `#include <beginnormal_vertex>
     objectNormal = vec3(objectNormal.x, objectNormal.y * c - objectNormal.z * s, objectNormal.y * s + objectNormal.z * c);
   }`;
 
+const SUN = "getDirectionalLightInfo( directionalLight, directLight );";
+
 export function moving<T extends Material>(material: T, shared: Uniforms): T {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, shared);
     shader.vertexShader = shader.vertexShader.replace("#include <common>", HEAD).replace("#include <beginnormal_vertex>", TURN).replace("#include <begin_vertex>", MOVE);
   };
+  return material;
+}
+
+// The same for what the sun shines on, with the shadows of the clouds. They are worked out for each pixel, because drifting clouds
+// would otherwise need the shadows of the whole board again for every frame.
+export function sunlit<T extends Material>(material: T, shared: Uniforms): T {
+  moving(material, shared);
+  const move = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    move.call(material, shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vSpot;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvSpot = (modelMatrix * vec4(transformed, 1.)).xyz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>
+varying vec3 vSpot;
+uniform vec4 uPuffs[${PUFFS}];
+uniform vec3 uSun;
+float cloudless() {
+  vec3 flat_ = vec3(1., ${(1 / PUFF_HEIGHT).toFixed(4)}, 1.), way = normalize(uSun * flat_);
+  float shade = 0.;
+  for (int i = 0; i < ${PUFFS}; i++) {
+    vec3 to = (uPuffs[i].xyz - vSpot) * flat_;
+    float r = uPuffs[i].w;
+    if (r > 0.) shade = max(shade, 1. - smoothstep(r - .5, r + .1, length(to - way * dot(to, way))));
+  }
+  return 1. - shade;
+}`)
+      .replace("#include <lights_fragment_begin>", ShaderChunk.lights_fragment_begin.replace(SUN, `${SUN}\ndirectLight.color *= cloudless();`));
+  };
+  material.customProgramCacheKey = () => "kin-sunlit";
   return material;
 }
 

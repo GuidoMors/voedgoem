@@ -193,6 +193,8 @@ Background life (`world3d/life.ts`: smoke, glittering water, clouds and birds, a
 
 A new animation has to use `perform`, `play` or `track`, so that a click can skip it.
 
+Clicking a tile, or a block or army that cannot be picked, shows its terrain, the blocks on it (Ruins, Treasure block, Relic block), row and column (`TileNote.tsx`) until the mouse moves. Tiles have no hover text.
+
 Board navigation order is World, Phase, Building, Technology. Each tab has its own color; the open board has a white border and sticks out.
 
 Player entries use their Kin color. The active player glows; the inspected player has a white border. The bottom bar takes the Kin color of the court that is shown, and always contains its resources.

@@ -11,7 +11,7 @@ import type { BoardSpec } from "./describe";
 import { Life } from "./life";
 import { between, LIGHT, Lights } from "./light";
 import { boardChanges, marchAt, NOTHING, RISE_MS, riseAt, rollAt, shiftOf, WAY_MS, type March, type Place, type Way } from "./moves";
-import { hanging, moving, uniforms } from "./shader";
+import { hanging, moving, sunlit, uniforms } from "./shader";
 import { drawRiver, drawTile } from "./tiles";
 
 // The part of the clickable SVG layer that the canvas shows, in its own units, and the size of the canvas in pixels.
@@ -52,7 +52,7 @@ export class BoardScene {
   private camera = new OrthographicCamera(-1, 1, 1, -1, 1, DISTANCE * 2);
   private lights = new Lights(this.scene);
   private shared = uniforms();
-  private solid = moving(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), this.shared);
+  private solid = sunlit(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), this.shared);
   private shining = moving(new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }), this.shared);
   private depth = moving(new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), this.shared);
   private cloth = hanging(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), this.shared);
@@ -641,6 +641,8 @@ export class BoardScene {
     this.camera.top = -view.top + y;
     this.camera.bottom = -view.bottom + y;
     this.camera.updateProjectionMatrix();
+    this.life?.shade(this.shared.uPuffs.value);
+    this.shared.uSun.value.subVectors(this.lights.sun.position, this.lights.sun.target.position);
     this.renderer.render(this.scene, this.camera);
   }
 

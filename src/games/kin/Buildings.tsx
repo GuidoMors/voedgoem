@@ -246,7 +246,7 @@ export function BuildingLayer({ world, spots, onSetupTile, onSetupSide, pickable
         const [dx, dz] = blockSpots(block.tile, world.board[block.tile], covered, before + 1)[before];
         const title = block.kind === "ruins" ? "Ruins: an army can Explore them" : block.kind === "treasure" ? "Treasure block: Reclaim it for 3 basic resources" : "Relic block: Reclaim it for 1 relic";
         return (
-          <g key={`block-${index}`} transform={`translate(${x + dx} ${y + dz * TILT})`} className={`kin-block kin-block-${block.kind}`}>
+          <g key={`block-${index}`} data-tile={block.tile} transform={`translate(${x + dx} ${y + dz * TILT})`} className={`kin-block kin-block-${block.kind}`}>
             <image href={iconUrl(block.kind)} x={-7} y={-8} width={14} height={14}><title>{title}</title></image>
           </g>
         );
@@ -255,7 +255,7 @@ export function BuildingLayer({ world, spots, onSetupTile, onSetupSide, pickable
         const [x, y] = tileCenter(army.tile);
         const pickable = !!onArmy && !!pickableArmies?.includes(army.id);
         return (
-          <g key={army.id} data-army={army.id} transform={`translate(${x + (offsets[army.id] ?? 0)} ${y})`} className={`${pickable ? "kin-army-pickable" : ""} ${movingArmy === army.id ? "kin-army-moving" : ""}`} onClick={pickable ? () => onArmy(army.id) : undefined}>
+          <g key={army.id} data-army={army.id} data-tile={pickable ? undefined : army.tile} transform={`translate(${x + (offsets[army.id] ?? 0)} ${y})`} className={`${pickable ? "kin-army-pickable" : ""} ${movingArmy === army.id ? "kin-army-moving" : ""}`} onClick={pickable ? () => onArmy(army.id) : undefined}>
             <ArmyToken army={army} color={colorOf(world, army.owner)} banner={banners} />
           </g>
         );
