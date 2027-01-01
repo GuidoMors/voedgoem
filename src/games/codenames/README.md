@@ -24,7 +24,8 @@ lobby between them, from edge to edge of the window.
 
 Each player or spectator receives one private Favored Question for the lifetime
 of the lobby, visible while the lobby or draft is open. The answer input's
-placeholder shows the word category. Their
+placeholder shows the word category. New question gives another random one, any
+number of times until they answer. Their
 answer is optional and editable until the game starts;
 leaving it unanswered does not block the host. Answers are added
 to the board without their authors' names. On the results screen, show each

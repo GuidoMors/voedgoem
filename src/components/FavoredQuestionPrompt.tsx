@@ -25,6 +25,8 @@ export function FavoredQuestionPrompt({ question, send, className, description, 
     <section className={`card ${className}`}>
       <h2>{title}</h2>
       <p>{question.question}</p>
+      {!(question.answered && question.answer)
+        && <button type="button" className="favored-question-new" onClick={() => send({ type: "question_new" })}>New question</button>}
       <form onSubmit={submit}>
         <label>
           {answerLabel}

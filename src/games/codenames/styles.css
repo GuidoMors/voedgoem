@@ -1135,6 +1135,10 @@ body[data-game="codenames"] {
     gap: 10px;
   }
 
+  .cn-question-card .favored-question-new {
+    justify-self: start;
+  }
+
   .cn-question-card label {
     flex: 1;
     min-width: 0;

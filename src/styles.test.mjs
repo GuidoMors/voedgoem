@@ -130,6 +130,7 @@ test("Woerdgoem collects private word answers and reveals their authors with vot
   const styles = await readFile(new URL("./games/codenames/styles.css", import.meta.url), "utf8");
   assert.ok(lobby.includes("<FavoredQuestionPrompt question={snapshot.myQuestion}"), "Players need a pre-game prompt");
   assert.ok(lobby.includes('answerLabel="" />') && !lobby.includes("description="), "Woerdgoem's prompt shows no answer label or explanatory text");
+  assert.ok(prompt.includes('send({ type: "question_new" })') && prompt.includes("!(question.answered && question.answer)"), "Players can ask for another question until they answer");
   assert.ok(!prompt.includes("Skip question"), "The optional question does not need a skip button");
   assert.ok(lobby.includes("snapshot.recommendations.filter"), "The results need to match recommendations to cards");
   assert.ok(lobby.includes("avatars[recommendation.userId]"), "The recommendation needs the author's avatar");

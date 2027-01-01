@@ -76,6 +76,10 @@ body[data-game="thirtyone"] {
     margin: 0;
   }
 
+  .ts-question-card .favored-question-new {
+    justify-self: start;
+  }
+
   .ts-question-card input::placeholder {
     color: #b8c5ef;
     opacity: 1;

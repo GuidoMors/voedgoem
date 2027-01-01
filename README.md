@@ -113,7 +113,8 @@ to the player securely.
 
 In Woerdgoem, 31 Seconds and Droewgoem, players and spectators may answer
 their private Favored Question before the game starts, or leave it unanswered.
-Each account keeps the same question for the lifetime of the lobby; answers
+Until they answer, **New question** gives another random one, as often as they
+like. Each account keeps its question for the lifetime of the lobby; answers
 are cleared when a match returns to the lobby.
 
 Admins are granted or revoked through the server project:
